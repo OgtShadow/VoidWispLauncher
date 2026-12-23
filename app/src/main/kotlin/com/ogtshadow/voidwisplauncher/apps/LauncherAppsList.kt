@@ -5,7 +5,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -69,7 +68,6 @@ fun LauncherAppsList(
                         end = LauncherSpacing.l
                     ),
                 contentPadding = PaddingValues(vertical = LauncherSpacing.s),
-                verticalArrangement = Arrangement.spacedBy(LauncherSpacing.s)
             ) {
                 items(
                     items = apps,
@@ -104,7 +102,7 @@ private fun LauncherAppRow(
             text = app.label,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = LauncherDimensions.appRowMinHeight)
+                .heightIn(min = LauncherDimensions.appListCompactRowMinHeight)
                 .background(
                     if (isPressed) LauncherColors.surface else LauncherColors.background
                 )
@@ -114,7 +112,7 @@ private fun LauncherAppRow(
                     onClick = { onLaunchApp(app) },
                     onLongClick = { menuExpanded = true }
                 )
-                .padding(horizontal = LauncherSpacing.s, vertical = LauncherSpacing.m),
+                .padding(horizontal = LauncherSpacing.s),
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

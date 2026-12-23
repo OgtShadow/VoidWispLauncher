@@ -169,8 +169,9 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
   turkusowego akcentu ani kart wokół wierszy;
 - zegar pozostaje głównym punktem ekranu, a data, temperatura i zegar nadal
   otwierają przypisane akcje;
-- lista aplikacji jest tekstowa, wiersze mają wygodny obszar dotyku, a naciśnięty
-  wiersz otrzymuje delikatne tło;
+- lista aplikacji jest tekstowa, a wiersze używają zwartego tokenu 32 dp
+  (celowo poniżej zalecanego minimum obszaru dotyku); naciśnięty wiersz
+  otrzymuje delikatne tło;
 - ikony aplikacji na pasku są monochromatyczne, a tryb dodawania i menu paska
   nadal działają;
 - pole wyszukiwania ma cienką linię, która jaśnieje po uzyskaniu fokusu; klawiatura
