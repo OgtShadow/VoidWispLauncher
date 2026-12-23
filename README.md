@@ -165,6 +165,7 @@ Tokeny kolorów, typografii, odstępów i ruchu znajdują się w
 `app/src/main/kotlin/com/ogtshadow/voidwisplauncher/ui/theme/LauncherTokens.kt`.
 Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 
+- launcher pozostaje w orientacji pionowej po obróceniu telefonu;
 - ekran główny i ustawienia mają czarne tło, neutralne szarości i nie używają
   turkusowego akcentu ani kart wokół wierszy;
 - zegar pozostaje głównym punktem ekranu, a data, temperatura i zegar nadal
