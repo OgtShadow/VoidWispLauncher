@@ -1,8 +1,10 @@
 package com.ogtshadow.voidwisplauncher.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,7 +56,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -209,6 +215,7 @@ private fun HomeContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
     val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
     val searchPullThresholdPx = with(density) {
@@ -220,6 +227,22 @@ private fun HomeContent(
     var searchGestureTriggered by remember { mutableStateOf(false) }
     var searchFocusRequest by remember { mutableIntStateOf(0) }
     var appBeingAddedToDock by remember { mutableStateOf<LauncherApp?>(null) }
+
+    fun collapseAppWindow() {
+        windowExpansionPx = 0f
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
+    BackHandler(enabled = windowExpansionPx > 0f && !isKeyboardVisible) {
+        collapseAppWindow()
+    }
+
+    LaunchedEffect(isKeyboardVisible) {
+        if (!isKeyboardVisible) {
+            windowExpansionPx = 0f
+        }
+    }
 
     LaunchedEffect(appsUiState.searchQuery) {
         listState.scrollToItem(0)
@@ -350,6 +373,33 @@ private fun HomeContent(
                         onShowAlarms = onShowAlarms,
                         onOpenCalendar = onOpenCalendar,
                         onOpenWeatherApp = onOpenWeatherApp
+                    )
+                }
+                if (windowExpansionPx > 0f || isKeyboardVisible) {
+                    val sideWidth = maxWidth * (1f - LauncherDimensions.appWindowWidthFraction) / 2
+                    val collapseOnTap = Modifier.pointerInput(isKeyboardVisible) {
+                        detectTapGestures { collapseAppWindow() }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(maxHeight - initialHeight - expansion)
+                            .then(collapseOnTap)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .fillMaxHeight()
+                            .width(sideWidth)
+                            .then(collapseOnTap)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight()
+                            .width(sideWidth)
+                            .then(collapseOnTap)
                     )
                 }
                 val windowShape = RoundedCornerShape(LauncherDimensions.dialogCornerRadius)

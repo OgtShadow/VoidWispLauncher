@@ -173,8 +173,8 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
   wysokości obszaru dostępnego między wcięciami systemowymi; okno listy zajmuje
   około 90% szerokości. Oba mają czarne tło i cienką ramkę. Początkowo lista
   zajmuje około połowy dostępnej wysokości, a przy przewijaniu w górę rozszerza
-  się nad widgetem. Powrót na
-  początek listy i dalsze przeciągnięcie w dół odsłania widget;
+  się nad widgetem. Powrót na początek listy i dalsze przeciągnięcie w dół,
+  dotknięcie poza listą lub gest wstecz zwijają ją do początkowej wysokości;
 - wyszukiwarka znajduje się wewnątrz okna listy; po otwarciu klawiatury okno
   wykorzystuje dostępną przestrzeń;
 - lista aplikacji jest tekstowa, a wiersze używają zwartego tokenu 32 dp
