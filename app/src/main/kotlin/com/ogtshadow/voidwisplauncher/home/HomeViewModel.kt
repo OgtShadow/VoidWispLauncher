@@ -121,7 +121,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val now = Date()
         val application = getApplication<Application>()
         val timeText = DateFormat.getTimeFormat(application).format(now)
-        val dateText = formatLauncherDate(now, Locale.getDefault(), TimeZone.getDefault())
+        val dateText = formatLauncherDate(
+            now,
+            application.resources.getStringArray(R.array.home_weekdays),
+            Locale.getDefault(),
+            TimeZone.getDefault()
+        )
         _uiState.update {
             it.copy(
                 timeText = timeText,

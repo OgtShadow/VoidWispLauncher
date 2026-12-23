@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -63,6 +64,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.Lifecycle
@@ -570,46 +572,52 @@ private fun LauncherHeader(
         } else {
             1f
         }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = homeUiState.timeText,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
                 modifier = Modifier
+                    .fillMaxWidth()
                     .heightIn(min = LauncherDimensions.minimumTouchTarget)
                     .clickable(onClick = onShowAlarms),
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                style = LauncherTypography.clock.copy(
-                    fontSize = LauncherTypography.clock.fontSize * clockScale,
-                    lineHeight = LauncherTypography.clock.lineHeight * clockScale
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = homeUiState.timeText,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    style = LauncherTypography.clock.copy(
+                        fontSize = LauncherTypography.clock.fontSize * clockScale,
+                        lineHeight = LauncherTypography.clock.lineHeight * clockScale
+                    )
                 )
-            )
+            }
             Spacer(modifier = Modifier.height(LauncherSpacing.xs))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = LauncherDimensions.minimumTouchTarget),
-                verticalAlignment = Alignment.CenterVertically
+                    .height(IntrinsicSize.Min)
             ) {
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(LauncherDimensions.headerDateZoneFraction)
+                        .fillMaxHeight()
                         .heightIn(min = LauncherDimensions.minimumTouchTarget)
                         .clickable(onClick = onOpenCalendar),
-                    contentAlignment = Alignment.CenterStart
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = homeUiState.dateText,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                         style = LauncherTypography.label
                     )
                 }
                 Box(
                     modifier = Modifier
+                        .weight(1f - LauncherDimensions.headerDateZoneFraction)
+                        .fillMaxHeight()
                         .heightIn(min = LauncherDimensions.minimumTouchTarget)
                         .clickable(onClick = onOpenWeatherApp),
-                    contentAlignment = Alignment.CenterEnd
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = stringResource(
@@ -617,6 +625,7 @@ private fun LauncherHeader(
                             homeUiState.weather.temperatureCelsius
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                         style = LauncherTypography.label.copy(fontFeatureSettings = "tnum")
                     )
                 }

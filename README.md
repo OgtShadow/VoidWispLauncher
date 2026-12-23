@@ -169,7 +169,9 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - ekran główny i ustawienia mają czarne tło, neutralne szarości i nie używają
   turkusowego akcentu ani kart wokół wierszy;
 - zegar pozostaje głównym punktem ekranu, a data, temperatura i zegar nadal
-  otwierają przypisane akcje;
+  otwierają przypisane akcje. Zegar jest wycentrowany na całej szerokości
+  widgetu, a data z dwuliterowym skrótem dnia tygodnia i pogoda w dolnych
+  strefach o szerokości odpowiednio 55% i 45%;
 - widget zajmuje około 60% szerokości ekranu, a jego środek znajduje się na 15%
   wysokości obszaru dostępnego między wcięciami systemowymi; okno listy zajmuje
   około 90% szerokości. Oba mają czarne tło i cienką ramkę. Początkowo lista
