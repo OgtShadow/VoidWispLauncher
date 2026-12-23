@@ -6,6 +6,76 @@ launcher dla androida. lekki minimalistyczny i nastawiony na wydajność.
 
 Kotlin
 
+## Przygotowanie środowiska i testów (nowe urządzenie)
+
+Projekt buduje się z JDK 17, Gradle Wrapperem i Android SDK. Na komputerze
+testowym zainstaluj Android Studio w kanale Stable albo skonfiguruj SDK z
+wiersza poleceń. Android Studio jest opcjonalne, jeśli używasz Gradle Wrappera.
+
+Wersje użyte przy rozpoczęciu implementacji:
+
+- JDK 17
+- Gradle 9.6.0 (przez dołączony do projektu Gradle Wrapper)
+- Android Gradle Plugin 9.5.3
+- Kotlin/Compose Compiler Gradle Plugin 2.5.0
+- Compose BOM 2026.12.00
+- Android SDK Platform 37.2 (Android 17 QPR2; aktualny Compose BOM wymaga
+  kompilacji co najmniej z API 37.1); `targetSdk` 37 (najnowsze stabilne API
+  w chwili rozpoczęcia prac), `minSdk` 31
+- Android SDK Build-Tools 37.0.0 i Platform-Tools (`adb`)
+
+### Instalacja SDK z wiersza poleceń (Linux)
+
+1. Zainstaluj JDK 17 oraz `curl` i `unzip` przy użyciu menedżera pakietów
+   systemu.
+2. Pobierz oficjalne Android SDK Command-line Tools i zainstaluj wymagane
+   pakiety SDK:
+
+   ```sh
+   mkdir -p "$HOME/Android/Sdk/cmdline-tools"
+   curl -fL \
+     https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip \
+     -o /tmp/android-commandlinetools.zip
+   mkdir -p /tmp/android-commandlinetools
+   unzip -q /tmp/android-commandlinetools.zip -d /tmp/android-commandlinetools
+   mv /tmp/android-commandlinetools/cmdline-tools \
+     "$HOME/Android/Sdk/cmdline-tools/latest"
+   export ANDROID_HOME="$HOME/Android/Sdk"
+   export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+   sdkmanager --version
+   android --no-metrics --sdk="$ANDROID_HOME" sdk install platform-tools
+   android --no-metrics --sdk="$ANDROID_HOME" sdk install "platforms;android-37.2"
+   android --no-metrics --sdk="$ANDROID_HOME" sdk install "build-tools;37.0.0"
+   ```
+
+3. Dodaj ustawienia `ANDROID_HOME` i `PATH` z powyższego przykładu do pliku
+   powłoki (`~/.profile` lub odpowiednika), a następnie uruchom ponownie
+   terminal. Przy pierwszej instalacji zaakceptuj wyświetlone warunki licencji
+   Android SDK.
+4. W katalogu projektu uruchom `./gradlew assembleDebug`. Pierwszy build wymaga
+   połączenia z internetem, by pobrać Gradle i zależności Maven.
+
+W Android Studio można zamiast tego wybrać Android SDK Platform 37.2,
+Build-Tools 37.0.0 i Android SDK Platform-Tools w **Tools > SDK Manager**.
+Upewnij się, że Gradle używa JDK 17 (ustawienie Gradle JDK w Android Studio).
+
+### Test na Motorola Edge 60
+
+Do testu instalacji i gestu Home potrzebny jest telefon z Androidem 12 (API 31)
+lub nowszym. Włącz na telefonie **Opcje programistyczne > Debugowanie USB**,
+podłącz go przewodem USB, zaakceptuj na telefonie komunikat z kluczem RSA i
+sprawdź połączenie poleceniem `adb devices`. Urządzenie powinno mieć status
+`device`. Po podłączeniu można zbudować i zainstalować wersję debug poleceniami:
+
+```sh
+./gradlew installDebug
+```
+
+Następnie wybierz VoidWispLauncher jako aplikację ekranu głównego, gdy Android
+wyświetli systemowe pytanie. Do testów na innym komputerze powtórz instalację
+SDK i użyj tych samych poleceń; sam projekt nie wymaga ręcznie instalowanego
+Gradle ani Kotlin.
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.
