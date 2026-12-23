@@ -76,6 +76,26 @@ wyświetli systemowe pytanie. Do testów na innym komputerze powtórz instalacj�
 SDK i użyj tych samych poleceń; sam projekt nie wymaga ręcznie instalowanego
 Gradle ani Kotlin.
 
+### Etap 2 — ręczny test listy aplikacji
+
+Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
+
+- lista pokazuje aplikacje z możliwością uruchomienia, posortowane alfabetycznie;
+- przewijanie listy w górę zwija nagłówek, a przewijanie w dół ponownie go
+  rozwija;
+- przeciągnięcie w dół na początku listy skupia pole wyszukiwania i otwiera
+  klawiaturę;
+- wpisywanie tekstu w polu wyszukiwania pokazuje wyłącznie aplikacje, których
+  nazwy zawierają wpisany tekst (bez rozróżniania wielkości liter); usunięcie
+  tekstu przywraca pełną listę, a brak dopasowań wyświetla komunikat;
+- przeciągnięcie po indeksie liter po lewej stronie przenosi listę do wybranej
+  sekcji;
+- dotknięcie wiersza uruchamia wybraną aplikację;
+- po zainstalowaniu lub usunięciu aplikacji z ekranem uruchamiania lista
+  aktualizuje się bez ponownego uruchamiania launchera.
+
+Akcje Google/AI/Play zostaną dodane w etapie 3.
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.

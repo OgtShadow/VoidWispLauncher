@@ -13,10 +13,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ogtshadow.voidwisplauncher.apps.AppsViewModel
 import com.ogtshadow.voidwisplauncher.home.HomeScreen
 import com.ogtshadow.voidwisplauncher.home.HomeViewModel
 
 class MainActivity : ComponentActivity() {
+    private val appsViewModel: AppsViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
 
     private val homeRoleRequest = registerForActivityResult(
@@ -35,10 +37,15 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
+            val appsUiState by appsViewModel.uiState.collectAsStateWithLifecycle()
             BackHandler(onBack = {})
             HomeScreen(
                 uiState = uiState,
-                onRequestHomeRole = ::requestHomeRole
+                appsUiState = appsUiState,
+                onRequestHomeRole = ::requestHomeRole,
+                onLaunchApp = appsViewModel::launchApp,
+                onSearchQueryChange = appsViewModel::setSearchQuery,
+                onDismissError = appsViewModel::dismissError
             )
         }
     }
@@ -47,6 +54,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         homeViewModel.onHomeIntent()
+        appsViewModel.clearSearchQuery()
         updateHomeRoleState()
     }
 

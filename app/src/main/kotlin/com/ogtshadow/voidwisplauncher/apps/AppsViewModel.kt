@@ -1,0 +1,114 @@
+package com.ogtshadow.voidwisplauncher.apps
+
+import android.app.Application
+import android.content.ActivityNotFoundException
+import android.content.pm.LauncherApps
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.ogtshadow.voidwisplauncher.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class AppsUiState(
+    val apps: List<LauncherApp> = emptyList(),
+    val isLoading: Boolean = true,
+    val searchQuery: String = "",
+    val errorMessage: String? = null
+)
+
+class AppsViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = LauncherAppsRepository(application)
+    private val _uiState = MutableStateFlow(AppsUiState())
+    val uiState = _uiState.asStateFlow()
+    private var refreshJob: Job? = null
+
+    private val callback = object : LauncherApps.Callback() {
+        override fun onPackageAdded(packageName: String, user: android.os.UserHandle) = refreshApps()
+
+        override fun onPackageChanged(packageName: String, user: android.os.UserHandle) = refreshApps()
+
+        override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) = refreshApps()
+
+        override fun onPackagesAvailable(
+            packageNames: Array<out String>,
+            user: android.os.UserHandle,
+            replacing: Boolean
+        ) = refreshApps()
+
+        override fun onPackagesUnavailable(
+            packageNames: Array<out String>,
+            user: android.os.UserHandle,
+            replacing: Boolean
+        ) = refreshApps()
+    }
+
+    init {
+        repository.registerCallback(callback, Handler(Looper.getMainLooper()))
+        refreshApps()
+    }
+
+    override fun onCleared() {
+        repository.unregisterCallback(callback)
+        super.onCleared()
+    }
+
+    fun refreshApps() {
+        refreshJob?.cancel()
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        refreshJob = viewModelScope.launch {
+            try {
+                val apps = withContext(Dispatchers.IO) { repository.loadApps() }
+                _uiState.update { it.copy(apps = apps, isLoading = false) }
+            } catch (exception: SecurityException) {
+                Log.e(TAG, "Unable to read launcher activities", exception)
+                showError(R.string.apps_load_error)
+            }
+        }
+    }
+
+    fun setSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun clearSearchQuery() {
+        setSearchQuery("")
+    }
+
+    fun launchApp(app: LauncherApp) {
+        try {
+            repository.launchApp(app)
+            _uiState.update { it.copy(searchQuery = "") }
+        } catch (exception: ActivityNotFoundException) {
+            Log.e(TAG, "Launcher activity is no longer available: ${app.stableKey}", exception)
+            showError(R.string.app_launch_error)
+        } catch (exception: SecurityException) {
+            Log.e(TAG, "Permission denied while launching ${app.stableKey}", exception)
+            showError(R.string.app_launch_error)
+        }
+    }
+
+    fun dismissError() {
+        _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    private fun showError(messageResource: Int) {
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                errorMessage = getApplication<Application>().getString(messageResource)
+            )
+        }
+    }
+
+    private companion object {
+        const val TAG = "AppsViewModel"
+    }
+}

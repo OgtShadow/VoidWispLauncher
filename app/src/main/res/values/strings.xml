@@ -3,4 +3,9 @@
     <string name="home_role_active">Domyślny ekran główny</string>
     <string name="home_role_unavailable">Rola launchera nie jest dostępna na tym urządzeniu.</string>
     <string name="set_default_home">Ustaw jako ekran główny</string>
+    <string name="search_apps">Szukaj aplikacji</string>
+    <string name="no_launcher_apps">Brak aplikacji do wyświetlenia.</string>
+    <string name="no_matching_apps">Brak aplikacji pasujących do wyszukiwania.</string>
+    <string name="apps_load_error">Nie udało się wczytać listy aplikacji.</string>
+    <string name="app_launch_error">Nie można uruchomić tej aplikacji.</string>
 </resources>
