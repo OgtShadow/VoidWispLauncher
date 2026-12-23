@@ -94,7 +94,23 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - po zainstalowaniu lub usunięciu aplikacji z ekranem uruchamiania lista
   aktualizuje się bez ponownego uruchamiania launchera.
 
-Akcje Google/AI/Play zostaną dodane w etapie 3.
+### Etap 3 — ręczny test wyszukiwarki
+
+Po wykonaniu `./gradlew installDebug` wpisz tekst w polu wyszukiwania i sprawdź:
+
+- wyszukiwanie nie rozróżnia wielkości liter ani polskich znaków (np. `lodz`
+  dopasowuje nazwę zawierającą `Łódź`);
+- przy niepustym zapytaniu pojawiają się akcje **Gemini**, **Google**,
+  **Sklep Play** i **Udostępnij**;
+- **Gemini** otwiera nowy czat z wpisanym tekstem; aby wysłać prompt, dotknij
+  przycisku wysyłania w Gemini. **Udostępnij** otwiera systemowy wybór aplikacji
+  do przekazania tekstu;
+- **Google** otwiera wyszukiwanie w przeglądarce, a **Sklep Play** wyszukiwanie
+  w sklepie;
+- po uruchomieniu aplikacji albo akcji pole jest czyszczone i klawiatura
+  znika;
+- jeśli urządzenie nie ma aplikacji obsługującej daną akcję, launcher pokazuje
+  komunikat zamiast ulec awarii.
 
 ## Podstawowe ustalenia
 

@@ -1,0 +1,58 @@
+package com.ogtshadow.voidwisplauncher.search
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import com.ogtshadow.voidwisplauncher.R
+
+class SearchActionsRepository(context: Context) {
+    private val applicationContext = context.applicationContext
+
+    fun searchWithGemini(query: String) {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, query)
+            setPackage(GEMINI_PACKAGE)
+        }
+        launch(sendIntent)
+    }
+
+    fun shareText(query: String) {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, query)
+        }
+        val chooser = Intent.createChooser(
+            sendIntent,
+            applicationContext.getString(R.string.share_text_title)
+        )
+        launch(chooser)
+    }
+
+    fun searchGoogle(query: String) {
+        val uri = Uri.Builder()
+            .scheme("https")
+            .authority("www.google.com")
+            .appendPath("search")
+            .appendQueryParameter("q", query)
+            .build()
+        launch(Intent(Intent.ACTION_VIEW, uri))
+    }
+
+    fun searchPlayStore(query: String) {
+        val uri = Uri.Builder()
+            .scheme("market")
+            .authority("search")
+            .appendQueryParameter("q", query)
+            .build()
+        launch(Intent(Intent.ACTION_VIEW, uri))
+    }
+
+    private fun launch(intent: Intent) {
+        applicationContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    private companion object {
+        const val GEMINI_PACKAGE = "com.google.android.apps.bard"
+    }
+}

@@ -8,4 +8,13 @@
     <string name="no_matching_apps">Brak aplikacji pasujących do wyszukiwania.</string>
     <string name="apps_load_error">Nie udało się wczytać listy aplikacji.</string>
     <string name="app_launch_error">Nie można uruchomić tej aplikacji.</string>
+    <string name="search_with_gemini">Gemini</string>
+    <string name="search_google">Google</string>
+    <string name="search_play_store">Sklep Play</string>
+    <string name="share_search_text">Udostępnij</string>
+    <string name="share_text_title">Udostępnij tekst</string>
+    <string name="gemini_unavailable">Aplikacja Google Gemini nie jest dostępna.</string>
+    <string name="share_unavailable">Brak aplikacji do udostępnienia tekstu.</string>
+    <string name="google_unavailable">Brak przeglądarki do wyszukania w Google.</string>
+    <string name="play_store_unavailable">Sklep Play nie jest dostępny na tym urządzeniu.</string>
 </resources>

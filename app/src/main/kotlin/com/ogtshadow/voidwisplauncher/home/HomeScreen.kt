@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -22,6 +23,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -55,6 +57,7 @@ import com.ogtshadow.voidwisplauncher.apps.AppsUiState
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
 import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
+import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
 import com.ogtshadow.voidwisplauncher.ui.theme.VoidWispTheme
 
 private val expandedHeaderHeight = 176.dp
@@ -69,6 +72,10 @@ fun HomeScreen(
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    onSearchWithGemini: () -> Unit,
+    onSearchGoogle: () -> Unit,
+    onSearchPlayStore: () -> Unit,
+    onShareSearchQuery: () -> Unit,
     onDismissError: () -> Unit
 ) {
     VoidWispTheme {
@@ -79,6 +86,10 @@ fun HomeScreen(
                 onRequestHomeRole = onRequestHomeRole,
                 onLaunchApp = onLaunchApp,
                 onSearchQueryChange = onSearchQueryChange,
+                onSearchWithGemini = onSearchWithGemini,
+                onSearchGoogle = onSearchGoogle,
+                onSearchPlayStore = onSearchPlayStore,
+                onShareSearchQuery = onShareSearchQuery,
                 onDismissError = onDismissError
             )
         }
@@ -92,15 +103,23 @@ private fun HomeContent(
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    onSearchWithGemini: () -> Unit,
+    onSearchGoogle: () -> Unit,
+    onSearchPlayStore: () -> Unit,
+    onShareSearchQuery: () -> Unit,
     onDismissError: () -> Unit
 ) {
     val listState = rememberLazyListState()
+    val normalizedQuery = remember(appsUiState.searchQuery) {
+        normalizeAppSearchText(appsUiState.searchQuery.trim())
+    }
     val filteredApps = remember(appsUiState.apps, appsUiState.searchQuery) {
-        val query = appsUiState.searchQuery.trim()
-        if (query.isEmpty()) {
+        if (normalizedQuery.isEmpty()) {
             appsUiState.apps
         } else {
-            appsUiState.apps.filter { app -> app.label.contains(query, ignoreCase = true) }
+            appsUiState.apps.filter { app ->
+                normalizeAppSearchText(app.label).contains(normalizedQuery)
+            }
         }
     }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -219,7 +238,10 @@ private fun HomeContent(
                             }
                         ),
                         listState = listState,
-                        onLaunchApp = onLaunchApp
+                        onLaunchApp = { app ->
+                            onLaunchApp(app)
+                            keyboardController?.hide()
+                        }
                     )
 
                     if (filteredApps.isNotEmpty()) {
@@ -236,6 +258,40 @@ private fun HomeContent(
                     onQueryChange = onSearchQueryChange,
                     focusRequester = focusRequester
                 )
+
+                if (appsUiState.searchQuery.isNotBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        TextButton(onClick = {
+                            onSearchWithGemini()
+                            keyboardController?.hide()
+                        }) {
+                            Text(stringResource(R.string.search_with_gemini))
+                        }
+                        TextButton(onClick = {
+                            onSearchGoogle()
+                            keyboardController?.hide()
+                        }) {
+                            Text(stringResource(R.string.search_google))
+                        }
+                        TextButton(onClick = {
+                            onSearchPlayStore()
+                            keyboardController?.hide()
+                        }) {
+                            Text(stringResource(R.string.search_play_store))
+                        }
+                        TextButton(onClick = {
+                            onShareSearchQuery()
+                            keyboardController?.hide()
+                        }) {
+                            Text(stringResource(R.string.share_search_text))
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(thumbZoneHeight))

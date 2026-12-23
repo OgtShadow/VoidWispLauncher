@@ -45,6 +45,10 @@ class MainActivity : ComponentActivity() {
                 onRequestHomeRole = ::requestHomeRole,
                 onLaunchApp = appsViewModel::launchApp,
                 onSearchQueryChange = appsViewModel::setSearchQuery,
+                onSearchWithGemini = appsViewModel::searchWithGemini,
+                onSearchGoogle = appsViewModel::searchGoogle,
+                onSearchPlayStore = appsViewModel::searchPlayStore,
+                onShareSearchQuery = appsViewModel::shareSearchQuery,
                 onDismissError = appsViewModel::dismissError
             )
         }

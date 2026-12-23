@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
+import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ data class AppsUiState(
 
 class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LauncherAppsRepository(application)
+    private val searchActionsRepository = SearchActionsRepository(application)
     private val _uiState = MutableStateFlow(AppsUiState())
     val uiState = _uiState.asStateFlow()
     private var refreshJob: Job? = null
@@ -82,6 +84,30 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         setSearchQuery("")
     }
 
+    fun searchWithGemini() {
+        performSearchAction(R.string.gemini_unavailable) { query ->
+            searchActionsRepository.searchWithGemini(query)
+        }
+    }
+
+    fun shareSearchQuery() {
+        performSearchAction(R.string.share_unavailable) { query ->
+            searchActionsRepository.shareText(query)
+        }
+    }
+
+    fun searchGoogle() {
+        performSearchAction(R.string.google_unavailable) { query ->
+            searchActionsRepository.searchGoogle(query)
+        }
+    }
+
+    fun searchPlayStore() {
+        performSearchAction(R.string.play_store_unavailable) { query ->
+            searchActionsRepository.searchPlayStore(query)
+        }
+    }
+
     fun launchApp(app: LauncherApp) {
         try {
             repository.launchApp(app)
@@ -105,6 +131,25 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 isLoading = false,
                 errorMessage = getApplication<Application>().getString(messageResource)
             )
+        }
+    }
+
+    private inline fun performSearchAction(
+        errorMessageResource: Int,
+        action: (String) -> Unit
+    ) {
+        val query = _uiState.value.searchQuery
+        if (query.isBlank()) return
+
+        try {
+            action(query)
+            clearSearchQuery()
+        } catch (exception: ActivityNotFoundException) {
+            Log.e(TAG, "No activity available for search action", exception)
+            showError(errorMessageResource)
+        } catch (exception: SecurityException) {
+            Log.e(TAG, "Permission denied for search action", exception)
+            showError(errorMessageResource)
         }
     }
 
