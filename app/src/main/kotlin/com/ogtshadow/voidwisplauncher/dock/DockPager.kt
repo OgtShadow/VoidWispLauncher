@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -30,16 +31,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Image
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 
 @Composable
 fun DockPager(
@@ -57,15 +61,21 @@ fun DockPager(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (placingApp == null) 112.dp else 148.dp),
+            .height(
+                if (placingApp == null) {
+                    LauncherDimensions.dockHeight
+                } else {
+                    LauncherDimensions.dockPlacementHeight
+                }
+            ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         placingApp?.let { app ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(36.dp)
-                    .padding(horizontal = 12.dp),
+                    .heightIn(min = LauncherDimensions.minimumTouchTarget)
+                    .padding(horizontal = LauncherSpacing.m),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -73,11 +83,11 @@ fun DockPager(
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall
+                    style = LauncherTypography.label
                 )
                 TextButton(
                     onClick = onCancelPlacement,
-                    contentPadding = PaddingValues(horizontal = 8.dp)
+                    contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -92,7 +102,7 @@ fun DockPager(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = LauncherSpacing.s),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -116,7 +126,13 @@ fun DockPager(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(24.dp)
+                .height(
+                    if (placingApp == null) {
+                        LauncherDimensions.dockPageIndicatorTouchHeight
+                    } else {
+                        LauncherDimensions.dockPageIndicatorHeight
+                    }
+                )
                 .then(
                     if (placingApp == null) {
                         Modifier.combinedClickable(
@@ -127,18 +143,18 @@ fun DockPager(
                         Modifier
                     }
                 ),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(LauncherDimensions.dockPageIndicatorSpacing),
             verticalAlignment = Alignment.CenterVertically
         ) {
             repeat(DOCK_PAGE_COUNT) { page ->
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(LauncherDimensions.dockPageIndicatorSize)
                         .background(
                             color = if (pagerState.currentPage == page) {
-                                MaterialTheme.colorScheme.primary
+                                MaterialTheme.colorScheme.onBackground
                             } else {
-                                MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f)
+                                MaterialTheme.colorScheme.outline
                             },
                             shape = CircleShape
                         )
@@ -176,7 +192,7 @@ private fun DockSlot(
 
     Box(
         modifier = Modifier
-            .size(64.dp)
+            .size(LauncherDimensions.dockSlotSize)
             .then(
                 when {
                     placingApp != null -> Modifier
@@ -202,21 +218,22 @@ private fun DockSlot(
                 bitmap = remember(icon) { icon.asImageBitmap() },
                 contentDescription = app?.label,
                 modifier = Modifier
-                    .size(48.dp)
-                    .padding(2.dp)
+                    .size(LauncherDimensions.dockIconSize),
+                colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply {
+                    setToSaturation(0f)
+                })
             )
         } else if (app != null) {
             CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary
+                modifier = Modifier.size(LauncherSpacing.l),
+                strokeWidth = LauncherDimensions.iconStroke,
+                color = MaterialTheme.colorScheme.secondary
             )
         } else if (placingApp != null) {
             Text(
                 text = "+",
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 36.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Light
+                color = MaterialTheme.colorScheme.onBackground,
+                style = LauncherTypography.title
             )
         }
 

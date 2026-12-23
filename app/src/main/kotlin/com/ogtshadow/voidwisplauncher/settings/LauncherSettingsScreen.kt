@@ -2,7 +2,6 @@ package com.ogtshadow.voidwisplauncher.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -25,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,16 +35,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherBackground
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 
 @Composable
 fun LauncherSettingsScreen(
@@ -101,21 +100,21 @@ fun LauncherSettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 12.dp),
+                    .heightIn(min = LauncherDimensions.minimumTouchTarget)
+                    .padding(horizontal = LauncherSpacing.l),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
                     onClick = onBack,
-                    contentPadding = PaddingValues(horizontal = 8.dp)
+                    contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
                 ) {
                     Text(stringResource(R.string.settings_back))
                 }
                 Text(
                     text = stringResource(R.string.settings_title),
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = LauncherSpacing.s),
                     color = MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.titleLarge
+                    style = LauncherTypography.title
                 )
             }
 
@@ -131,8 +130,11 @@ fun LauncherSettingsScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    contentPadding = PaddingValues(
+                        horizontal = LauncherSpacing.l,
+                        vertical = LauncherSpacing.xl
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(LauncherSpacing.m)
                 ) {
                     item {
                         SettingsSectionTitle(stringResource(R.string.settings_apps_heading))
@@ -168,6 +170,7 @@ fun LauncherSettingsScreen(
                         )
                     }
                     item {
+                        Spacer(modifier = Modifier.height(LauncherSpacing.xl))
                         SettingsSectionTitle(stringResource(R.string.settings_home_heading))
                     }
                     item {
@@ -192,6 +195,7 @@ fun LauncherSettingsScreen(
                         )
                     }
                     item {
+                        Spacer(modifier = Modifier.height(LauncherSpacing.xl))
                         SettingsSectionTitle(stringResource(R.string.settings_appearance_heading))
                     }
                     items(LauncherBackgroundPattern.entries) { pattern ->
@@ -208,7 +212,7 @@ fun LauncherSettingsScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp)
+                .padding(bottom = LauncherSpacing.l)
         )
     }
 
@@ -252,11 +256,8 @@ fun LauncherSettingsScreen(
 private fun SettingsSectionTitle(title: String) {
     Text(
         text = title,
-        color = MaterialTheme.colorScheme.primary,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = 1.sp,
-        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+        color = MaterialTheme.colorScheme.onBackground,
+        style = LauncherTypography.title
     )
 }
 
@@ -268,34 +269,31 @@ private fun SettingsChoice(
     onClick: () -> Unit,
     enabled: Boolean = true
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF101619),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
-        shape = MaterialTheme.shapes.large
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = LauncherDimensions.minimumTouchTarget)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = LauncherSpacing.s),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    text = summary,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            TextButton(onClick = onClick, enabled = enabled) {
-                Text(action)
-            }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = LauncherTypography.body
+            )
+            Text(
+                text = summary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = LauncherTypography.label
+            )
         }
+        Text(
+            text = action,
+            color = LauncherColors.textSecondary,
+            style = LauncherTypography.label
+        )
     }
 }
 
@@ -310,25 +308,19 @@ private fun PatternChoice(
         LauncherBackgroundPattern.GRID -> R.string.settings_pattern_grid
         LauncherBackgroundPattern.ORBITS -> R.string.settings_pattern_orbits
     }
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        color = Color(0xFF101619),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
-        shape = MaterialTheme.shapes.large
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RadioButton(selected = selected, onClick = onClick)
-            Text(
-                text = stringResource(labelResource),
-                modifier = Modifier.padding(start = 8.dp),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+        RadioButton(selected = selected, onClick = onClick)
+        Text(
+            text = stringResource(labelResource),
+            modifier = Modifier.padding(start = LauncherSpacing.s),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = LauncherTypography.body
+        )
     }
 }
 
@@ -349,7 +341,11 @@ private fun AppSelectionDialog(
             if (apps.isEmpty()) {
                 Text(emptyMessage)
             } else {
-                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                LazyColumn(
+                    modifier = Modifier.heightIn(
+                        max = LauncherDimensions.appSelectionDialogMaxHeight
+                    )
+                ) {
                     item(key = "clear-selection") {
                         TextButton(
                             onClick = onClear,

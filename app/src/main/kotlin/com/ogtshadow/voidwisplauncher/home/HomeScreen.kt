@@ -2,30 +2,31 @@ package com.ogtshadow.voidwisplauncher.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -43,20 +44,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -72,25 +69,25 @@ import com.ogtshadow.voidwisplauncher.settings.LauncherBackgroundPattern
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsScreen
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsUiState
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherBackground
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherMotion
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import com.ogtshadow.voidwisplauncher.ui.theme.VoidWispTheme
 import kotlinx.coroutines.delay
 
-private val expandedHeaderHeight = 176.dp
-private val collapsedHeaderHeight = 84.dp
-private val thumbZoneHeight = 112.dp
-private val searchPullThreshold = 72.dp
 private val oledPixelOffsets = listOf(
     IntOffset.Zero,
-    IntOffset(2, 0),
-    IntOffset(2, 2),
-    IntOffset(0, 2),
-    IntOffset(-2, 2),
-    IntOffset(-2, 0),
-    IntOffset(-2, -2),
-    IntOffset(0, -2),
-    IntOffset(2, -2)
+    IntOffset(LauncherDimensions.oledPixelShift, 0),
+    IntOffset(LauncherDimensions.oledPixelShift, LauncherDimensions.oledPixelShift),
+    IntOffset(0, LauncherDimensions.oledPixelShift),
+    IntOffset(-LauncherDimensions.oledPixelShift, LauncherDimensions.oledPixelShift),
+    IntOffset(-LauncherDimensions.oledPixelShift, 0),
+    IntOffset(-LauncherDimensions.oledPixelShift, -LauncherDimensions.oledPixelShift),
+    IntOffset(0, -LauncherDimensions.oledPixelShift),
+    IntOffset(LauncherDimensions.oledPixelShift, -LauncherDimensions.oledPixelShift)
 )
-private const val oledPixelShiftIntervalMillis = 5 * 60 * 1000L
 
 @Composable
 fun HomeScreen(
@@ -124,7 +121,7 @@ fun HomeScreen(
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                delay(oledPixelShiftIntervalMillis)
+                delay(LauncherMotion.oledPixelShiftIntervalMillis)
                 oledPixelShiftIndex = (oledPixelShiftIndex + 1) % oledPixelOffsets.size
             }
         }
@@ -153,7 +150,6 @@ fun HomeScreen(
                     appsUiState = appsUiState,
                     dockUiState = dockUiState,
                     backgroundPattern = settingsUiState.backgroundPattern,
-                    onRequestHomeRole = onRequestHomeRole,
                     onLaunchApp = onLaunchApp,
                     onShowAppDetails = onShowAppDetails,
                     onPlaceAppInDock = onPlaceAppInDock,
@@ -183,7 +179,6 @@ private fun HomeContent(
     appsUiState: AppsUiState,
     dockUiState: DockUiState,
     backgroundPattern: LauncherBackgroundPattern,
-    onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
@@ -212,9 +207,11 @@ private fun HomeContent(
     val density = LocalDensity.current
     val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
     val collapseRangePx = with(density) {
-        (expandedHeaderHeight - collapsedHeaderHeight).toPx()
+        (LauncherDimensions.expandedHeaderHeight - LauncherDimensions.collapsedHeaderHeight).toPx()
     }
-    val searchPullThresholdPx = with(density) { searchPullThreshold.toPx() }
+    val searchPullThresholdPx = with(density) {
+        LauncherDimensions.searchPullThreshold.toPx()
+    }
     var headerOffsetPx by remember { mutableFloatStateOf(0f) }
     var pullDownDistancePx by remember { mutableFloatStateOf(0f) }
     var searchGestureTriggered by remember { mutableStateOf(false) }
@@ -267,8 +264,11 @@ private fun HomeContent(
     }
 
     val headerHeight = with(density) {
-        (expandedHeaderHeight.toPx() + headerOffsetPx)
-            .coerceIn(collapsedHeaderHeight.toPx(), expandedHeaderHeight.toPx())
+    (LauncherDimensions.expandedHeaderHeight.toPx() + headerOffsetPx)
+        .coerceIn(
+            LauncherDimensions.collapsedHeaderHeight.toPx(),
+            LauncherDimensions.expandedHeaderHeight.toPx()
+        )
             .toDp()
     }
     val collapsedFraction = (-headerOffsetPx / collapseRangePx).coerceIn(0f, 1f)
@@ -319,7 +319,6 @@ private fun HomeContent(
                 homeUiState = homeUiState,
                 height = headerHeight,
                 collapsedFraction = collapsedFraction,
-                onRequestHomeRole = onRequestHomeRole,
                 onShowAlarms = onShowAlarms,
                 onOpenCalendar = onOpenCalendar,
                 onOpenWeatherApp = onOpenWeatherApp
@@ -369,11 +368,12 @@ private fun HomeContent(
                 )
 
                 if (appsUiState.searchQuery.isNotBlank()) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                            .padding(horizontal = LauncherSpacing.l),
+                        horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.s),
+                        verticalArrangement = Arrangement.spacedBy(LauncherSpacing.xs)
                     ) {
                         TextButton(onClick = {
                             onSearchWithAi()
@@ -432,7 +432,7 @@ private fun HomeContent(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .offset { oledPixelOffset }
-                .padding(bottom = thumbZoneHeight)
+                .padding(bottom = LauncherDimensions.thumbZoneHeight)
         )
     }
 }
@@ -442,7 +442,6 @@ private fun LauncherHeader(
     homeUiState: HomeUiState,
     height: androidx.compose.ui.unit.Dp,
     collapsedFraction: Float,
-    onRequestHomeRole: () -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenWeatherApp: () -> Unit
@@ -450,97 +449,69 @@ private fun LauncherHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(height),
+            .heightIn(min = height)
+            .padding(horizontal = LauncherSpacing.l),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Surface(
+        val compactFraction = collapsedFraction.coerceIn(0f, 1f)
+        Text(
+            text = homeUiState.timeText,
+            modifier = Modifier
+                .heightIn(min = LauncherDimensions.minimumTouchTarget)
+                .clickable(onClick = onShowAlarms),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = LauncherTypography.clock.copy(
+                fontSize = lerp(
+                    LauncherTypography.clock.fontSize,
+                    LauncherTypography.title.fontSize,
+                    compactFraction
+                ),
+                lineHeight = lerp(
+                    LauncherTypography.clock.lineHeight,
+                    LauncherTypography.title.lineHeight,
+                    compactFraction
+                )
+            )
+        )
+        Spacer(modifier = Modifier.height(LauncherSpacing.xs))
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 40.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = Color(0xFF101619)
+                .heightIn(min = LauncherDimensions.minimumTouchTarget),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = 24.dp,
-                    vertical = (14f - 9f * collapsedFraction).dp
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable(onClick = onOpenCalendar),
+                contentAlignment = Alignment.CenterStart
             ) {
                 Text(
-                    text = homeUiState.timeText,
-                    modifier = Modifier.clickable(onClick = onShowAlarms),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = (68f - 26f * collapsedFraction).sp,
-                    fontWeight = FontWeight.Light,
-                    letterSpacing = 2.sp
+                    text = homeUiState.dateText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = LauncherTypography.label
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = homeUiState.dateText,
-                        modifier = Modifier.clickable(onClick = onOpenCalendar),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontSize = (16f - 2f * collapsedFraction).sp
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .clickable(onClick = onOpenWeatherApp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.temperature_celsius,
+                        homeUiState.weather.temperatureCelsius
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = LauncherTypography.label.copy(
+                        fontFeatureSettings = "tnum"
                     )
-                    Row(
-                        modifier = Modifier.clickable(onClick = onOpenWeatherApp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = homeUiState.weather.icon,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            fontSize = (20f - 2f * collapsedFraction).sp
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(
-                                R.string.temperature_celsius,
-                                homeUiState.weather.temperatureCelsius
-                            ),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            fontSize = (16f - 2f * collapsedFraction).sp
-                        )
-                    }
+                )
                 }
             }
-        }
-        if (!homeUiState.isDefaultHome || collapsedFraction < 0.75f) {
-            Spacer(modifier = Modifier.height(4.dp))
-            when {
-                !homeUiState.isHomeRoleAvailable -> Text(
-                    text = stringResource(R.string.home_role_unavailable),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 12.sp
-                )
-
-                homeUiState.isDefaultHome -> Text(
-                    text = stringResource(R.string.home_role_active),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 12.sp
-                )
-
-                else -> Button(
-                    onClick = onRequestHomeRole,
-                    modifier = Modifier.height(36.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.set_default_home),
-                        fontSize = 12.sp
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -550,34 +521,54 @@ private fun SearchField(
     onQueryChange: (String) -> Unit,
     focusRequester: FocusRequester
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+
     TextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = LauncherSpacing.l, vertical = LauncherSpacing.s)
             .focusRequester(focusRequester),
+        interactionSource = interactionSource,
         placeholder = {
             Text(
                 text = stringResource(R.string.search_apps),
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                color = LauncherColors.textMuted
             )
         },
-        textStyle = TextStyle(
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 16.sp
-        ),
+        textStyle = LauncherTypography.body.copy(color = MaterialTheme.colorScheme.onBackground),
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.small,
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.onBackground,
             unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
             cursorColor = MaterialTheme.colorScheme.primary,
-            focusedContainerColor = Color(0xFF101619),
-            unfocusedContainerColor = Color(0xFF101619),
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent
+            focusedContainerColor = LauncherColors.background,
+            unfocusedContainerColor = LauncherColors.background,
+            focusedIndicatorColor = LauncherColors.background,
+            unfocusedIndicatorColor = LauncherColors.background
         )
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = LauncherSpacing.l)
+            .height(
+                if (isFocused) {
+                    LauncherDimensions.searchUnderlineFocused
+                } else {
+                    LauncherDimensions.searchUnderline
+                }
+            )
+            .background(
+                if (isFocused) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outline
+                }
+            )
     )
 }

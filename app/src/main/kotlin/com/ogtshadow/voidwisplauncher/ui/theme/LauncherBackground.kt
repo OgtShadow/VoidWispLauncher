@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
 import com.ogtshadow.voidwisplauncher.settings.LauncherBackgroundPattern
 
 @Composable
@@ -14,15 +13,15 @@ fun LauncherBackground(
     pattern: LauncherBackgroundPattern,
     modifier: Modifier = Modifier
 ) {
-    val lineColor = androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.055f)
+    val lineColor = LauncherColors.divider
 
     Canvas(modifier = modifier.fillMaxSize()) {
-        val strokeWidth = 1.dp.toPx()
+        val strokeWidth = LauncherDimensions.dividerThickness.toPx()
         when (pattern) {
             LauncherBackgroundPattern.MINIMAL -> Unit
 
             LauncherBackgroundPattern.GRID -> {
-                val step = 56.dp.toPx()
+                val step = LauncherDimensions.backgroundGridStep.toPx()
                 var x = 0f
                 while (x <= size.width) {
                     drawLine(
@@ -46,9 +45,12 @@ fun LauncherBackground(
             }
 
             LauncherBackgroundPattern.ORBITS -> {
-                val center = Offset(size.width * 0.82f, size.height * 0.28f)
-                val baseRadius = size.minDimension * 0.12f
-                repeat(5) { index ->
+                val center = Offset(
+                    size.width * LauncherDimensions.orbitCenterXFraction,
+                    size.height * LauncherDimensions.orbitCenterYFraction
+                )
+                val baseRadius = size.minDimension * LauncherDimensions.orbitBaseRadiusFraction
+                repeat(LauncherDimensions.orbitCount) { index ->
                     drawCircle(
                         color = lineColor,
                         radius = baseRadius * (index + 1),
@@ -58,8 +60,14 @@ fun LauncherBackground(
                 }
                 drawLine(
                     color = lineColor,
-                    start = Offset(0f, center.y + baseRadius * 0.65f),
-                    end = Offset(size.width, center.y - baseRadius * 0.65f),
+                    start = Offset(
+                        0f,
+                        center.y + baseRadius * LauncherDimensions.orbitLineOffsetFraction
+                    ),
+                    end = Offset(
+                        size.width,
+                        center.y - baseRadius * LauncherDimensions.orbitLineOffsetFraction
+                    ),
                     strokeWidth = strokeWidth
                 )
             }

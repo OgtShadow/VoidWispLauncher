@@ -3,13 +3,14 @@ package com.ogtshadow.voidwisplauncher.apps
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,7 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.remember
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import com.ogtshadow.voidwisplauncher.R
 
 @Composable
@@ -46,22 +51,26 @@ fun LauncherAppsList(
         when {
             apps.isEmpty() && isLoading -> CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center),
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.secondary
             )
 
             apps.isEmpty() -> Text(
                 text = emptyMessage,
                 modifier = Modifier.align(Alignment.Center),
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                style = LauncherTypography.body
             )
 
             else -> LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = 32.dp, end = 16.dp),
-                contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                    .padding(
+                        start = LauncherDimensions.letterRailWidth + LauncherSpacing.l,
+                        end = LauncherSpacing.l
+                    ),
+                contentPadding = PaddingValues(vertical = LauncherSpacing.s),
+                verticalArrangement = Arrangement.spacedBy(LauncherSpacing.s)
             ) {
                 items(
                     items = apps,
@@ -88,31 +97,30 @@ private fun LauncherAppRow(
     onShowAppDetails: (LauncherApp) -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
 
     Box(modifier = Modifier.fillMaxWidth()) {
-        Column {
-            Text(
-                text = app.label,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .combinedClickable(
-                        onClick = { onLaunchApp(app) },
-                        onLongClick = { menuExpanded = true }
-                    )
-                    .padding(horizontal = 12.dp, vertical = 16.dp),
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-            )
-        }
+        Text(
+            text = app.label,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = LauncherDimensions.appRowMinHeight)
+                .background(
+                    if (isPressed) LauncherColors.surface else LauncherColors.background
+                )
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = { onLaunchApp(app) },
+                    onLongClick = { menuExpanded = true }
+                )
+                .padding(horizontal = LauncherSpacing.s, vertical = LauncherSpacing.m),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = LauncherTypography.appName
+        )
 
         DropdownMenu(
             expanded = menuExpanded,

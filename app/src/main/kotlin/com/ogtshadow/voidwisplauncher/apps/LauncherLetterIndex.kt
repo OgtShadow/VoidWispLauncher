@@ -1,6 +1,7 @@
 package com.ogtshadow.voidwisplauncher.apps
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,14 +30,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherMotion
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 
 private data class LetterPosition(
     val letter: String,
@@ -63,7 +66,7 @@ fun LauncherLetterIndex(
 
     Box(
         modifier = modifier
-            .width(28.dp)
+            .width(LauncherDimensions.letterRailWidth)
             .fillMaxHeight()
             .onSizeChanged { railHeightPx = it.height }
             .pointerInput(positions) {
@@ -97,13 +100,13 @@ fun LauncherLetterIndex(
                     },
                     onDragEnd = {
                         hideJob = scope.launch {
-                            delay(650)
+                            delay(LauncherMotion.letterIndexHideMillis)
                             activeLetter = null
                         }
                     },
                     onDragCancel = {
                         hideJob = scope.launch {
-                            delay(650)
+                            delay(LauncherMotion.letterIndexHideMillis)
                             activeLetter = null
                         }
                     },
@@ -117,17 +120,16 @@ fun LauncherLetterIndex(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(vertical = 8.dp),
+                .padding(vertical = LauncherSpacing.s),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
             positions.forEach { position ->
                 Text(
                     text = position.letter,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.78f),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    style = LauncherTypography.label
                 )
             }
         }
@@ -136,24 +138,30 @@ fun LauncherLetterIndex(
             Box(
                 modifier = Modifier
                     .offset {
-                        val bubbleSizePx = with(density) { 40.dp.roundToPx() }
+                        val bubbleSizePx = with(density) {
+                            LauncherDimensions.letterBubbleSize.roundToPx()
+                        }
                         val y = (activeY - bubbleSizePx / 2f)
                             .coerceIn(0f, (railHeightPx - bubbleSizePx).coerceAtLeast(0).toFloat())
                         IntOffset(
-                            x = with(density) { 32.dp.roundToPx() },
+                            x = with(density) { LauncherDimensions.letterBubbleOffset.roundToPx() },
                             y = y.roundToInt()
                         )
                     }
-                    .size(40.dp)
+                    .size(LauncherDimensions.letterBubbleSize)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(MaterialTheme.colorScheme.primary)
+                    .border(
+                        width = LauncherDimensions.dividerThickness,
+                        color = LauncherColors.divider,
+                        shape = CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = letter,
                     color = MaterialTheme.colorScheme.onPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold
+                    style = LauncherTypography.body
                 )
             }
         }

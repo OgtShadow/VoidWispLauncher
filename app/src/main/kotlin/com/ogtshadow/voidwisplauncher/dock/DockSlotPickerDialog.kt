@@ -12,9 +12,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 
 @Composable
 fun DockSlotPickerDialog(
@@ -40,7 +41,11 @@ fun DockSlotPickerDialog(
             if (selectableSlots.isEmpty()) {
                 Text(stringResource(R.string.dock_no_empty_slots))
             } else {
-                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                LazyColumn(
+                    modifier = Modifier.heightIn(
+                        max = LauncherDimensions.dockSlotDialogMaxHeight
+                    )
+                ) {
                     items(selectableSlots, key = { it }) { index ->
                         TextButton(
                             onClick = { onSelectSlot(index) },
@@ -55,7 +60,7 @@ fun DockSlotPickerDialog(
                                     Text(
                                         text = occupant.label,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = LauncherTypography.label
                                     )
                                 }
                             }

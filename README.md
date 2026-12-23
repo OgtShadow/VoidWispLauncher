@@ -154,10 +154,31 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - ustawienia pozwalają przywrócić domyślne AI i wyczyścić wybór aplikacji
   pogodowej;
 - przycisk domyślnego launchera pokazuje bieżący stan i otwiera systemowy wybór;
-- trzy wzory tła są rysowane przez launcher, pozostają głównie czarne i używają
-  cienkich linii oraz jednego koloru akcentu;
+- trzy statyczne wzory tła są rysowane przez launcher, pozostają czarne i używają
+  wyłącznie cienkich, neutralnych linii;
 - wybrany wzór i aplikacje pozostają ustawione po zamknięciu i ponownym
   uruchomieniu launchera.
+
+## Etap 8 — ręczny test odświeżenia wizualnego
+
+Tokeny kolorów, typografii, odstępów i ruchu znajdują się w
+`app/src/main/kotlin/com/ogtshadow/voidwisplauncher/ui/theme/LauncherTokens.kt`.
+Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
+
+- ekran główny i ustawienia mają czarne tło, neutralne szarości i nie używają
+  turkusowego akcentu ani kart wokół wierszy;
+- zegar pozostaje głównym punktem ekranu, a data, temperatura i zegar nadal
+  otwierają przypisane akcje;
+- lista aplikacji jest tekstowa, wiersze mają wygodny obszar dotyku, a naciśnięty
+  wiersz otrzymuje delikatne tło;
+- ikony aplikacji na pasku są monochromatyczne, a tryb dodawania i menu paska
+  nadal działają;
+- pole wyszukiwania ma cienką linię, która jaśnieje po uzyskaniu fokusu; klawiatura
+  nie zasłania elementów, a akcje wyszukiwania mieszczą się przy dużym tekście;
+- dialogi i menu mają ciemne powierzchnie, a wzory tła pozostają statyczne i
+  neutralne;
+- przy ustawieniu rozmiaru czcionki Androida na 200% listy, ustawienia, dialogi i
+  pole wyszukiwania nie przycinają tekstu.
 
 ## Etap 7 — testy i pomiary wydajności
 

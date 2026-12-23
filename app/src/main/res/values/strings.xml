@@ -26,8 +26,8 @@
     <string name="dock_icon_load_error">Nie udało się wczytać ikony aplikacji na pasku.</string>
     <string name="cancel">Anuluj</string>
     <string name="settings_title">Ustawienia</string>
-    <string name="settings_back">‹ Wróć</string>
-    <string name="settings_apps_heading">APLIKACJE</string>
+    <string name="settings_back">Wróć</string>
+    <string name="settings_apps_heading">Aplikacje</string>
     <string name="settings_ai_app">Aplikacja AI</string>
     <string name="settings_weather_app">Aplikacja pogody</string>
     <string name="settings_ai_fallback">Domyślnie: Gemini lub wybór systemowy</string>
@@ -37,11 +37,11 @@
     <string name="settings_not_selected">Nie wybrano aplikacji.</string>
     <string name="settings_clear_weather_app">Nie wybieraj aplikacji pogody</string>
     <string name="settings_no_apps">Brak dostępnych aplikacji.</string>
-    <string name="settings_home_heading">EKRAN GŁÓWNY</string>
+    <string name="settings_home_heading">Ekran główny</string>
     <string name="settings_default_launcher">Domyślny launcher</string>
     <string name="settings_not_default_home">VoidWispLauncher nie jest domyślnym launcherem.</string>
     <string name="settings_default_action">Aktywny</string>
-    <string name="settings_appearance_heading">WYGLĄD</string>
+    <string name="settings_appearance_heading">Wygląd</string>
     <string name="settings_pattern_minimal">Czysta czerń</string>
     <string name="settings_pattern_grid">Cienka siatka</string>
     <string name="settings_pattern_orbits">Orbity</string>
