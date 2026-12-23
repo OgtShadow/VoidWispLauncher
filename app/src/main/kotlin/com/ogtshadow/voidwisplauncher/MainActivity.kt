@@ -11,14 +11,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ogtshadow.voidwisplauncher.apps.AppsViewModel
+import com.ogtshadow.voidwisplauncher.dock.DockViewModel
 import com.ogtshadow.voidwisplauncher.home.HomeScreen
 import com.ogtshadow.voidwisplauncher.home.HomeViewModel
 
 class MainActivity : ComponentActivity() {
     private val appsViewModel: AppsViewModel by viewModels()
+    private val dockViewModel: DockViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
 
     private val homeRoleRequest = registerForActivityResult(
@@ -38,12 +41,20 @@ class MainActivity : ComponentActivity() {
         setContent {
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
             val appsUiState by appsViewModel.uiState.collectAsStateWithLifecycle()
+            val dockUiState by dockViewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(appsUiState.apps, appsUiState.isLoading) {
+                dockViewModel.updateApps(appsUiState.apps, appsUiState.isLoading)
+            }
             BackHandler(onBack = {})
             HomeScreen(
                 uiState = uiState,
                 appsUiState = appsUiState,
+                dockUiState = dockUiState,
                 onRequestHomeRole = ::requestHomeRole,
                 onLaunchApp = appsViewModel::launchApp,
+                onShowAppDetails = appsViewModel::showAppDetails,
+                onPlaceAppInDock = dockViewModel::placeApp,
+                onRemoveAppFromDock = dockViewModel::removeApp,
                 onSearchQueryChange = appsViewModel::setSearchQuery,
                 onSearchWithGemini = appsViewModel::searchWithGemini,
                 onSearchGoogle = appsViewModel::searchGoogle,
@@ -52,7 +63,8 @@ class MainActivity : ComponentActivity() {
                 onShowAlarms = homeViewModel::showAlarms,
                 onOpenCalendar = homeViewModel::openCalendar,
                 onDismissError = appsViewModel::dismissError,
-                onDismissHomeError = homeViewModel::dismissError
+                onDismissHomeError = homeViewModel::dismissError,
+                onDismissDockError = dockViewModel::dismissError
             )
         }
     }

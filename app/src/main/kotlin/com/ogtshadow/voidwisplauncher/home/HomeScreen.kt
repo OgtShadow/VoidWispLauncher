@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -65,6 +66,8 @@ import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
 import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
 import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
+import com.ogtshadow.voidwisplauncher.dock.DockPager
+import com.ogtshadow.voidwisplauncher.dock.DockUiState
 import com.ogtshadow.voidwisplauncher.ui.theme.VoidWispTheme
 import kotlinx.coroutines.delay
 
@@ -89,8 +92,12 @@ private const val oledPixelShiftIntervalMillis = 5 * 60 * 1000L
 fun HomeScreen(
     uiState: HomeUiState,
     appsUiState: AppsUiState,
+    dockUiState: DockUiState,
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
+    onShowAppDetails: (LauncherApp) -> Unit,
+    onPlaceAppInDock: (LauncherApp, Int) -> Unit,
+    onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSearchWithGemini: () -> Unit,
     onSearchGoogle: () -> Unit,
@@ -99,7 +106,8 @@ fun HomeScreen(
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
     onDismissError: () -> Unit,
-    onDismissHomeError: () -> Unit
+    onDismissHomeError: () -> Unit,
+    onDismissDockError: () -> Unit
 ) {
     var oledPixelShiftIndex by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -118,8 +126,12 @@ fun HomeScreen(
             HomeContent(
                 homeUiState = uiState,
                 appsUiState = appsUiState,
+                dockUiState = dockUiState,
                 onRequestHomeRole = onRequestHomeRole,
                 onLaunchApp = onLaunchApp,
+                onShowAppDetails = onShowAppDetails,
+                onPlaceAppInDock = onPlaceAppInDock,
+                onRemoveAppFromDock = onRemoveAppFromDock,
                 onSearchQueryChange = onSearchQueryChange,
                 onSearchWithGemini = onSearchWithGemini,
                 onSearchGoogle = onSearchGoogle,
@@ -129,6 +141,7 @@ fun HomeScreen(
                 onOpenCalendar = onOpenCalendar,
                 onDismissError = onDismissError,
                 onDismissHomeError = onDismissHomeError,
+                onDismissDockError = onDismissDockError,
                 oledPixelOffset = oledPixelOffset
             )
         }
@@ -139,8 +152,12 @@ fun HomeScreen(
 private fun HomeContent(
     homeUiState: HomeUiState,
     appsUiState: AppsUiState,
+    dockUiState: DockUiState,
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
+    onShowAppDetails: (LauncherApp) -> Unit,
+    onPlaceAppInDock: (LauncherApp, Int) -> Unit,
+    onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSearchWithGemini: () -> Unit,
     onSearchGoogle: () -> Unit,
@@ -150,6 +167,7 @@ private fun HomeContent(
     onOpenCalendar: () -> Unit,
     onDismissError: () -> Unit,
     onDismissHomeError: () -> Unit,
+    onDismissDockError: () -> Unit,
     oledPixelOffset: IntOffset
 ) {
     val listState = rememberLazyListState()
@@ -169,6 +187,7 @@ private fun HomeContent(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
+    val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
     val collapseRangePx = with(density) {
         (expandedHeaderHeight - collapsedHeaderHeight).toPx()
     }
@@ -177,6 +196,7 @@ private fun HomeContent(
     var pullDownDistancePx by remember { mutableFloatStateOf(0f) }
     var searchGestureTriggered by remember { mutableStateOf(false) }
     var searchFocusRequest by remember { mutableIntStateOf(0) }
+    var appBeingAddedToDock by remember { mutableStateOf<LauncherApp?>(null) }
 
     LaunchedEffect(appsUiState.searchQuery) {
         listState.scrollToItem(0)
@@ -249,6 +269,11 @@ private fun HomeContent(
         snackbarHostState.showSnackbar(message)
         onDismissHomeError()
     }
+    LaunchedEffect(dockUiState.errorMessage) {
+        val message = dockUiState.errorMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        onDismissDockError()
+    }
 
     Box(
         modifier = Modifier
@@ -292,7 +317,12 @@ private fun HomeContent(
                         onLaunchApp = { app ->
                             onLaunchApp(app)
                             keyboardController?.hide()
-                        }
+                        },
+                        onAddToDock = { app ->
+                            appBeingAddedToDock = app
+                            keyboardController?.hide()
+                        },
+                        onShowAppDetails = onShowAppDetails
                     )
 
                     if (filteredApps.isNotEmpty()) {
@@ -343,9 +373,29 @@ private fun HomeContent(
                         }
                     }
                 }
+
             }
 
-            Spacer(modifier = Modifier.height(thumbZoneHeight))
+            if (
+                appBeingAddedToDock != null ||
+                (appsUiState.searchQuery.isBlank() && !isKeyboardVisible)
+            ) {
+                DockPager(
+                    slots = dockUiState.slots,
+                    icons = dockUiState.icons,
+                    placingApp = appBeingAddedToDock,
+                    onLaunchApp = onLaunchApp,
+                    onRemoveApp = onRemoveAppFromDock,
+                    onMoveApp = onPlaceAppInDock,
+                    onSelectPlacement = { slot ->
+                        appBeingAddedToDock?.let { app ->
+                            onPlaceAppInDock(app, slot)
+                            appBeingAddedToDock = null
+                        }
+                    },
+                    onCancelPlacement = { appBeingAddedToDock = null }
+                )
+            }
         }
 
         SnackbarHost(

@@ -23,6 +23,7 @@ Wersje użyte przy rozpoczęciu implementacji:
   kompilacji co najmniej z API 37.1); `targetSdk` 37 (najnowsze stabilne API
   w chwili rozpoczęcia prac), `minSdk` 31
 - Android SDK Build-Tools 37.0.0 i Platform-Tools (`adb`)
+- AndroidX DataStore Preferences 1.3.0 (pobierane automatycznie przez Gradle)
 
 ### Instalacja SDK z wiersza poleceń (Linux)
 
@@ -124,6 +125,25 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
   do ustawień etapu 6;
 - co pięć minut interfejs przesuwa się cyklicznie o maksymalnie 2 piksele,
   ograniczając ryzyko wypalenia OLED.
+
+### Etap 5 — ręczny test strefy kciuka
+
+Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
+
+- pasek pokazuje pięć miejsc na stronie i trzy strony; początkowo wyświetla się
+  strona środkowa, a przesuwanie w lewo i prawo zmienia stronę;
+- pasek chowa się, gdy klawiatura jest otwarta dla wyszukiwarki lub pole
+  zawiera tekst; wraca po zamknięciu klawiatury i wyczyszczeniu pola;
+- puste miejsca pozostają puste, a dotknięcie ikony uruchamia aplikację;
+- długie przytrzymanie aplikacji na liście pozwala rozpocząć dodawanie: pasek
+  się pokazuje, puste miejsca mają przycisk „+”, a dotknięcie zajętego miejsca
+  zastępuje znajdującą się tam aplikację; osobna opcja otwiera informacje o
+  aplikacji;
+- długie przytrzymanie ikony na pasku pozwala ją usunąć albo przenieść do
+  innego miejsca; przeniesienie na zajęte miejsce zamienia aplikacje miejscami;
+- po zamknięciu i ponownym uruchomieniu launchera układ paska zostaje zachowany;
+- po odinstalowaniu aplikacji jej miejsce na pasku staje się puste;
+- podczas wyświetlania nowych ikon przewijanie listy pozostaje responsywne.
 
 ## Podstawowe ustalenia
 

@@ -1,7 +1,8 @@
 package com.ogtshadow.voidwisplauncher.apps
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +16,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,7 +38,9 @@ fun LauncherAppsList(
     isLoading: Boolean,
     emptyMessage: String,
     listState: LazyListState,
-    onLaunchApp: (LauncherApp) -> Unit
+    onLaunchApp: (LauncherApp) -> Unit,
+    onAddToDock: (LauncherApp) -> Unit,
+    onShowAppDetails: (LauncherApp) -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         when {
@@ -58,28 +67,71 @@ fun LauncherAppsList(
                     items = apps,
                     key = { app -> app.stableKey }
                 ) { app ->
-                    Column {
-                        Text(
-                            text = app.label,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 56.dp)
-                                .clickable { onLaunchApp(app) }
-                                .padding(horizontal = 12.dp, vertical = 16.dp),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                        )
-                    }
+                    LauncherAppRow(
+                        app = app,
+                        onLaunchApp = onLaunchApp,
+                        onAddToDock = onAddToDock,
+                        onShowAppDetails = onShowAppDetails
+                    )
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun LauncherAppRow(
+    app: LauncherApp,
+    onLaunchApp: (LauncherApp) -> Unit,
+    onAddToDock: (LauncherApp) -> Unit,
+    onShowAppDetails: (LauncherApp) -> Unit
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Text(
+                text = app.label,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .combinedClickable(
+                        onClick = { onLaunchApp(app) },
+                        onLongClick = { menuExpanded = true }
+                    )
+                    .padding(horizontal = 12.dp, vertical = 16.dp),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+            )
+        }
+
+        DropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.dock_add_app)) },
+                onClick = {
+                    menuExpanded = false
+                    onAddToDock(app)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_info)) },
+                onClick = {
+                    menuExpanded = false
+                    onShowAppDetails(app)
+                }
+            )
         }
     }
 }

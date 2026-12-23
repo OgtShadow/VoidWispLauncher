@@ -121,6 +121,18 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun showAppDetails(app: LauncherApp) {
+        try {
+            repository.showAppDetails(app)
+        } catch (exception: ActivityNotFoundException) {
+            Log.e(TAG, "Unable to open app details for ${app.stableKey}", exception)
+            showError(R.string.app_info_error)
+        } catch (exception: SecurityException) {
+            Log.e(TAG, "Permission denied while opening app details for ${app.stableKey}", exception)
+            showError(R.string.app_info_error)
+        }
+    }
+
     fun dismissError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
