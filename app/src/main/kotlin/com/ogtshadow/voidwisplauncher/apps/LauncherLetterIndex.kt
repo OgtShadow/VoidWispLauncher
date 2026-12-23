@@ -63,6 +63,19 @@ fun LauncherLetterIndex(
     var railHeightPx by remember { mutableIntStateOf(0) }
     var scrollJob by remember { mutableStateOf<Job?>(null) }
     var hideJob by remember { mutableStateOf<Job?>(null) }
+    val visiblePositions = remember(positions, railHeightPx, density) {
+        val paddingPx = with(density) { LauncherSpacing.s.toPx() }
+        val labelHeightPx = with(density) { LauncherTypography.label.lineHeight.toPx() }
+        val capacity = ((railHeightPx - 2 * paddingPx) / labelHeightPx)
+            .toInt().coerceIn(0, positions.size)
+        when {
+            capacity == 0 -> emptyList()
+            capacity == 1 -> positions.take(1)
+            else -> List(capacity) { index ->
+                positions[index * (positions.size - 1) / (capacity - 1)]
+            }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -124,7 +137,7 @@ fun LauncherLetterIndex(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
-            positions.forEach { position ->
+            visiblePositions.forEach { position ->
                 Text(
                     text = position.letter,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

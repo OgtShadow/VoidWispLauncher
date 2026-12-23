@@ -1,11 +1,13 @@
 package com.ogtshadow.voidwisplauncher.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -41,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -50,9 +54,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -205,13 +209,11 @@ private fun HomeContent(
     val keyboardController = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
     val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
-    val collapseRangePx = with(density) {
-        (LauncherDimensions.expandedHeaderHeight - LauncherDimensions.collapsedHeaderHeight).toPx()
-    }
     val searchPullThresholdPx = with(density) {
         LauncherDimensions.searchPullThreshold.toPx()
     }
-    var headerOffsetPx by remember { mutableFloatStateOf(0f) }
+    var windowExpansionPx by remember { mutableFloatStateOf(0f) }
+    var windowExpansionRangePx by remember { mutableFloatStateOf(0f) }
     var pullDownDistancePx by remember { mutableFloatStateOf(0f) }
     var searchGestureTriggered by remember { mutableStateOf(false) }
     var searchFocusRequest by remember { mutableIntStateOf(0) }
@@ -221,34 +223,47 @@ private fun HomeContent(
         listState.scrollToItem(0)
     }
 
-    val nestedScrollConnection = remember(listState, collapseRangePx, searchPullThresholdPx) {
+    val nestedScrollConnection = remember(listState, searchPullThresholdPx) {
         object : NestedScrollConnection {
+            fun consumeScroll(deltaY: Float): Float {
+                if (deltaY < 0f) {
+                    pullDownDistancePx = 0f
+                    searchGestureTriggered = false
+                }
+                val previous = windowExpansionPx.coerceIn(0f, windowExpansionRangePx)
+                windowExpansionPx = appWindowExpansionAfterScroll(
+                    expansion = previous,
+                    range = windowExpansionRangePx,
+                    scrollDelta = deltaY,
+                    canScrollBackward = listState.canScrollBackward
+                )
+                return previous - windowExpansionPx
+            }
+
             override fun onPreScroll(
                 available: androidx.compose.ui.geometry.Offset,
                 source: NestedScrollSource
             ): androidx.compose.ui.geometry.Offset {
-                val deltaY = available.y
-                if (
-                    deltaY > 0f &&
-                    listState.firstVisibleItemIndex == 0 &&
-                    listState.firstVisibleItemScrollOffset == 0
-                ) {
-                    pullDownDistancePx += deltaY
+                return androidx.compose.ui.geometry.Offset(
+                    x = 0f,
+                    y = consumeScroll(available.y)
+                )
+            }
+
+            override fun onPostScroll(
+                consumed: androidx.compose.ui.geometry.Offset,
+                available: androidx.compose.ui.geometry.Offset,
+                source: NestedScrollSource
+            ): androidx.compose.ui.geometry.Offset {
+                val consumedY = consumeScroll(available.y)
+                if (available.y > 0f && windowExpansionPx == 0f && !listState.canScrollBackward) {
+                    pullDownDistancePx += available.y - consumedY
                     if (pullDownDistancePx >= searchPullThresholdPx && !searchGestureTriggered) {
                         searchGestureTriggered = true
                         searchFocusRequest++
                     }
-                } else if (deltaY < 0f) {
-                    pullDownDistancePx = 0f
-                    searchGestureTriggered = false
                 }
-
-                val previousOffset = headerOffsetPx
-                headerOffsetPx = (headerOffsetPx + deltaY).coerceIn(-collapseRangePx, 0f)
-                return androidx.compose.ui.geometry.Offset(
-                    x = 0f,
-                    y = headerOffsetPx - previousOffset
-                )
+                return androidx.compose.ui.geometry.Offset(0f, consumedY)
             }
 
             override suspend fun onPostFling(
@@ -261,16 +276,6 @@ private fun HomeContent(
             }
         }
     }
-
-    val headerHeight = with(density) {
-    (LauncherDimensions.expandedHeaderHeight.toPx() + headerOffsetPx)
-        .coerceIn(
-            LauncherDimensions.collapsedHeaderHeight.toPx(),
-            LauncherDimensions.expandedHeaderHeight.toPx()
-        )
-            .toDp()
-    }
-    val collapsedFraction = (-headerOffsetPx / collapseRangePx).coerceIn(0f, 1f)
 
     LaunchedEffect(Unit) {
         keyboardController?.hide()
@@ -312,95 +317,123 @@ private fun HomeContent(
             modifier = Modifier
                 .fillMaxSize()
                 .offset { oledPixelOffset }
-                .nestedScroll(nestedScrollConnection)
         ) {
-            LauncherHeader(
-                homeUiState = homeUiState,
-                height = headerHeight,
-                collapsedFraction = collapsedFraction,
-                onShowAlarms = onShowAlarms,
-                onOpenCalendar = onOpenCalendar,
-                onOpenWeatherApp = onOpenWeatherApp
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Box(
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                val initialHeight = maxHeight * LauncherDimensions.appWindowInitialHeightFraction
+                val expansionRange = maxHeight - initialHeight
+                val expansionRangePx = with(density) { expansionRange.toPx() }
+                LaunchedEffect(expansionRangePx) {
+                    windowExpansionRangePx = expansionRangePx
+                    windowExpansionPx = windowExpansionPx.coerceIn(0f, expansionRangePx)
+                }
+                val expansion = if (isKeyboardVisible) {
+                    expansionRange
+                } else {
+                    with(density) { windowExpansionPx.coerceIn(0f, expansionRangePx).toDp() }
+                }
+                LauncherHeader(
+                    homeUiState = homeUiState,
+                    onShowAlarms = onShowAlarms,
+                    onOpenCalendar = onOpenCalendar,
+                    onOpenWeatherApp = onOpenWeatherApp,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+                val windowShape = RoundedCornerShape(LauncherDimensions.dialogCornerRadius)
+                Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth(LauncherDimensions.appWindowWidthFraction)
+                        .height(initialHeight + expansion)
+                        .clip(windowShape)
+                        .background(LauncherColors.background)
+                        .border(
+                            LauncherDimensions.dividerThickness,
+                            LauncherColors.divider,
+                            windowShape
+                        )
+                        .nestedScroll(nestedScrollConnection)
                 ) {
-                    LauncherAppsList(
-                        apps = filteredApps,
-                        isLoading = appsUiState.isLoading,
-                        emptyMessage = stringResource(
-                            if (appsUiState.searchQuery.isBlank()) {
-                                R.string.no_launcher_apps
-                            } else {
-                                R.string.no_matching_apps
-                            }
-                        ),
-                        listState = listState,
-                        onLaunchApp = { app ->
-                            onLaunchApp(app)
-                            keyboardController?.hide()
-                        },
-                        onAddToDock = { app ->
-                            appBeingAddedToDock = app
-                            keyboardController?.hide()
-                        },
-                        onShowAppDetails = onShowAppDetails
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) {
+                        LauncherAppsList(
+                            apps = filteredApps,
+                            isLoading = appsUiState.isLoading,
+                            emptyMessage = stringResource(
+                                if (appsUiState.searchQuery.isBlank()) {
+                                    R.string.no_launcher_apps
+                                } else {
+                                    R.string.no_matching_apps
+                                }
+                            ),
+                            listState = listState,
+                            onLaunchApp = { app ->
+                                onLaunchApp(app)
+                                keyboardController?.hide()
+                            },
+                            onAddToDock = { app ->
+                                appBeingAddedToDock = app
+                                keyboardController?.hide()
+                            },
+                            onShowAppDetails = onShowAppDetails
+                        )
+
+                        if (filteredApps.isNotEmpty()) {
+                            LauncherLetterIndex(
+                                apps = filteredApps,
+                                listState = listState,
+                                modifier = Modifier.align(Alignment.CenterStart)
+                            )
+                        }
+                    }
+
+                    SearchField(
+                        query = appsUiState.searchQuery,
+                        onQueryChange = onSearchQueryChange,
+                        focusRequester = focusRequester
                     )
 
-                    if (filteredApps.isNotEmpty()) {
-                        LauncherLetterIndex(
-                            apps = filteredApps,
-                            listState = listState,
-                            modifier = Modifier.align(Alignment.CenterStart)
-                        )
-                    }
-                }
-
-                SearchField(
-                    query = appsUiState.searchQuery,
-                    onQueryChange = onSearchQueryChange,
-                    focusRequester = focusRequester
-                )
-
-                if (appsUiState.searchQuery.isNotBlank()) {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = LauncherSpacing.l),
-                        horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.s),
-                        verticalArrangement = Arrangement.spacedBy(LauncherSpacing.xs)
-                    ) {
-                        TextButton(onClick = {
-                            onSearchWithAi()
-                            keyboardController?.hide()
-                        }) {
-                            Text(stringResource(R.string.search_with_ai))
-                        }
-                        TextButton(onClick = {
-                            onSearchGoogle()
-                            keyboardController?.hide()
-                        }) {
-                            Text(stringResource(R.string.search_google))
-                        }
-                        TextButton(onClick = {
-                            onSearchPlayStore()
-                            keyboardController?.hide()
-                        }) {
-                            Text(stringResource(R.string.search_play_store))
-                        }
-                        TextButton(onClick = {
-                            onShareSearchQuery()
-                            keyboardController?.hide()
-                        }) {
-                            Text(stringResource(R.string.share_search_text))
+                    if (appsUiState.searchQuery.isNotBlank()) {
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = LauncherSpacing.l),
+                            horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.s),
+                            verticalArrangement = Arrangement.spacedBy(LauncherSpacing.xs)
+                        ) {
+                            TextButton(onClick = {
+                                onSearchWithAi()
+                                keyboardController?.hide()
+                            }) {
+                                Text(stringResource(R.string.search_with_ai))
+                            }
+                            TextButton(onClick = {
+                                onSearchGoogle()
+                                keyboardController?.hide()
+                            }) {
+                                Text(stringResource(R.string.search_google))
+                            }
+                            TextButton(onClick = {
+                                onSearchPlayStore()
+                                keyboardController?.hide()
+                            }) {
+                                Text(stringResource(R.string.search_play_store))
+                            }
+                            TextButton(onClick = {
+                                onShareSearchQuery()
+                                keyboardController?.hide()
+                            }) {
+                                Text(stringResource(R.string.share_search_text))
+                            }
                         }
                     }
                 }
-
             }
 
             if (
@@ -439,78 +472,84 @@ private fun HomeContent(
 @Composable
 private fun LauncherHeader(
     homeUiState: HomeUiState,
-    height: androidx.compose.ui.unit.Dp,
-    collapsedFraction: Float,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
-    onOpenWeatherApp: () -> Unit
+    onOpenWeatherApp: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = height)
-            .padding(horizontal = LauncherSpacing.l),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    val shape = RoundedCornerShape(LauncherDimensions.dialogCornerRadius)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth(LauncherDimensions.headerWindowWidthFraction)
+            .clip(shape)
+            .background(LauncherColors.background)
+            .border(LauncherDimensions.dividerThickness, LauncherColors.divider, shape)
+            .padding(LauncherSpacing.s)
     ) {
-        val compactFraction = collapsedFraction.coerceIn(0f, 1f)
-        Text(
+        val textMeasurer = rememberTextMeasurer()
+        val measuredWidth = textMeasurer.measure(
             text = homeUiState.timeText,
-            modifier = Modifier
-                .heightIn(min = LauncherDimensions.minimumTouchTarget)
-                .clickable(onClick = onShowAlarms),
-            color = MaterialTheme.colorScheme.onBackground,
-            style = LauncherTypography.clock.copy(
-                fontSize = lerp(
-                    LauncherTypography.clock.fontSize,
-                    LauncherTypography.title.fontSize,
-                    compactFraction
-                ),
-                lineHeight = lerp(
-                    LauncherTypography.clock.lineHeight,
-                    LauncherTypography.title.lineHeight,
-                    compactFraction
+            style = LauncherTypography.clock,
+            maxLines = 1
+        ).size.width
+        val availableWidth = with(LocalDensity.current) { maxWidth.toPx() }
+        val clockScale = if (measuredWidth > 0) {
+            (availableWidth / measuredWidth).coerceAtMost(1f)
+        } else {
+            1f
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = homeUiState.timeText,
+                modifier = Modifier
+                    .heightIn(min = LauncherDimensions.minimumTouchTarget)
+                    .clickable(onClick = onShowAlarms),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                style = LauncherTypography.clock.copy(
+                    fontSize = LauncherTypography.clock.fontSize * clockScale,
+                    lineHeight = LauncherTypography.clock.lineHeight * clockScale
                 )
             )
-        )
-        Spacer(modifier = Modifier.height(LauncherSpacing.xs))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = LauncherDimensions.minimumTouchTarget),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
+            Spacer(modifier = Modifier.height(LauncherSpacing.xs))
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = LauncherDimensions.minimumTouchTarget)
-                    .clickable(onClick = onOpenCalendar),
-                contentAlignment = Alignment.CenterStart
+                    .fillMaxWidth()
+                    .heightIn(min = LauncherDimensions.minimumTouchTarget),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = homeUiState.dateText,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = LauncherTypography.label
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .heightIn(min = LauncherDimensions.minimumTouchTarget)
-                    .clickable(onClick = onOpenWeatherApp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.temperature_celsius,
-                        homeUiState.weather.temperatureCelsius
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = LauncherTypography.label.copy(
-                        fontFeatureSettings = "tnum"
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = LauncherDimensions.minimumTouchTarget)
+                        .clickable(onClick = onOpenCalendar),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = homeUiState.dateText,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = LauncherTypography.label
                     )
-                )
+                }
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = LauncherDimensions.minimumTouchTarget)
+                        .clickable(onClick = onOpenWeatherApp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.temperature_celsius,
+                            homeUiState.weather.temperatureCelsius
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = LauncherTypography.label.copy(fontFeatureSettings = "tnum")
+                    )
                 }
             }
+        }
     }
 }
 

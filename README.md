@@ -169,6 +169,12 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
   turkusowego akcentu ani kart wokół wierszy;
 - zegar pozostaje głównym punktem ekranu, a data, temperatura i zegar nadal
   otwierają przypisane akcje;
+- widget zajmuje około 60% szerokości ekranu, a okno listy około 90%; oba mają
+  czarne tło i cienką ramkę. Początkowo lista zajmuje około połowy dostępnej
+  wysokości, a przy przewijaniu w górę rozszerza się nad widgetem. Powrót na
+  początek listy i dalsze przeciągnięcie w dół odsłania widget;
+- wyszukiwarka znajduje się wewnątrz okna listy; po otwarciu klawiatury okno
+  wykorzystuje dostępną przestrzeń;
 - lista aplikacji jest tekstowa, a wiersze używają zwartego tokenu 32 dp
   (celowo poniżej zalecanego minimum obszaru dotyku); naciśnięty wiersz
   otrzymuje delikatne tło;

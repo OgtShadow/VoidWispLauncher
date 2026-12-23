@@ -54,6 +54,9 @@ object LauncherDimensions {
     val dividerThickness = 1.dp
     val iconStroke = 1.5.dp
     val minimumTouchTarget = 48.dp
+    const val headerWindowWidthFraction = 0.6f
+    const val appWindowWidthFraction = 0.9f
+    const val appWindowInitialHeightFraction = 0.5f
     const val oledPixelShift = 2
     const val orbitCount = 5
     const val orbitCenterXFraction = 0.82f
