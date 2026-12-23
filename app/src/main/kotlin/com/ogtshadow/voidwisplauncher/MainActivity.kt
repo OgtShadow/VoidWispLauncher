@@ -18,11 +18,14 @@ import com.ogtshadow.voidwisplauncher.apps.AppsViewModel
 import com.ogtshadow.voidwisplauncher.dock.DockViewModel
 import com.ogtshadow.voidwisplauncher.home.HomeScreen
 import com.ogtshadow.voidwisplauncher.home.HomeViewModel
+import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
+import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsViewModel
 
 class MainActivity : ComponentActivity() {
     private val appsViewModel: AppsViewModel by viewModels()
     private val dockViewModel: DockViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
+    private val settingsViewModel: LauncherSettingsViewModel by viewModels()
 
     private val homeRoleRequest = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -42,6 +45,19 @@ class MainActivity : ComponentActivity() {
             val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
             val appsUiState by appsViewModel.uiState.collectAsStateWithLifecycle()
             val dockUiState by dockViewModel.uiState.collectAsStateWithLifecycle()
+            val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+            val aiAppPackage = if (settingsUiState.aiAppKey == null) {
+                appsUiState.apps.firstOrNull {
+                    it.componentName.packageName == SearchActionsRepository.DEFAULT_AI_PACKAGE
+                }?.componentName?.packageName
+            } else {
+                appsUiState.apps.firstOrNull {
+                    it.stableKey == settingsUiState.aiAppKey
+                }?.componentName?.packageName
+            }
+            val weatherApp = settingsUiState.weatherAppKey?.let { selectedKey ->
+                appsUiState.apps.firstOrNull { it.stableKey == selectedKey }
+            }
             LaunchedEffect(appsUiState.apps, appsUiState.isLoading) {
                 dockViewModel.updateApps(appsUiState.apps, appsUiState.isLoading)
             }
@@ -50,21 +66,34 @@ class MainActivity : ComponentActivity() {
                 uiState = uiState,
                 appsUiState = appsUiState,
                 dockUiState = dockUiState,
+                settingsUiState = settingsUiState,
                 onRequestHomeRole = ::requestHomeRole,
                 onLaunchApp = appsViewModel::launchApp,
                 onShowAppDetails = appsViewModel::showAppDetails,
                 onPlaceAppInDock = dockViewModel::placeApp,
                 onRemoveAppFromDock = dockViewModel::removeApp,
                 onSearchQueryChange = appsViewModel::setSearchQuery,
-                onSearchWithGemini = appsViewModel::searchWithGemini,
+                onSearchWithAi = { appsViewModel.searchWithAi(aiAppPackage) },
                 onSearchGoogle = appsViewModel::searchGoogle,
                 onSearchPlayStore = appsViewModel::searchPlayStore,
                 onShareSearchQuery = appsViewModel::shareSearchQuery,
                 onShowAlarms = homeViewModel::showAlarms,
                 onOpenCalendar = homeViewModel::openCalendar,
+                onOpenWeatherApp = {
+                    when {
+                        settingsUiState.weatherAppKey == null ->
+                            homeViewModel.showWeatherAppNotSelected()
+                        weatherApp == null -> homeViewModel.showWeatherAppUnavailable()
+                        else -> appsViewModel.launchApp(weatherApp)
+                    }
+                },
+                onSetAiApp = settingsViewModel::setAiApp,
+                onSetWeatherApp = settingsViewModel::setWeatherApp,
+                onSetBackgroundPattern = settingsViewModel::setBackgroundPattern,
                 onDismissError = appsViewModel::dismissError,
                 onDismissHomeError = homeViewModel::dismissError,
-                onDismissDockError = dockViewModel::dismissError
+                onDismissDockError = dockViewModel::dismissError,
+                onDismissSettingsError = settingsViewModel::dismissError
             )
         }
     }

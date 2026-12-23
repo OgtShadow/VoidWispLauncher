@@ -101,11 +101,11 @@ Po wykonaniu `./gradlew installDebug` wpisz tekst w polu wyszukiwania i sprawdź
 
 - wyszukiwanie nie rozróżnia wielkości liter ani polskich znaków (np. `lodz`
   dopasowuje nazwę zawierającą `Łódź`);
-- przy niepustym zapytaniu pojawiają się akcje **Gemini**, **Google**,
+- przy niepustym zapytaniu pojawiają się akcje **AI**, **Google**,
   **Sklep Play** i **Udostępnij**;
-- **Gemini** otwiera nowy czat z wpisanym tekstem; aby wysłać prompt, dotknij
-  przycisku wysyłania w Gemini. **Udostępnij** otwiera systemowy wybór aplikacji
-  do przekazania tekstu;
+- **AI** przekazuje tekst do wybranej aplikacji (domyślnie Gemini); jeśli nie
+  ma dostępnej aplikacji domyślnej, otwiera systemowy wybór. **Udostępnij**
+  otwiera systemowy wybór aplikacji do przekazania tekstu;
 - **Google** otwiera wyszukiwanie w przeglądarce, a **Sklep Play** wyszukiwanie
   w sklepie;
 - po uruchomieniu aplikacji albo akcji pole jest czyszczone i klawiatura
@@ -120,9 +120,8 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - duży zegar pokazuje aktualny czas i respektuje systemowe ustawienie 12/24 h;
 - data ma format `dd/MM/yy` i aktualizuje się przy zmianie dnia;
 - dotknięcie zegara otwiera widok alarmów, a dotknięcie daty widok kalendarza;
-- pogoda jest obecnie mockiem: słoneczna ikona i `21°C`;
-- zgodnie z ustaleniem wybór aplikacji pogodowej i jej uruchamianie są odłożone
-  do ustawień etapu 6;
+- pogoda jest obecnie mockiem: słoneczna ikona i `21°C`; dotknięcie pogody
+  otwiera aplikację wybraną w ustawieniach;
 - co pięć minut interfejs przesuwa się cyklicznie o maksymalnie 2 piksele,
   ograniczając ryzyko wypalenia OLED.
 
@@ -144,6 +143,59 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - po zamknięciu i ponownym uruchomieniu launchera układ paska zostaje zachowany;
 - po odinstalowaniu aplikacji jej miejsce na pasku staje się puste;
 - podczas wyświetlania nowych ikon przewijanie listy pozostaje responsywne.
+
+### Etap 6 — ręczny test ustawień i wyglądu
+
+Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
+
+- długie przytrzymanie pustego miejsca na pasku otwiera ustawienia;
+- można wybrać aplikację AI i aplikację pogody; AI otrzymuje wyszukiwany tekst,
+  a dotknięcie pogody uruchamia wybraną aplikację;
+- ustawienia pozwalają przywrócić domyślne AI i wyczyścić wybór aplikacji
+  pogodowej;
+- przycisk domyślnego launchera pokazuje bieżący stan i otwiera systemowy wybór;
+- trzy wzory tła są rysowane przez launcher, pozostają głównie czarne i używają
+  cienkich linii oraz jednego koloru akcentu;
+- wybrany wzór i aplikacje pozostają ustawione po zamknięciu i ponownym
+  uruchomieniu launchera.
+
+## Etap 7 — testy i pomiary wydajności
+
+Testy jednostkowe logiki uruchomisz na komputerze z przygotowanym JDK i Android
+SDK:
+
+```sh
+./gradlew testDebugUnitTest
+./gradlew assembleRelease
+```
+
+Wersja `release` używa R8. Moduł `baselineprofile` wymaga podłączonego urządzenia
+z Androidem 9 (API 28) lub nowszym do Macrobenchmark; generowanie Baseline
+Profile wymaga Androida 13 (API 33) lub nowszego (albo roota na API 28–32).
+Macrobenchmark mierzy zimny start oraz płynność przewijania:
+
+> **Uwaga:** zadania Macrobenchmark/Baseline Profile mogą odinstalować i ponownie
+> zainstalować aplikację testową o tym samym identyfikatorze pakietu. Może to
+> wyczyścić lokalny pasek i ustawienia oraz usunąć rolę domyślnego ekranu
+> głównego. Uruchamiaj te zadania na urządzeniu testowym albo najpierw zabezpiecz
+> dane; po teście ponownie zainstaluj aplikację i wybierz ją jako ekran główny.
+
+```sh
+./gradlew :baselineprofile:connectedBenchmarkBenchmarkAndroidTest
+./gradlew :app:generateBaselineProfile :app:assembleRelease
+./gradlew installBenchmark
+```
+
+W Android Studio można otworzyć raport Macrobenchmark z wynikami i śladami
+Perfetto. Pomiar wykonuj na urządzeniu fizycznym, bez równoległego obciążania
+telefonu. Wariant `benchmark` jest minifikowany przez R8 i podpisany kluczem
+debug, więc można go zainstalować do ręcznego testu bez konfiguracji klucza
+produkcyjnego. Po jego instalacji sprawdź też:
+
+- instalację i usunięcie aplikacji oraz odświeżenie listy/paska;
+- gesty systemowe Home i Wstecz;
+- dużą czcionkę w ustawieniach Androida;
+- działanie podstawowego launchera bez połączenia z siecią.
 
 ## Podstawowe ustalenia
 

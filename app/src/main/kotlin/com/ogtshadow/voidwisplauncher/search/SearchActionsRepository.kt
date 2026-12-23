@@ -8,13 +8,21 @@ import com.ogtshadow.voidwisplauncher.R
 class SearchActionsRepository(context: Context) {
     private val applicationContext = context.applicationContext
 
-    fun searchWithGemini(query: String) {
+    fun searchWithAi(query: String, targetPackage: String?) {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, query)
-            setPackage(GEMINI_PACKAGE)
+            targetPackage?.let(::setPackage)
         }
-        launch(sendIntent)
+        if (targetPackage == null) {
+            val chooser = Intent.createChooser(
+                sendIntent,
+                applicationContext.getString(R.string.search_with_ai)
+            )
+            launch(chooser)
+        } else {
+            launch(sendIntent)
+        }
     }
 
     fun shareText(query: String) {
@@ -52,7 +60,7 @@ class SearchActionsRepository(context: Context) {
         applicationContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    private companion object {
-        const val GEMINI_PACKAGE = "com.google.android.apps.bard"
+    companion object {
+        const val DEFAULT_AI_PACKAGE = "com.google.android.apps.bard"
     }
 }

@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "VoidWispLauncher"
 include(":app")
+include(":baselineprofile")

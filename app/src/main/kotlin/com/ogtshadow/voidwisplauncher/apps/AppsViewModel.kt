@@ -84,9 +84,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         setSearchQuery("")
     }
 
-    fun searchWithGemini() {
-        performSearchAction(R.string.gemini_unavailable) { query ->
-            searchActionsRepository.searchWithGemini(query)
+    fun searchWithAi(targetPackage: String?) {
+        performSearchAction(R.string.ai_unavailable) { query ->
+            searchActionsRepository.searchWithAi(query, targetPackage)
         }
     }
 

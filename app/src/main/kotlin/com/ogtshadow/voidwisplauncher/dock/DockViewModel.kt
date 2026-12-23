@@ -76,14 +76,9 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
                 return@mutateSlots false
             }
 
-            val sourceSlot = slots.indexOf(app.stableKey)
-            if (sourceSlot >= 0) {
-                if (sourceSlot == targetSlot) return@mutateSlots false
-                slots[sourceSlot] = slots[targetSlot]
-                slots[targetSlot] = app.stableKey
-            } else {
-                slots[targetSlot] = app.stableKey
-            }
+            val updatedSlots = placeDockApp(slots, app.stableKey, targetSlot)
+                ?: return@mutateSlots false
+            updatedSlots.forEachIndexed { index, key -> slots[index] = key }
             true
         }
     }
@@ -94,8 +89,8 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
                 showError(R.string.dock_invalid_slot)
                 return@mutateSlots false
             }
-            if (slots[slot] == null) return@mutateSlots false
-            slots[slot] = null
+            val updatedSlots = removeDockApp(slots, slot) ?: return@mutateSlots false
+            updatedSlots.forEachIndexed { index, key -> slots[index] = key }
             true
         }
     }
@@ -107,10 +102,7 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
     private fun reconcileSlots() {
         if (!hasStoredSlots || !hasLoadedApps) return
 
-        val seenKeys = mutableSetOf<String>()
-        val reconciledKeys = storedSlotKeys.map { key ->
-            key?.takeIf { availableApps.containsKey(it) && seenKeys.add(it) }
-        }
+        val reconciledKeys = reconcileDockSlots(storedSlotKeys, availableApps.keys)
         if (reconciledKeys != storedSlotKeys) {
             storedSlotKeys = reconciledKeys
             saveSlotKeys(reconciledKeys)

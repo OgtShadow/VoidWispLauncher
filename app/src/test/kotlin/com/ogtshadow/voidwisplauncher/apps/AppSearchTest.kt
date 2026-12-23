@@ -1,0 +1,25 @@
+package com.ogtshadow.voidwisplauncher.apps
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AppSearchTest {
+    private data class App(val label: String)
+
+    @Test
+    fun filtersPolishDiacriticsAndCase() {
+        val apps = listOf(App("Łódź"), App("Notatki"), App("Lupa"))
+
+        assertEquals(listOf(App("Łódź")), filterLauncherApps(apps, "  LODZ  ") { it.label })
+        assertEquals(listOf(App("Lupa")), filterLauncherApps(apps, "LU") { it.label })
+    }
+
+    @Test
+    fun blankQueryReturnsTheOriginalList() {
+        val apps = listOf(App("Aplikacja"))
+
+        val result = filterLauncherApps(apps, "  ") { it.label }
+
+        assertEquals(apps, result)
+    }
+}

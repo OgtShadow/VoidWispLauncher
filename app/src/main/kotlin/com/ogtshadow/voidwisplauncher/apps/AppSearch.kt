@@ -11,3 +11,16 @@ fun normalizeAppSearchText(text: String): String {
         .replace(diacriticMarks, "")
         .lowercase(Locale.ROOT)
 }
+
+fun <T> filterLauncherApps(
+    apps: List<T>,
+    query: String,
+    labelOf: (T) -> String
+): List<T> {
+    val normalizedQuery = normalizeAppSearchText(query.trim())
+    if (normalizedQuery.isEmpty()) return apps
+
+    return apps.filter { app ->
+        normalizeAppSearchText(labelOf(app)).contains(normalizedQuery)
+    }
+}

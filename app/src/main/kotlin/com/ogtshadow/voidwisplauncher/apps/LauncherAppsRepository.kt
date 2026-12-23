@@ -9,8 +9,6 @@ import android.graphics.Canvas
 import android.os.Handler
 import android.os.UserManager
 import android.util.LruCache
-import java.text.Collator
-import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -43,16 +41,7 @@ class LauncherAppsRepository(context: Context) {
                 activity.toLauncherApp(profileSerial)
             }
         }
-        val polishCollator = Collator.getInstance(Locale.forLanguageTag("pl-PL"))
-
-        return apps.sortedWith { first, second ->
-            val labelOrder = polishCollator.compare(first.label, second.label)
-            if (labelOrder != 0) {
-                labelOrder
-            } else {
-                first.stableKey.compareTo(second.stableKey)
-            }
-        }
+        return sortLauncherApps(apps, LauncherApp::label, LauncherApp::stableKey)
     }
 
     fun launchApp(app: LauncherApp) {

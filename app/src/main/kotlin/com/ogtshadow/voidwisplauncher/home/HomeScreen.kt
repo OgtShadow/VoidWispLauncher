@@ -65,9 +65,13 @@ import com.ogtshadow.voidwisplauncher.apps.AppsUiState
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
 import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
-import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
+import com.ogtshadow.voidwisplauncher.apps.filterLauncherApps
 import com.ogtshadow.voidwisplauncher.dock.DockPager
 import com.ogtshadow.voidwisplauncher.dock.DockUiState
+import com.ogtshadow.voidwisplauncher.settings.LauncherBackgroundPattern
+import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsScreen
+import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsUiState
+import com.ogtshadow.voidwisplauncher.ui.theme.LauncherBackground
 import com.ogtshadow.voidwisplauncher.ui.theme.VoidWispTheme
 import kotlinx.coroutines.delay
 
@@ -93,21 +97,27 @@ fun HomeScreen(
     uiState: HomeUiState,
     appsUiState: AppsUiState,
     dockUiState: DockUiState,
+    settingsUiState: LauncherSettingsUiState,
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onSearchWithGemini: () -> Unit,
+    onSearchWithAi: () -> Unit,
     onSearchGoogle: () -> Unit,
     onSearchPlayStore: () -> Unit,
     onShareSearchQuery: () -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenWeatherApp: () -> Unit,
+    onSetAiApp: (LauncherApp?) -> Unit,
+    onSetWeatherApp: (LauncherApp?) -> Unit,
+    onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
     onDismissError: () -> Unit,
     onDismissHomeError: () -> Unit,
-    onDismissDockError: () -> Unit
+    onDismissDockError: () -> Unit,
+    onDismissSettingsError: () -> Unit
 ) {
     var oledPixelShiftIndex by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -120,30 +130,49 @@ fun HomeScreen(
         }
     }
     val oledPixelOffset = oledPixelOffsets[oledPixelShiftIndex]
+    var settingsOpen by remember { mutableStateOf(false) }
 
     VoidWispTheme {
         key(uiState.homeIntentId) {
-            HomeContent(
-                homeUiState = uiState,
-                appsUiState = appsUiState,
-                dockUiState = dockUiState,
-                onRequestHomeRole = onRequestHomeRole,
-                onLaunchApp = onLaunchApp,
-                onShowAppDetails = onShowAppDetails,
-                onPlaceAppInDock = onPlaceAppInDock,
-                onRemoveAppFromDock = onRemoveAppFromDock,
-                onSearchQueryChange = onSearchQueryChange,
-                onSearchWithGemini = onSearchWithGemini,
-                onSearchGoogle = onSearchGoogle,
-                onSearchPlayStore = onSearchPlayStore,
-                onShareSearchQuery = onShareSearchQuery,
-                onShowAlarms = onShowAlarms,
-                onOpenCalendar = onOpenCalendar,
-                onDismissError = onDismissError,
-                onDismissHomeError = onDismissHomeError,
-                onDismissDockError = onDismissDockError,
-                oledPixelOffset = oledPixelOffset
-            )
+            if (settingsOpen) {
+                LauncherSettingsScreen(
+                    settings = settingsUiState,
+                    apps = appsUiState.apps,
+                    isDefaultHome = uiState.isDefaultHome,
+                    isHomeRoleAvailable = uiState.isHomeRoleAvailable,
+                    onBack = { settingsOpen = false },
+                    onRequestHomeRole = onRequestHomeRole,
+                    onSetAiApp = onSetAiApp,
+                    onSetWeatherApp = onSetWeatherApp,
+                    onSetBackgroundPattern = onSetBackgroundPattern,
+                    onDismissError = onDismissSettingsError
+                )
+            } else {
+                HomeContent(
+                    homeUiState = uiState,
+                    appsUiState = appsUiState,
+                    dockUiState = dockUiState,
+                    backgroundPattern = settingsUiState.backgroundPattern,
+                    onRequestHomeRole = onRequestHomeRole,
+                    onLaunchApp = onLaunchApp,
+                    onShowAppDetails = onShowAppDetails,
+                    onPlaceAppInDock = onPlaceAppInDock,
+                    onRemoveAppFromDock = onRemoveAppFromDock,
+                    onSearchQueryChange = onSearchQueryChange,
+                    onSearchWithAi = onSearchWithAi,
+                    onSearchGoogle = onSearchGoogle,
+                    onSearchPlayStore = onSearchPlayStore,
+                    onShareSearchQuery = onShareSearchQuery,
+                    onShowAlarms = onShowAlarms,
+                    onOpenCalendar = onOpenCalendar,
+                    onOpenWeatherApp = onOpenWeatherApp,
+                    onOpenSettings = { settingsOpen = true },
+                    onDismissError = onDismissError,
+                    onDismissHomeError = onDismissHomeError,
+                    onDismissDockError = onDismissDockError,
+                    oledPixelOffset = oledPixelOffset
+                )
+            }
         }
     }
 }
@@ -153,35 +182,29 @@ private fun HomeContent(
     homeUiState: HomeUiState,
     appsUiState: AppsUiState,
     dockUiState: DockUiState,
+    backgroundPattern: LauncherBackgroundPattern,
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onSearchWithGemini: () -> Unit,
+    onSearchWithAi: () -> Unit,
     onSearchGoogle: () -> Unit,
     onSearchPlayStore: () -> Unit,
     onShareSearchQuery: () -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
+    onOpenWeatherApp: () -> Unit,
+    onOpenSettings: () -> Unit,
     onDismissError: () -> Unit,
     onDismissHomeError: () -> Unit,
     onDismissDockError: () -> Unit,
     oledPixelOffset: IntOffset
 ) {
     val listState = rememberLazyListState()
-    val normalizedQuery = remember(appsUiState.searchQuery) {
-        normalizeAppSearchText(appsUiState.searchQuery.trim())
-    }
     val filteredApps = remember(appsUiState.apps, appsUiState.searchQuery) {
-        if (normalizedQuery.isEmpty()) {
-            appsUiState.apps
-        } else {
-            appsUiState.apps.filter { app ->
-                normalizeAppSearchText(app.label).contains(normalizedQuery)
-            }
-        }
+        filterLauncherApps(appsUiState.apps, appsUiState.searchQuery, LauncherApp::label)
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val focusRequester = remember { FocusRequester() }
@@ -282,6 +305,10 @@ private fun HomeContent(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding()
     ) {
+        LauncherBackground(
+            pattern = backgroundPattern,
+            modifier = Modifier.fillMaxSize()
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -294,7 +321,8 @@ private fun HomeContent(
                 collapsedFraction = collapsedFraction,
                 onRequestHomeRole = onRequestHomeRole,
                 onShowAlarms = onShowAlarms,
-                onOpenCalendar = onOpenCalendar
+                onOpenCalendar = onOpenCalendar,
+                onOpenWeatherApp = onOpenWeatherApp
             )
 
             Column(modifier = Modifier.weight(1f)) {
@@ -348,10 +376,10 @@ private fun HomeContent(
                         horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
                         TextButton(onClick = {
-                            onSearchWithGemini()
+                            onSearchWithAi()
                             keyboardController?.hide()
                         }) {
-                            Text(stringResource(R.string.search_with_gemini))
+                            Text(stringResource(R.string.search_with_ai))
                         }
                         TextButton(onClick = {
                             onSearchGoogle()
@@ -393,7 +421,8 @@ private fun HomeContent(
                             appBeingAddedToDock = null
                         }
                     },
-                    onCancelPlacement = { appBeingAddedToDock = null }
+                    onCancelPlacement = { appBeingAddedToDock = null },
+                    onOpenSettings = onOpenSettings
                 )
             }
         }
@@ -415,7 +444,8 @@ private fun LauncherHeader(
     collapsedFraction: Float,
     onRequestHomeRole: () -> Unit,
     onShowAlarms: () -> Unit,
-    onOpenCalendar: () -> Unit
+    onOpenCalendar: () -> Unit,
+    onOpenWeatherApp: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -459,7 +489,10 @@ private fun LauncherHeader(
                         color = MaterialTheme.colorScheme.onBackground,
                         fontSize = (16f - 2f * collapsedFraction).sp
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.clickable(onClick = onOpenWeatherApp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = homeUiState.weather.icon,
                             color = MaterialTheme.colorScheme.onBackground,

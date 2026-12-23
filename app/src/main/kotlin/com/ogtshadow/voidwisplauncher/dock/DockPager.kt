@@ -50,7 +50,8 @@ fun DockPager(
     onRemoveApp: (Int) -> Unit,
     onMoveApp: (LauncherApp, Int) -> Unit,
     onSelectPlacement: (Int) -> Unit,
-    onCancelPlacement: () -> Unit
+    onCancelPlacement: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { DOCK_PAGE_COUNT })
     Column(
@@ -106,14 +107,28 @@ fun DockPager(
                         onLaunchApp = onLaunchApp,
                         onRemoveApp = onRemoveApp,
                         onMoveApp = onMoveApp,
-                        onSelectPlacement = onSelectPlacement
+                        onSelectPlacement = onSelectPlacement,
+                        onOpenSettings = onOpenSettings
                     )
                 }
             }
         }
         Row(
-            modifier = Modifier.padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(24.dp)
+                .then(
+                    if (placingApp == null) {
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClick = onOpenSettings
+                        )
+                    } else {
+                        Modifier
+                    }
+                ),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             repeat(DOCK_PAGE_COUNT) { page ->
                 Box(
@@ -144,7 +159,8 @@ private fun DockSlot(
     onLaunchApp: (LauncherApp) -> Unit,
     onRemoveApp: (Int) -> Unit,
     onMoveApp: (LauncherApp, Int) -> Unit,
-    onSelectPlacement: (Int) -> Unit
+    onSelectPlacement: (Int) -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var showSlotPicker by remember { mutableStateOf(false) }
@@ -169,7 +185,10 @@ private fun DockSlot(
                             placementDescription?.let { contentDescription = it }
                         }
 
-                    app == null -> Modifier
+                    app == null -> Modifier.combinedClickable(
+                        onClick = {},
+                        onLongClick = onOpenSettings
+                    )
                     else -> Modifier.combinedClickable(
                         onClick = { onLaunchApp(app) },
                         onLongClick = { menuExpanded = true }

@@ -17,9 +17,9 @@ import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.weather.MockWeatherRepository
 import com.ogtshadow.voidwisplauncher.weather.WeatherInfo
 import com.ogtshadow.voidwisplauncher.weather.WeatherRepository
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -85,6 +85,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun showWeatherAppNotSelected() {
+        showError(R.string.weather_app_not_selected)
+    }
+
+    fun showWeatherAppUnavailable() {
+        showError(R.string.weather_app_unavailable)
+    }
+
     fun dismissError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
@@ -113,7 +121,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val now = Date()
         val application = getApplication<Application>()
         val timeText = DateFormat.getTimeFormat(application).format(now)
-        val dateText = SimpleDateFormat("dd/MM/yy", Locale.getDefault()).format(now)
+        val dateText = formatLauncherDate(now, Locale.getDefault(), TimeZone.getDefault())
         _uiState.update {
             it.copy(
                 timeText = timeText,
