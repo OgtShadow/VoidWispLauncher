@@ -3,13 +3,14 @@ package com.ogtshadow.voidwisplauncher.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -302,13 +304,14 @@ private fun HomeContent(
         onDismissDockError()
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding()
     ) {
+        val headerCenterHeight = maxHeight * LauncherDimensions.headerWindowCenterHeightFraction
         LauncherBackground(
             pattern = backgroundPattern,
             modifier = Modifier.fillMaxSize()
@@ -335,13 +338,20 @@ private fun HomeContent(
                 } else {
                     with(density) { windowExpansionPx.coerceIn(0f, expansionRangePx).toDp() }
                 }
-                LauncherHeader(
-                    homeUiState = homeUiState,
-                    onShowAlarms = onShowAlarms,
-                    onOpenCalendar = onOpenCalendar,
-                    onOpenWeatherApp = onOpenWeatherApp,
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(headerCenterHeight * 2),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LauncherHeader(
+                        homeUiState = homeUiState,
+                        onShowAlarms = onShowAlarms,
+                        onOpenCalendar = onOpenCalendar,
+                        onOpenWeatherApp = onOpenWeatherApp
+                    )
+                }
                 val windowShape = RoundedCornerShape(LauncherDimensions.dialogCornerRadius)
                 Column(
                     modifier = Modifier
@@ -400,36 +410,48 @@ private fun HomeContent(
                     )
 
                     if (appsUiState.searchQuery.isNotBlank()) {
-                        FlowRow(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = LauncherSpacing.l),
-                            horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.s),
-                            verticalArrangement = Arrangement.spacedBy(LauncherSpacing.xs)
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = LauncherSpacing.s),
+                            horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            TextButton(onClick = {
-                                onSearchWithAi()
-                                keyboardController?.hide()
-                            }) {
-                                Text(stringResource(R.string.search_with_ai))
+                            TextButton(
+                                onClick = {
+                                    onSearchWithAi()
+                                    keyboardController?.hide()
+                                },
+                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
+                            ) {
+                                Text(stringResource(R.string.search_with_ai), maxLines = 1)
                             }
-                            TextButton(onClick = {
-                                onSearchGoogle()
-                                keyboardController?.hide()
-                            }) {
-                                Text(stringResource(R.string.search_google))
+                            TextButton(
+                                onClick = {
+                                    onSearchGoogle()
+                                    keyboardController?.hide()
+                                },
+                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
+                            ) {
+                                Text(stringResource(R.string.search_google), maxLines = 1)
                             }
-                            TextButton(onClick = {
-                                onSearchPlayStore()
-                                keyboardController?.hide()
-                            }) {
-                                Text(stringResource(R.string.search_play_store))
+                            TextButton(
+                                onClick = {
+                                    onSearchPlayStore()
+                                    keyboardController?.hide()
+                                },
+                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
+                            ) {
+                                Text(stringResource(R.string.search_play_store), maxLines = 1)
                             }
-                            TextButton(onClick = {
-                                onShareSearchQuery()
-                                keyboardController?.hide()
-                            }) {
-                                Text(stringResource(R.string.share_search_text))
+                            TextButton(
+                                onClick = {
+                                    onShareSearchQuery()
+                                    keyboardController?.hide()
+                                },
+                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
+                            ) {
+                                Text(stringResource(R.string.share_search_text), maxLines = 1)
                             }
                         }
                     }

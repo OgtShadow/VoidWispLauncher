@@ -169,9 +169,11 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
   turkusowego akcentu ani kart wokół wierszy;
 - zegar pozostaje głównym punktem ekranu, a data, temperatura i zegar nadal
   otwierają przypisane akcje;
-- widget zajmuje około 60% szerokości ekranu, a okno listy około 90%; oba mają
-  czarne tło i cienką ramkę. Początkowo lista zajmuje około połowy dostępnej
-  wysokości, a przy przewijaniu w górę rozszerza się nad widgetem. Powrót na
+- widget zajmuje około 60% szerokości ekranu, a jego środek znajduje się na 15%
+  wysokości obszaru dostępnego między wcięciami systemowymi; okno listy zajmuje
+  około 90% szerokości. Oba mają czarne tło i cienką ramkę. Początkowo lista
+  zajmuje około połowy dostępnej wysokości, a przy przewijaniu w górę rozszerza
+  się nad widgetem. Powrót na
   początek listy i dalsze przeciągnięcie w dół odsłania widget;
 - wyszukiwarka znajduje się wewnątrz okna listy; po otwarciu klawiatury okno
   wykorzystuje dostępną przestrzeń;
@@ -181,7 +183,8 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - ikony aplikacji na pasku są monochromatyczne, a tryb dodawania i menu paska
   nadal działają;
 - pole wyszukiwania ma cienką linię, która jaśnieje po uzyskaniu fokusu; klawiatura
-  nie zasłania elementów, a akcje wyszukiwania mieszczą się przy dużym tekście;
+  nie zasłania elementów, a akcje wyszukiwania są w jednym rzędzie i można je
+  przewinąć poziomo, gdy nie mieszczą się przy dużym tekście;
 - dialogi i menu mają ciemne powierzchnie, a wzory tła pozostają statyczne i
   neutralne;
 - przy ustawieniu rozmiaru czcionki Androida na 200% listy, ustawienia, dialogi i
