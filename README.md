@@ -112,6 +112,19 @@ Po wykonaniu `./gradlew installDebug` wpisz tekst w polu wyszukiwania i sprawdź
 - jeśli urządzenie nie ma aplikacji obsługującej daną akcję, launcher pokazuje
   komunikat zamiast ulec awarii.
 
+### Etap 4 — ręczny test panelu czasu i pogody
+
+Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
+
+- duży zegar pokazuje aktualny czas i respektuje systemowe ustawienie 12/24 h;
+- data ma format `dd/MM/yy` i aktualizuje się przy zmianie dnia;
+- dotknięcie zegara otwiera widok alarmów, a dotknięcie daty widok kalendarza;
+- pogoda jest obecnie mockiem: słoneczna ikona i `21°C`;
+- zgodnie z ustaleniem wybór aplikacji pogodowej i jej uruchamianie są odłożone
+  do ustawień etapu 6;
+- co pięć minut interfejs przesuwa się cyklicznie o maksymalnie 2 piksele,
+  ograniczając ryzyko wypalenia OLED.
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.

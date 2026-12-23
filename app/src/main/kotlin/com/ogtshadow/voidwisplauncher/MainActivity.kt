@@ -49,7 +49,10 @@ class MainActivity : ComponentActivity() {
                 onSearchGoogle = appsViewModel::searchGoogle,
                 onSearchPlayStore = appsViewModel::searchPlayStore,
                 onShareSearchQuery = appsViewModel::shareSearchQuery,
-                onDismissError = appsViewModel::dismissError
+                onShowAlarms = homeViewModel::showAlarms,
+                onOpenCalendar = homeViewModel::openCalendar,
+                onDismissError = appsViewModel::dismissError,
+                onDismissHomeError = homeViewModel::dismissError
             )
         }
     }

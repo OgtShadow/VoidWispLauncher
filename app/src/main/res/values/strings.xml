@@ -17,4 +17,7 @@
     <string name="share_unavailable">Brak aplikacji do udostępnienia tekstu.</string>
     <string name="google_unavailable">Brak przeglądarki do wyszukania w Google.</string>
     <string name="play_store_unavailable">Sklep Play nie jest dostępny na tym urządzeniu.</string>
+    <string name="temperature_celsius">%1$d°C</string>
+    <string name="alarm_app_unavailable">Nie znaleziono aplikacji do wyświetlenia alarmów.</string>
+    <string name="calendar_app_unavailable">Nie znaleziono aplikacji kalendarza.</string>
 </resources>

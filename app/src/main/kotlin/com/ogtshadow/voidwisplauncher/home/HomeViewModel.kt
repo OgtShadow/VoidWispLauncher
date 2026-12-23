@@ -1,6 +1,25 @@
 package com.ogtshadow.voidwisplauncher.home
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.database.ContentObserver
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.text.format.DateFormat
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import com.ogtshadow.voidwisplauncher.R
+import com.ogtshadow.voidwisplauncher.weather.MockWeatherRepository
+import com.ogtshadow.voidwisplauncher.weather.WeatherInfo
+import com.ogtshadow.voidwisplauncher.weather.WeatherRepository
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -8,12 +27,45 @@ import kotlinx.coroutines.flow.update
 data class HomeUiState(
     val isHomeRoleAvailable: Boolean = false,
     val isDefaultHome: Boolean = false,
-    val homeIntentId: Long = 0
+    val homeIntentId: Long = 0,
+    val timeText: String = "",
+    val dateText: String = "",
+    val weather: WeatherInfo = WeatherInfo(icon = "☀", temperatureCelsius = 21),
+    val errorMessage: String? = null
 )
 
-class HomeViewModel : ViewModel() {
+class HomeViewModel(application: Application) : AndroidViewModel(application) {
+    private val homeActionsRepository = HomeActionsRepository(application)
+    private val weatherRepository: WeatherRepository = MockWeatherRepository()
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState = _uiState.asStateFlow()
+
+    private val clockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            updateClock()
+        }
+    }
+    private val timeFormatObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            updateClock()
+        }
+    }
+
+    init {
+        registerClockUpdates()
+        getApplication<Application>().contentResolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.TIME_12_24),
+            false,
+            timeFormatObserver
+        )
+        updateClock()
+    }
+
+    override fun onCleared() {
+        getApplication<Application>().unregisterReceiver(clockReceiver)
+        getApplication<Application>().contentResolver.unregisterContentObserver(timeFormatObserver)
+        super.onCleared()
+    }
 
     fun updateHomeRole(isAvailable: Boolean, isHeld: Boolean) {
         _uiState.update {
@@ -21,7 +73,74 @@ class HomeViewModel : ViewModel() {
         }
     }
 
+    fun showAlarms() {
+        performHomeAction(R.string.alarm_app_unavailable) {
+            homeActionsRepository.showAlarms()
+        }
+    }
+
+    fun openCalendar() {
+        performHomeAction(R.string.calendar_app_unavailable) {
+            homeActionsRepository.openCalendar(System.currentTimeMillis())
+        }
+    }
+
+    fun dismissError() {
+        _uiState.update { it.copy(errorMessage = null) }
+    }
+
     fun onHomeIntent() {
         _uiState.update { it.copy(homeIntentId = it.homeIntentId + 1) }
+    }
+
+    private fun registerClockUpdates() {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_CONFIGURATION_CHANGED)
+        }
+        val application = getApplication<Application>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            application.registerReceiver(clockReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            application.registerReceiver(clockReceiver, filter)
+        }
+    }
+
+    private fun updateClock() {
+        val now = Date()
+        val application = getApplication<Application>()
+        val timeText = DateFormat.getTimeFormat(application).format(now)
+        val dateText = SimpleDateFormat("dd/MM/yy", Locale.getDefault()).format(now)
+        _uiState.update {
+            it.copy(
+                timeText = timeText,
+                dateText = dateText,
+                weather = weatherRepository.getCurrentWeather()
+            )
+        }
+    }
+
+    private inline fun performHomeAction(errorMessageResource: Int, action: () -> Unit) {
+        try {
+            action()
+        } catch (exception: android.content.ActivityNotFoundException) {
+            Log.e(TAG, "No app available for home widget action", exception)
+            showError(errorMessageResource)
+        } catch (exception: SecurityException) {
+            Log.e(TAG, "Permission denied for home widget action", exception)
+            showError(errorMessageResource)
+        }
+    }
+
+    private fun showError(messageResource: Int) {
+        val message = getApplication<Application>().getString(messageResource)
+        _uiState.update { it.copy(errorMessage = message) }
+    }
+
+    private companion object {
+        const val TAG = "HomeViewModel"
     }
 }

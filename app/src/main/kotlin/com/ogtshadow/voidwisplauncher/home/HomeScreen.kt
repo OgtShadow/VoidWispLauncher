@@ -1,6 +1,7 @@
 package com.ogtshadow.voidwisplauncher.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -49,9 +52,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.AppsUiState
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
@@ -59,11 +66,24 @@ import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
 import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
 import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
 import com.ogtshadow.voidwisplauncher.ui.theme.VoidWispTheme
+import kotlinx.coroutines.delay
 
 private val expandedHeaderHeight = 176.dp
 private val collapsedHeaderHeight = 84.dp
 private val thumbZoneHeight = 112.dp
 private val searchPullThreshold = 72.dp
+private val oledPixelOffsets = listOf(
+    IntOffset.Zero,
+    IntOffset(2, 0),
+    IntOffset(2, 2),
+    IntOffset(0, 2),
+    IntOffset(-2, 2),
+    IntOffset(-2, 0),
+    IntOffset(-2, -2),
+    IntOffset(0, -2),
+    IntOffset(2, -2)
+)
+private const val oledPixelShiftIntervalMillis = 5 * 60 * 1000L
 
 @Composable
 fun HomeScreen(
@@ -76,8 +96,23 @@ fun HomeScreen(
     onSearchGoogle: () -> Unit,
     onSearchPlayStore: () -> Unit,
     onShareSearchQuery: () -> Unit,
-    onDismissError: () -> Unit
+    onShowAlarms: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onDismissError: () -> Unit,
+    onDismissHomeError: () -> Unit
 ) {
+    var oledPixelShiftIndex by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(oledPixelShiftIntervalMillis)
+                oledPixelShiftIndex = (oledPixelShiftIndex + 1) % oledPixelOffsets.size
+            }
+        }
+    }
+    val oledPixelOffset = oledPixelOffsets[oledPixelShiftIndex]
+
     VoidWispTheme {
         key(uiState.homeIntentId) {
             HomeContent(
@@ -90,7 +125,11 @@ fun HomeScreen(
                 onSearchGoogle = onSearchGoogle,
                 onSearchPlayStore = onSearchPlayStore,
                 onShareSearchQuery = onShareSearchQuery,
-                onDismissError = onDismissError
+                onShowAlarms = onShowAlarms,
+                onOpenCalendar = onOpenCalendar,
+                onDismissError = onDismissError,
+                onDismissHomeError = onDismissHomeError,
+                oledPixelOffset = oledPixelOffset
             )
         }
     }
@@ -107,7 +146,11 @@ private fun HomeContent(
     onSearchGoogle: () -> Unit,
     onSearchPlayStore: () -> Unit,
     onShareSearchQuery: () -> Unit,
-    onDismissError: () -> Unit
+    onShowAlarms: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onDismissError: () -> Unit,
+    onDismissHomeError: () -> Unit,
+    oledPixelOffset: IntOffset
 ) {
     val listState = rememberLazyListState()
     val normalizedQuery = remember(appsUiState.searchQuery) {
@@ -201,6 +244,11 @@ private fun HomeContent(
         snackbarHostState.showSnackbar(message)
         onDismissError()
     }
+    LaunchedEffect(homeUiState.errorMessage) {
+        val message = homeUiState.errorMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        onDismissHomeError()
+    }
 
     Box(
         modifier = Modifier
@@ -212,13 +260,16 @@ private fun HomeContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .offset { oledPixelOffset }
                 .nestedScroll(nestedScrollConnection)
         ) {
             LauncherHeader(
                 homeUiState = homeUiState,
                 height = headerHeight,
                 collapsedFraction = collapsedFraction,
-                onRequestHomeRole = onRequestHomeRole
+                onRequestHomeRole = onRequestHomeRole,
+                onShowAlarms = onShowAlarms,
+                onOpenCalendar = onOpenCalendar
             )
 
             Column(modifier = Modifier.weight(1f)) {
@@ -301,6 +352,7 @@ private fun HomeContent(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .offset { oledPixelOffset }
                 .padding(bottom = thumbZoneHeight)
         )
     }
@@ -311,50 +363,99 @@ private fun LauncherHeader(
     homeUiState: HomeUiState,
     height: androidx.compose.ui.unit.Dp,
     collapsedFraction: Float,
-    onRequestHomeRole: () -> Unit
+    onRequestHomeRole: () -> Unit,
+    onShowAlarms: () -> Unit,
+    onOpenCalendar: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(height)
-            .padding(horizontal = 24.dp),
+            .height(height),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = (28f - 8f * collapsedFraction).sp,
-            fontWeight = FontWeight.Light,
-            letterSpacing = 4.sp
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-
-        when {
-            !homeUiState.isHomeRoleAvailable -> Text(
-                text = stringResource(R.string.home_role_unavailable),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 12.sp
-            )
-
-            homeUiState.isDefaultHome -> Text(
-                text = stringResource(R.string.home_role_active),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 12.sp
-            )
-
-            else -> Button(
-                onClick = onRequestHomeRole,
-                modifier = Modifier.height(36.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 40.dp),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = Color(0xFF101619)
+        ) {
+            Column(
+                modifier = Modifier.padding(
+                    horizontal = 24.dp,
+                    vertical = (14f - 9f * collapsedFraction).dp
+                ),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(R.string.set_default_home),
+                    text = homeUiState.timeText,
+                    modifier = Modifier.clickable(onClick = onShowAlarms),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontSize = (68f - 26f * collapsedFraction).sp,
+                    fontWeight = FontWeight.Light,
+                    letterSpacing = 2.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = homeUiState.dateText,
+                        modifier = Modifier.clickable(onClick = onOpenCalendar),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontSize = (16f - 2f * collapsedFraction).sp
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = homeUiState.weather.icon,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontSize = (20f - 2f * collapsedFraction).sp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.temperature_celsius,
+                                homeUiState.weather.temperatureCelsius
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontSize = (16f - 2f * collapsedFraction).sp
+                        )
+                    }
+                }
+            }
+        }
+        if (!homeUiState.isDefaultHome || collapsedFraction < 0.75f) {
+            Spacer(modifier = Modifier.height(4.dp))
+            when {
+                !homeUiState.isHomeRoleAvailable -> Text(
+                    text = stringResource(R.string.home_role_unavailable),
+                    color = MaterialTheme.colorScheme.onBackground,
                     fontSize = 12.sp
                 )
+
+                homeUiState.isDefaultHome -> Text(
+                    text = stringResource(R.string.home_role_active),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontSize = 12.sp
+                )
+
+                else -> Button(
+                    onClick = onRequestHomeRole,
+                    modifier = Modifier.height(36.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Text(
+                        text = stringResource(R.string.set_default_home),
+                        fontSize = 12.sp
+                    )
+                }
             }
         }
     }
