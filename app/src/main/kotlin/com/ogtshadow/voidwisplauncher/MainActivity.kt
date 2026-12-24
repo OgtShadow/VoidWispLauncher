@@ -1,7 +1,11 @@
 package com.ogtshadow.voidwisplauncher
 
+import android.Manifest
 import android.app.role.RoleManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,18 +18,34 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
 import com.ogtshadow.voidwisplauncher.apps.AppsViewModel
 import com.ogtshadow.voidwisplauncher.dock.DockViewModel
 import com.ogtshadow.voidwisplauncher.home.HomeScreen
 import com.ogtshadow.voidwisplauncher.home.HomeViewModel
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsViewModel
+import com.ogtshadow.voidwisplauncher.weather.WeatherViewModel
 
 class MainActivity : ComponentActivity() {
     private val appsViewModel: AppsViewModel by viewModels()
     private val dockViewModel: DockViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
     private val settingsViewModel: LauncherSettingsViewModel by viewModels()
+    private val weatherViewModel: WeatherViewModel by viewModels()
+    private val screenOnReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                weatherViewModel.refreshCurrent()
+            }
+        }
+    }
+
+    private val weatherLocationRequest = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        weatherViewModel.refreshCurrent()
+    }
 
     private val homeRoleRequest = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -46,6 +66,7 @@ class MainActivity : ComponentActivity() {
             val appsUiState by appsViewModel.uiState.collectAsStateWithLifecycle()
             val dockUiState by dockViewModel.uiState.collectAsStateWithLifecycle()
             val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+            val weatherUiState by weatherViewModel.state.collectAsStateWithLifecycle()
             val aiAppPackage = if (settingsUiState.aiAppKey == null) {
                 appsUiState.apps.firstOrNull {
                     it.componentName.packageName == SearchActionsRepository.DEFAULT_AI_PACKAGE
@@ -67,6 +88,7 @@ class MainActivity : ComponentActivity() {
                 appsUiState = appsUiState,
                 dockUiState = dockUiState,
                 settingsUiState = settingsUiState,
+                weatherUiState = weatherUiState,
                 onRequestHomeRole = ::requestHomeRole,
                 onLaunchApp = appsViewModel::launchApp,
                 onShowAppDetails = appsViewModel::showAppDetails,
@@ -87,6 +109,14 @@ class MainActivity : ComponentActivity() {
                         else -> appsViewModel.launchApp(weatherApp)
                     }
                 },
+                onSelectCurrentWeather = weatherViewModel::selectCurrent,
+                onSelectWeatherFavorite = weatherViewModel::selectFavorite,
+                onRemoveWeatherFavorite = weatherViewModel::removeFavorite,
+                onSearchWeatherLocations = weatherViewModel::search,
+                onAddWeatherFavorite = weatherViewModel::addFavorite,
+                onRequestWeatherLocation = {
+                    weatherLocationRequest.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                },
                 onSetAiApp = settingsViewModel::setAiApp,
                 onSetWeatherApp = settingsViewModel::setWeatherApp,
                 onSetBackgroundPattern = settingsViewModel::setBackgroundPattern,
@@ -96,6 +126,21 @@ class MainActivity : ComponentActivity() {
                 onDismissSettingsError = settingsViewModel::dismissError
             )
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        registerReceiver(screenOnReceiver, IntentFilter(Intent.ACTION_SCREEN_ON), Context.RECEIVER_NOT_EXPORTED)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        weatherViewModel.refreshCurrent()
+    }
+
+    override fun onStop() {
+        unregisterReceiver(screenOnReceiver)
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

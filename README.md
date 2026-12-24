@@ -24,6 +24,7 @@ Wersje użyte przy rozpoczęciu implementacji:
   w chwili rozpoczęcia prac), `minSdk` 31
 - Android SDK Build-Tools 37.0.0 i Platform-Tools (`adb`)
 - AndroidX DataStore Preferences 1.3.0 (pobierane automatycznie przez Gradle)
+- Testy parsera pogody używają `org.json:json:20250107` (pobierane przez Gradle)
 
 ### Instalacja SDK z wiersza poleceń (Linux)
 
@@ -118,12 +119,52 @@ Po wykonaniu `./gradlew installDebug` wpisz tekst w polu wyszukiwania i sprawdź
 Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 
 - duży zegar pokazuje aktualny czas i respektuje systemowe ustawienie 12/24 h;
-- data ma format `dd/MM/yy` i aktualizuje się przy zmianie dnia;
+- data ma format `sr dd/MM/yy` i aktualizuje się przy zmianie dnia;
 - dotknięcie zegara otwiera widok alarmów, a dotknięcie daty widok kalendarza;
-- pogoda jest obecnie mockiem: słoneczna ikona i `21°C`; dotknięcie pogody
-  otwiera aplikację wybraną w ustawieniach;
+- dotknięcie pogody otwiera wbudowany ekran pogody albo aplikację wybraną
+  w ustawieniach;
 - co pięć minut interfejs przesuwa się cyklicznie o maksymalnie 2 piksele,
   ograniczając ryzyko wypalenia OLED.
+
+### Pogoda — konfiguracja i test
+
+Wbudowana pogoda korzysta z [Open-Meteo](https://open-meteo.com/) bez klucza
+API. Bezpłatne API jest przeznaczone do użytku niekomercyjnego. Prognoza jest
+oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili.
+
+1. Dotknij pogody na ekranie głównym. Jeśli wybrano wcześniej zewnętrzną
+   aplikację, najpierw wybierz **Wbudowana pogoda** w ustawieniach launchera.
+2. Włącz lokalizację w telefonie, a na ekranie pogody wybierz **Zezwól na
+   dostęp** i przyznaj launcherowi dostęp do przybliżonej lokalizacji. Są to
+   dwa osobne ustawienia. Jeśli okno zgody się nie pojawia, zmień uprawnienie w
+   ustawieniach Androida: **Aplikacje → VoidWispLauncher → Uprawnienia →
+   Lokalizacja**. Współrzędne są przesyłane do Open-Meteo w celu pobrania
+   prognozy.
+3. Przez **Dodaj lokalizację** wyszukaj miejscowość i dotknij wyniku, aby
+   zapisać ją w ulubionych. Wpisana nazwa jest wysyłana do wyszukiwarki
+   Open-Meteo. Górny pasek służy do zmiany lokalizacji, a przycisk przy wybranej
+   pozycji usuwa ją z ulubionych.
+4. Sprawdź bieżącą pogodę i przewijaną poziomo prognozę na maksymalnie siedem
+   następnych dni. Widget pokazuje bieżącą lokalizację i odświeża się po
+   powrocie do launchera oraz po włączeniu ekranu, gdy launcher jest aktywny.
+   Jeśli nie uda się ustalić lokalizacji telefonu, pobiera pogodę dla pierwszej
+   ulubionej miejscowości i pokazuje jej nazwę. Bez ulubionych wyświetla błąd
+   lokalizacji. Brak uprawnienia do lokalizacji nadal wymaga przyznania zgody.
+5. Po pobraniu prognozy dla ulubionej lokalizacji wyłącz internet i wróć do
+   launchera: widget powinien wyświetlić zapisaną prognozę pierwszej ulubionej
+   lokalizacji. Ekran pogody podaje czas zapisanej prognozy. Bez zapisanej
+   prognozy pojawia się komunikat, a bez żadnych ulubionych — czerwone `404`.
+   Po teście przywróć ustawienia łączności.
+
+Ulubione i ich prognozy są przechowywane lokalnie i wyłączone z kopii
+zapasowej oraz transferu danych aplikacji. Bieżące współrzędne nie są
+zapisywane jako ulubiona lokalizacja. Dane pogodowe: Open-Meteo,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); lokalizacje:
+GeoNames/Open-Meteo,
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+Temperatury są zaokrąglane do pełnych stopni. Ikony pochodzą z
+[Feather](https://feathericons.com/) i zostały dostosowane do stylu launchera;
+ich licencja MIT znajduje się w `app/src/main/assets/feather-icons-license.txt`.
 
 ### Etap 5 — ręczny test strefy kciuka
 
@@ -149,10 +190,9 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 
 - długie przytrzymanie pustego miejsca na pasku otwiera ustawienia;
-- można wybrać aplikację AI i aplikację pogody; AI otrzymuje wyszukiwany tekst,
-  a dotknięcie pogody uruchamia wybraną aplikację;
-- ustawienia pozwalają przywrócić domyślne AI i wyczyścić wybór aplikacji
-  pogodowej;
+- można wybrać aplikację AI i zewnętrzną aplikację pogody; AI otrzymuje
+  wyszukiwany tekst, a dotknięcie pogody uruchamia wybraną aplikację;
+- ustawienia pozwalają przywrócić domyślne AI i wbudowany ekran pogody;
 - przycisk domyślnego launchera pokazuje bieżący stan i otwiera systemowy wybór;
 - systemowa tapeta jest widoczna na ekranie głównym; trzy statyczne wzory
   launchera są rysowane nad nią cienkimi, neutralnymi liniami;

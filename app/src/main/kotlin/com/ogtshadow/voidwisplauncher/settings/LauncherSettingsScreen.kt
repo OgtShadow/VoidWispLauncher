@@ -160,7 +160,7 @@ fun LauncherSettingsScreen(
                             summary = selectedWeatherApp?.label
                                 ?: stringResource(
                                     if (settings.weatherAppKey == null) {
-                                        R.string.settings_not_selected
+                                        R.string.weather_builtin
                                     } else {
                                         R.string.settings_app_unavailable
                                     }
@@ -238,7 +238,7 @@ fun LauncherSettingsScreen(
             title = stringResource(R.string.settings_weather_app),
             apps = apps,
             emptyMessage = stringResource(R.string.settings_no_apps),
-            clearLabel = stringResource(R.string.settings_clear_weather_app),
+            clearLabel = stringResource(R.string.weather_builtin),
             onSelect = { app ->
                 onSetWeatherApp(app)
                 selectingWeatherApp = false
