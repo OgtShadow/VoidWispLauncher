@@ -62,7 +62,7 @@ object LauncherDimensions {
     const val headerDateZoneFraction = 0.55f
     const val appWindowWidthFraction = 0.9f
     const val appWindowInitialHeightFraction = 0.5f
-    const val appWindowCollapsedScale = 0.9f
+    const val appWindowCollapsedScale = 0.8f
     const val oledPixelShift = 2
     const val orbitCount = 5
     const val orbitCenterXFraction = 0.82f
