@@ -20,8 +20,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +54,12 @@ fun LauncherAppsList(
     onLaunchApp: (LauncherApp) -> Unit,
     onAddToDock: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
-    onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit
+    onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit,
+    appTags: Map<String, List<String>>,
+    onSetAppTags: (LauncherApp, List<String>) -> Unit
 ) {
+    var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
+    var editingTagsText by remember { mutableStateOf("") }
     Box(modifier = Modifier.fillMaxSize()) {
         when {
             apps.isEmpty() && isLoading -> CircularProgressIndicator(
@@ -81,7 +88,17 @@ fun LauncherAppsList(
             ) {
                 if (searchQuery.isBlank()) {
                     items(frequentApps, key = LauncherApp::stableKey) { app ->
-                        LauncherAppRow(app, onLaunchApp, onAddToDock, onShowAppDetails, onSetAppGroup)
+                        LauncherAppRow(
+                            app,
+                            onLaunchApp,
+                            onAddToDock,
+                            onShowAppDetails,
+                            onSetAppGroup,
+                            onEditTags = { selected ->
+                                editingTagsApp = selected
+                                editingTagsText = appTags[selected.stableKey].orEmpty().joinToString(", ")
+                            }
+                        )
                     }
                     if (otherApps.isNotEmpty()) {
                         item(key = "remaining-header") {
@@ -98,17 +115,67 @@ fun LauncherAppsList(
                         }
                         if (remainingExpanded) {
                             items(otherApps, key = LauncherApp::stableKey) { app ->
-                                LauncherAppRow(app, onLaunchApp, onAddToDock, onShowAppDetails, onSetAppGroup)
+                                LauncherAppRow(
+                                    app,
+                                    onLaunchApp,
+                                    onAddToDock,
+                                    onShowAppDetails,
+                                    onSetAppGroup,
+                                    onEditTags = { selected ->
+                                        editingTagsApp = selected
+                                        editingTagsText = appTags[selected.stableKey].orEmpty().joinToString(", ")
+                                    }
+                                )
                             }
                         }
                     }
                 } else {
                     items(apps, key = LauncherApp::stableKey) { app ->
-                        LauncherAppRow(app, onLaunchApp, onAddToDock, onShowAppDetails, onSetAppGroup)
+                        LauncherAppRow(
+                            app,
+                            onLaunchApp,
+                            onAddToDock,
+                            onShowAppDetails,
+                            onSetAppGroup,
+                            onEditTags = { selected ->
+                                editingTagsApp = selected
+                                editingTagsText = appTags[selected.stableKey].orEmpty().joinToString(", ")
+                            }
+                        )
                     }
                 }
             }
         }
+    }
+    editingTagsApp?.let { app ->
+        AlertDialog(
+            onDismissRequest = { editingTagsApp = null },
+            title = { Text(app.label) },
+            text = {
+                TextField(
+                    value = editingTagsText,
+                    onValueChange = { editingTagsText = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.app_tags_input)) }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSetAppTags(
+                        app,
+                        editingTagsText.split(',').map(String::trim).filter(String::isNotBlank)
+                    )
+                    editingTagsApp = null
+                }) {
+                    Text(stringResource(R.string.app_tags_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingTagsApp = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -119,7 +186,8 @@ private fun LauncherAppRow(
     onLaunchApp: (LauncherApp) -> Unit,
     onAddToDock: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
-    onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit
+    onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit,
+    onEditTags: (LauncherApp) -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -163,6 +231,13 @@ private fun LauncherAppRow(
                 onClick = {
                     menuExpanded = false
                     onShowAppDetails(app)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_edit_tags)) },
+                onClick = {
+                    menuExpanded = false
+                    onEditTags(app)
                 }
             )
             DropdownMenuItem(

@@ -26,6 +26,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +52,7 @@ fun LauncherSettingsScreen(
     settings: LauncherSettingsUiState,
     apps: List<LauncherApp>,
     hiddenApps: List<LauncherApp>,
+    appTags: Map<String, List<String>>,
     usageAccessGranted: Boolean,
     isDefaultHome: Boolean,
     isHomeRoleAvailable: Boolean,
@@ -61,10 +63,13 @@ fun LauncherSettingsScreen(
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
     onOpenUsageAccess: () -> Unit,
     onRestoreHiddenApp: (LauncherApp) -> Unit,
+    onSetAppTags: (LauncherApp, List<String>) -> Unit,
     onDismissError: () -> Unit
 ) {
     var selectingAiApp by remember { mutableStateOf(false) }
     var selectingWeatherApp by remember { mutableStateOf(false) }
+    var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
+    var editingTagsText by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val defaultAiApp = apps.firstOrNull {
         it.componentName.packageName == SearchActionsRepository.DEFAULT_AI_PACKAGE
@@ -189,6 +194,45 @@ fun LauncherSettingsScreen(
                     }
                     item {
                         Spacer(modifier = Modifier.height(LauncherSpacing.xl))
+                        SettingsSectionTitle(stringResource(R.string.settings_app_tags))
+                    }
+                    items(apps, key = LauncherApp::stableKey) { app ->
+                        val tags = appTags[app.stableKey].orEmpty()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = LauncherDimensions.minimumTouchTarget)
+                                .clickable {
+                                    editingTagsApp = app
+                                    editingTagsText = tags.joinToString(", ")
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = app.label,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = LauncherTypography.body
+                                )
+                                Text(
+                                    text = tags.joinToString(", ").ifBlank {
+                                        stringResource(R.string.settings_app_tags_empty)
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = LauncherTypography.label
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.settings_change),
+                                color = LauncherColors.textSecondary,
+                                style = LauncherTypography.label
+                            )
+                        }
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(LauncherSpacing.xl))
                         SettingsSectionTitle(stringResource(R.string.settings_hidden_apps))
                     }
                     if (hiddenApps.isEmpty()) {
@@ -298,6 +342,36 @@ fun LauncherSettingsScreen(
                 selectingWeatherApp = false
             },
             onDismiss = { selectingWeatherApp = false }
+        )
+    }
+    editingTagsApp?.let { app ->
+        AlertDialog(
+            onDismissRequest = { editingTagsApp = null },
+            title = { Text(app.label) },
+            text = {
+                TextField(
+                    value = editingTagsText,
+                    onValueChange = { editingTagsText = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.app_tags_input)) }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onSetAppTags(
+                        app,
+                        editingTagsText.split(',').map(String::trim).filter(String::isNotBlank)
+                    )
+                    editingTagsApp = null
+                }) {
+                    Text(stringResource(R.string.app_tags_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingTagsApp = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
         )
     }
 }

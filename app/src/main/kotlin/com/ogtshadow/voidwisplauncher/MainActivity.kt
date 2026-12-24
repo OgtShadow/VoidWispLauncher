@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
                 onLaunchApp = appsViewModel::launchApp,
                 onShowAppDetails = appsViewModel::showAppDetails,
                 onSetAppGroup = appsViewModel::setAppGroupOverride,
+                onSetAppTags = appsViewModel::setAppTags,
                 onPlaceAppInDock = dockViewModel::placeApp,
                 onRemoveAppFromDock = dockViewModel::removeApp,
                 onSearchQueryChange = appsViewModel::setSearchQuery,

@@ -18,6 +18,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
+import org.json.JSONArray
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.math.max
@@ -177,6 +178,39 @@ class LauncherAppsRepository(context: Context) {
         }
     }
 
+    suspend fun loadAppTags(apps: List<LauncherApp>): Map<String, List<String>> {
+        val preferences = dataStore.data.first()
+        return apps.associate { app ->
+            val raw = preferences[stringPreferencesKey(TAG_PREFIX + app.stableKey)]
+            val tags = raw?.let {
+                runCatching {
+                    val array = JSONArray(it)
+                    List(array.length()) { index -> array.getString(index).trim() }
+                        .filter(String::isNotBlank)
+                        .distinct()
+                }.getOrElse { emptyList() }
+            }.orEmpty()
+            app.stableKey to tags
+        }
+    }
+
+    suspend fun setAppTags(app: LauncherApp, tags: List<String>) {
+        val normalizedTags = tags
+            .map(String::trim)
+            .filter(String::isNotBlank)
+            .distinctBy { normalizeAppSearchText(it) }
+        dataStore.edit { preferences ->
+            val key = stringPreferencesKey(TAG_PREFIX + app.stableKey)
+            if (normalizedTags.isEmpty()) {
+                preferences.remove(key)
+            } else {
+                val array = JSONArray()
+                normalizedTags.forEach(array::put)
+                preferences[key] = array.toString()
+            }
+        }
+    }
+
     fun hasUsageStatsAccess(): Boolean {
         val appOps = appOpsManager ?: return false
         return appOps.checkOpNoThrow(
@@ -234,6 +268,7 @@ class LauncherAppsRepository(context: Context) {
         const val NEW_APP_MILLIS = 7L * 24L * 60L * 60L * 1000L
         const val OVERRIDE_PREFIX = "override:"
         const val AUTO_PREFIX = "automatic:"
+        const val TAG_PREFIX = "tags:"
         val LAST_CALCULATION = longPreferencesKey("last_calculation")
         val CACHE_VERSION = intPreferencesKey("app_group_cache_version")
     }

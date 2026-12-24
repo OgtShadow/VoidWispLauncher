@@ -23,6 +23,7 @@ data class AppsUiState(
     val frequentApps: List<LauncherApp> = emptyList(),
     val otherApps: List<LauncherApp> = emptyList(),
     val hiddenApps: List<LauncherApp> = emptyList(),
+    val appTags: Map<String, List<String>> = emptyMap(),
     val usageAccessGranted: Boolean = false,
     val isLoading: Boolean = true,
     val searchQuery: String = "",
@@ -75,12 +76,16 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     val apps = repository.loadApps()
                     apps to repository.loadAppGroups(apps)
                 }
+                val appTags = withContext(Dispatchers.IO) {
+                    repository.loadAppTags(apps)
+                }
                 _uiState.update {
                     it.copy(
                         apps = apps,
                         frequentApps = groupState.frequentApps,
                         otherApps = groupState.otherApps,
                         hiddenApps = groupState.hiddenApps,
+                        appTags = appTags,
                         usageAccessGranted = groupState.usageAccessGranted,
                         isLoading = false
                     )
@@ -107,6 +112,15 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshUsageAccess() {
         refreshApps()
+    }
+
+    fun setAppTags(app: LauncherApp, tags: List<String>) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                repository.setAppTags(app, tags)
+            }
+            refreshApps()
+        }
     }
 
     fun clearSearchQuery() {

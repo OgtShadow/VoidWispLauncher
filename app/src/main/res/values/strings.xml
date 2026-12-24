@@ -24,6 +24,9 @@
     <string name="app_hide">Ukryj</string>
     <string name="app_assign_automatically">Przydzielaj automatycznie</string>
     <string name="app_group_remaining">Pozostałe (%1$d)</string>
+    <string name="app_edit_tags">Edytuj tagi</string>
+    <string name="app_tags_input">Tagi oddzielone przecinkami</string>
+    <string name="app_tags_save">Zapisz</string>
     <string name="dock_add_app">Dodaj do paska</string>
     <string name="dock_remove_app">Usuń z paska</string>
     <string name="dock_change_slot">Zmień miejsce</string>
@@ -58,6 +61,8 @@
     <string name="settings_hidden_apps">Ukryte aplikacje</string>
     <string name="settings_hidden_apps_empty">Brak ukrytych aplikacji.</string>
     <string name="settings_restore_app">Przywróć</string>
+    <string name="settings_app_tags">Tagi nazwowe aplikacji</string>
+    <string name="settings_app_tags_empty">Brak tagów</string>
     <string name="settings_home_heading">Ekran główny</string>
     <string name="settings_default_launcher">Domyślny launcher</string>
     <string name="settings_not_default_home">VoidWispLauncher nie jest domyślnym launcherem.</string>

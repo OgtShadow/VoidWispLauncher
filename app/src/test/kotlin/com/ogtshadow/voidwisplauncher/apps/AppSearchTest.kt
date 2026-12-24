@@ -51,4 +51,20 @@ class AppSearchTest {
             result.map(App::label)
         )
     }
+
+    @Test
+    fun tagsMatchNormalizedSearchQuery() {
+        assertEquals(
+            true,
+            appTagsMatchQuery(listOf("Bankowość", "Finanse"), "bank")
+        )
+        assertEquals(
+            true,
+            appTagsMatchQuery(listOf("Łódź"), "lodz")
+        )
+        assertEquals(
+            false,
+            appTagsMatchQuery(listOf("Muzyka"), "bank")
+        )
+    }
 }

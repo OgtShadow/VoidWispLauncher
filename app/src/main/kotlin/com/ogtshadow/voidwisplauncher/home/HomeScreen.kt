@@ -131,6 +131,7 @@ fun HomeScreen(
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
     onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit,
+    onSetAppTags: (LauncherApp, List<String>) -> Unit,
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -192,6 +193,8 @@ fun HomeScreen(
                     onSetBackgroundPattern = onSetBackgroundPattern,
                     onOpenUsageAccess = onOpenUsageAccess,
                     onRestoreHiddenApp = { app -> onSetAppGroup(app, AppGroupOverride.AUTO) },
+                    appTags = appsUiState.appTags,
+                    onSetAppTags = onSetAppTags,
                     onDismissError = onDismissSettingsError
                 )
             } else if (weatherOpen) {
@@ -217,6 +220,7 @@ fun HomeScreen(
                     onLaunchApp = onLaunchApp,
                     onShowAppDetails = onShowAppDetails,
                     onSetAppGroup = onSetAppGroup,
+                    onSetAppTags = onSetAppTags,
                     onPlaceAppInDock = onPlaceAppInDock,
                     onRemoveAppFromDock = onRemoveAppFromDock,
                     onSearchQueryChange = onSearchQueryChange,
@@ -255,6 +259,7 @@ private fun HomeContent(
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
     onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit,
+    onSetAppTags: (LauncherApp, List<String>) -> Unit,
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -279,7 +284,8 @@ private fun HomeContent(
             filterLauncherAppSearch(
                 appsUiState.apps,
                 appsUiState.hiddenApps,
-                appsUiState.searchQuery
+                appsUiState.searchQuery,
+                appsUiState.appTags
             )
         }
     }
@@ -596,7 +602,9 @@ private fun HomeContent(
                                 keyboardController?.hide()
                             },
                             onShowAppDetails = onShowAppDetails,
-                            onSetAppGroup = onSetAppGroup
+                            onSetAppGroup = onSetAppGroup,
+                            appTags = appsUiState.appTags,
+                            onSetAppTags = onSetAppTags
                         )
 
                         if (appsUiState.searchQuery.isBlank() && filteredApps.isNotEmpty()) {

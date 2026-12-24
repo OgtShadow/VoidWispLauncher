@@ -28,7 +28,8 @@ fun <T> filterLauncherApps(
 fun filterLauncherAppSearch(
     apps: List<LauncherApp>,
     hiddenApps: List<LauncherApp>,
-    query: String
+    query: String,
+    appTags: Map<String, List<String>> = emptyMap()
 ): List<LauncherApp> {
     val normalizedQuery = normalizeAppSearchText(query.trim())
     if (normalizedQuery.isEmpty()) return apps
@@ -37,20 +38,37 @@ fun filterLauncherAppSearch(
     } else {
         apps.filterNot { app -> hiddenApps.any { hidden -> hidden.stableKey == app.stableKey } }
     }
-    return visibleApps.filter { app ->
+    val nameMatches = visibleApps.filter { app ->
         normalizeAppSearchText(app.label).contains(normalizedQuery)
-    }.let {
-        sortLauncherSearchResults(
-            apps = it,
-            normalizedQuery = normalizedQuery,
-            labelOf = LauncherApp::label,
-            stableKeyOf = LauncherApp::stableKey
-        )
     }
+    val tagMatches = visibleApps.filter { app ->
+        nameMatches.none { nameMatch -> nameMatch.stableKey == app.stableKey } &&
+            appTagsMatchQuery(appTags[app.stableKey].orEmpty(), query)
+    }
+    val sortedNameMatches = sortLauncherSearchResults(
+        apps = nameMatches,
+        normalizedQuery = normalizedQuery,
+        labelOf = LauncherApp::label,
+        stableKeyOf = LauncherApp::stableKey
+    )
+    val sortedTagMatches = sortLauncherApps(
+        tagMatches,
+        LauncherApp::label,
+        LauncherApp::stableKey
+    )
+    return sortedNameMatches + sortedTagMatches
 }
 
 fun includeHiddenAppsForSearchQuery(query: String): Boolean =
     query.trim().length >= 2
+
+fun appTagsMatchQuery(tags: List<String>, query: String): Boolean {
+    val normalizedQuery = normalizeAppSearchText(query.trim())
+    if (normalizedQuery.isEmpty()) return false
+    return tags.any { tag ->
+        normalizeAppSearchText(tag).contains(normalizedQuery)
+    }
+}
 
 fun <T> sortLauncherSearchResults(
     apps: List<T>,
