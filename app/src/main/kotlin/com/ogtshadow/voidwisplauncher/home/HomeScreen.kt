@@ -735,20 +735,10 @@ private fun LauncherHeader(
                                     style = LauncherTypography.label.copy(fontFeatureSettings = "tnum")
                                 )
                             }
-                            if (weather.locationName != null) {
-                                Text(
-                                    weather.locationName,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = LauncherTypography.label
-                                )
-                            }
                             val attribution = stringResource(R.string.weather_attribution_widget)
                             val attributionColor = MaterialTheme.colorScheme.onSurfaceVariant
                             Box(
-                                modifier = Modifier.heightIn(min = LauncherDimensions.minimumTouchTarget)
+                                modifier = Modifier.heightIn(min = LauncherSpacing.xs)
                             )
                             if (weather.cached) {
                                 Text(
