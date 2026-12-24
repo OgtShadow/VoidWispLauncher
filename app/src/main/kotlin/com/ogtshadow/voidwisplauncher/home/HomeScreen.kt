@@ -518,52 +518,6 @@ private fun HomeContent(
                         )
                         .nestedScroll(nestedScrollConnection)
                 ) {
-                    if (appsUiState.searchQuery.isNotBlank()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = LauncherSpacing.s),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            TextButton(
-                                onClick = {
-                                    onSearchWithAi()
-                                    keyboardController?.hide()
-                                },
-                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
-                            ) {
-                                Text(stringResource(R.string.search_with_ai), maxLines = 1)
-                            }
-                            TextButton(
-                                onClick = {
-                                    onSearchGoogle()
-                                    keyboardController?.hide()
-                                },
-                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
-                            ) {
-                                Text(stringResource(R.string.search_google), maxLines = 1)
-                            }
-                            TextButton(
-                                onClick = {
-                                    onSearchPlayStore()
-                                    keyboardController?.hide()
-                                },
-                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
-                            ) {
-                                Text(stringResource(R.string.search_play_store), maxLines = 1)
-                            }
-                            TextButton(
-                                onClick = {
-                                    onShareSearchQuery()
-                                    keyboardController?.hide()
-                                },
-                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
-                            ) {
-                                Text(stringResource(R.string.share_search_text), maxLines = 1)
-                            }
-                        }
-                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -626,6 +580,52 @@ private fun HomeContent(
                         onQueryChange = onSearchQueryChange,
                         focusRequester = focusRequester
                     )
+                    if (appsUiState.searchQuery.isNotBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = LauncherSpacing.s),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    onSearchWithAi()
+                                    keyboardController?.hide()
+                                },
+                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
+                            ) {
+                                Text(stringResource(R.string.search_with_ai), maxLines = 1)
+                            }
+                            TextButton(
+                                onClick = {
+                                    onSearchGoogle()
+                                    keyboardController?.hide()
+                                },
+                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
+                            ) {
+                                Text(stringResource(R.string.search_google), maxLines = 1)
+                            }
+                            TextButton(
+                                onClick = {
+                                    onSearchPlayStore()
+                                    keyboardController?.hide()
+                                },
+                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
+                            ) {
+                                Text(stringResource(R.string.search_play_store), maxLines = 1)
+                            }
+                            TextButton(
+                                onClick = {
+                                    onShareSearchQuery()
+                                    keyboardController?.hide()
+                                },
+                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
+                            ) {
+                                Text(stringResource(R.string.share_search_text), maxLines = 1)
+                            }
+                        }
+                    }
                 }
             }
 
