@@ -332,7 +332,6 @@ private fun HomeContent(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding()
     ) {
@@ -411,7 +410,7 @@ private fun HomeContent(
                         .fillMaxWidth(LauncherDimensions.appWindowWidthFraction)
                         .height(initialHeight + expansion)
                         .clip(windowShape)
-                        .background(LauncherColors.background)
+                        .background(LauncherColors.panelBackground)
                         .border(
                             LauncherDimensions.dividerThickness,
                             LauncherColors.divider,
@@ -556,7 +555,7 @@ private fun LauncherHeader(
         modifier = modifier
             .fillMaxWidth(LauncherDimensions.headerWindowWidthFraction)
             .clip(shape)
-            .background(LauncherColors.background)
+            .background(LauncherColors.panelBackground)
             .border(LauncherDimensions.dividerThickness, LauncherColors.divider, shape)
             .padding(LauncherSpacing.s)
     ) {
@@ -654,7 +653,7 @@ private fun SearchField(
         placeholder = {
             Text(
                 text = stringResource(R.string.search_apps),
-                color = LauncherColors.textMuted
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         textStyle = LauncherTypography.body.copy(color = MaterialTheme.colorScheme.onBackground),
@@ -665,10 +664,10 @@ private fun SearchField(
             focusedTextColor = MaterialTheme.colorScheme.onBackground,
             unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
             cursorColor = MaterialTheme.colorScheme.primary,
-            focusedContainerColor = LauncherColors.background,
-            unfocusedContainerColor = LauncherColors.background,
-            focusedIndicatorColor = LauncherColors.background,
-            unfocusedIndicatorColor = LauncherColors.background
+            focusedContainerColor = LauncherColors.transparent,
+            unfocusedContainerColor = LauncherColors.transparent,
+            focusedIndicatorColor = LauncherColors.transparent,
+            unfocusedIndicatorColor = LauncherColors.transparent
         )
     )
     Box(

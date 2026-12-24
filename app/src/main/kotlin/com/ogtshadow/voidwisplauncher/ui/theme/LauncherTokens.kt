@@ -9,6 +9,8 @@ import androidx.compose.ui.unit.sp
 
 object LauncherColors {
     val background = Color(0xFF000000)
+    val panelBackground = background.copy(alpha = 0.85f)
+    val transparent = Color.Transparent
     val surface = Color(0xFF0D0D0D)
     val textPrimary = Color(0xFFEAEAEA)
     val textSecondary = Color(0xFF9E9E9E)

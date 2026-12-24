@@ -154,8 +154,8 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - ustawienia pozwalają przywrócić domyślne AI i wyczyścić wybór aplikacji
   pogodowej;
 - przycisk domyślnego launchera pokazuje bieżący stan i otwiera systemowy wybór;
-- trzy statyczne wzory tła są rysowane przez launcher, pozostają czarne i używają
-  wyłącznie cienkich, neutralnych linii;
+- systemowa tapeta jest widoczna na ekranie głównym; trzy statyczne wzory
+  launchera są rysowane nad nią cienkimi, neutralnymi liniami;
 - wybrany wzór i aplikacje pozostają ustawione po zamknięciu i ponownym
   uruchomieniu launchera.
 
@@ -166,15 +166,17 @@ Tokeny kolorów, typografii, odstępów i ruchu znajdują się w
 Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 
 - launcher pozostaje w orientacji pionowej po obróceniu telefonu;
-- ekran główny i ustawienia mają czarne tło, neutralne szarości i nie używają
-  turkusowego akcentu ani kart wokół wierszy;
+- ekran główny pokazuje tapetę systemową, ustawienia zachowują czarne tło;
+  elementy interfejsu używają neutralnych szarości, bez turkusowego akcentu
+  i kart wokół wierszy;
 - zegar pozostaje głównym punktem ekranu, a data, temperatura i zegar nadal
   otwierają przypisane akcje. Zegar jest wycentrowany na całej szerokości
   widgetu, a data z dwuliterowym skrótem dnia tygodnia i pogoda w dolnych
   strefach o szerokości odpowiednio 55% i 45%;
 - widget zajmuje około 60% szerokości ekranu, a jego środek znajduje się na 15%
   wysokości obszaru dostępnego między wcięciami systemowymi; okno listy zajmuje
-  około 90% szerokości. Oba mają czarne tło i cienką ramkę. Początkowo lista
+  około 90% szerokości. Oba mają czarne tło o kryciu 85% i cienką ramkę.
+  Sprawdź czytelność na jasnej i ciemnej tapecie. Początkowo lista
   zajmuje około połowy dostępnej wysokości, a przy przewijaniu w górę rozszerza
   się nad widgetem. Powrót na początek listy i dalsze przeciągnięcie w dół,
   dotknięcie poza listą lub gest wstecz zwijają ją do początkowej wysokości;

@@ -19,7 +19,9 @@ Pustka i delikatne światło: nowocześnie, futurystycznie, spokojnie.
 ## 2. Kolory
 | Token | Wartość | Użycie |
 |---|---|---|
-| `background` | `#000000` | wszystkie tła ekranów |
+| `background` | `#000000` | tła ekranów poza ekranem głównym |
+| `panelBackground` | `#000000`, krycie 85% | panel zegara i okno listy aplikacji |
+| `transparent` | przezroczysty | elementy, przez które ma być widoczne tło panelu |
 | `surface` | `#0D0D0D` | tylko menu i okna dialogowe |
 | `textPrimary` | `#EAEAEA` | godzina, nazwy aplikacji |
 | `textSecondary` | `#9E9E9E` | data, pogoda, opisy |
@@ -28,6 +30,7 @@ Pustka i delikatne światło: nowocześnie, futurystycznie, spokojnie.
 | `error` | `#FF6B7A` | tylko błędy |
 
 - Interfejs jest czarno-biały, w neutralnych szarościach, bez koloru akcentu.
+- Na ekranie głównym widoczna jest systemowa tapeta; nie ogranicza jej paleta interfejsu.
 - Jedyny kolor to `error`, używany wyłącznie przy błędach.
 - Fokus, zaznaczenie i kursor: `textPrimary`. Wyróżniaj jasnością, grubością linii lub tłem.
 - Nigdy czysta biel `#FFFFFF` dla tekstu.
@@ -96,7 +99,7 @@ Skala (dp): `xs 4`, `s 8`, `m 16`, `l 24`, `xl 32`, `xxl 48`.
 
 ## 10. Lista kontrolna
 - [ ] Tylko tokeny, zero wartości na sztywno
-- [ ] Tło `#000000`
+- [ ] Tapeta na ekranie głównym, czarne tło pozostałych ekranów
 - [ ] Obszary dotyku min. 48 dp
 - [ ] Kontrast tekstu min. 4,5:1
 - [ ] Działa przy czcionce 200% i z klawiaturą

@@ -104,7 +104,7 @@ private fun LauncherAppRow(
                 .fillMaxWidth()
                 .heightIn(min = LauncherDimensions.appListCompactRowMinHeight)
                 .background(
-                    if (isPressed) LauncherColors.surface else LauncherColors.background
+                    if (isPressed) LauncherColors.surface else LauncherColors.transparent
                 )
                 .combinedClickable(
                     interactionSource = interactionSource,
