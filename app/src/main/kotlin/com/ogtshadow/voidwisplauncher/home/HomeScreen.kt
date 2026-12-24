@@ -508,59 +508,6 @@ private fun HomeContent(
                         )
                         .nestedScroll(nestedScrollConnection)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    ) {
-                        LauncherAppsList(
-                            apps = filteredApps,
-                            frequentApps = appsUiState.frequentApps,
-                            otherApps = appsUiState.otherApps,
-                            searchQuery = appsUiState.searchQuery,
-                            remainingExpanded = remainingExpanded,
-                            onToggleRemaining = { remainingExpanded = !remainingExpanded },
-                            isLoading = appsUiState.isLoading,
-                            emptyMessage = stringResource(
-                                if (appsUiState.searchQuery.isBlank()) {
-                                    R.string.no_launcher_apps
-                                } else {
-                                    R.string.no_matching_apps
-                                }
-                            ),
-                            listState = listState,
-                            onLaunchApp = { app ->
-                                onLaunchApp(app)
-                                keyboardController?.hide()
-                            },
-                            onAddToDock = { app ->
-                                appBeingAddedToDock = app
-                                keyboardController?.hide()
-                            },
-                            onShowAppDetails = onShowAppDetails,
-                            onSetAppGroup = onSetAppGroup
-                        )
-
-                        if (filteredApps.isNotEmpty()) {
-                            LauncherLetterIndex(
-                                apps = if (appsUiState.searchQuery.isBlank()) {
-                                    appsUiState.frequentApps +
-                                        if (remainingExpanded) appsUiState.otherApps else emptyList()
-                                } else {
-                                    filteredApps
-                                },
-                                listState = listState,
-                                modifier = Modifier.align(Alignment.CenterStart)
-                            )
-                        }
-                    }
-
-                    SearchField(
-                        query = appsUiState.searchQuery,
-                        onQueryChange = onSearchQueryChange,
-                        focusRequester = focusRequester
-                    )
-
                     if (appsUiState.searchQuery.isNotBlank()) {
                         Row(
                             modifier = Modifier
@@ -607,6 +554,58 @@ private fun HomeContent(
                             }
                         }
                     }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) {
+                        LauncherAppsList(
+                            apps = filteredApps,
+                            frequentApps = appsUiState.frequentApps,
+                            otherApps = appsUiState.otherApps,
+                            searchQuery = appsUiState.searchQuery,
+                            remainingExpanded = remainingExpanded,
+                            onToggleRemaining = { remainingExpanded = !remainingExpanded },
+                            isLoading = appsUiState.isLoading,
+                            emptyMessage = stringResource(
+                                if (appsUiState.searchQuery.isBlank()) {
+                                    R.string.no_launcher_apps
+                                } else {
+                                    R.string.no_matching_apps
+                                }
+                            ),
+                            listState = listState,
+                            onLaunchApp = { app ->
+                                onLaunchApp(app)
+                                keyboardController?.hide()
+                            },
+                            onAddToDock = { app ->
+                                appBeingAddedToDock = app
+                                keyboardController?.hide()
+                            },
+                            onShowAppDetails = onShowAppDetails,
+                            onSetAppGroup = onSetAppGroup
+                        )
+
+                        if (appsUiState.searchQuery.isBlank() && filteredApps.isNotEmpty()) {
+                            LauncherLetterIndex(
+                                apps = if (appsUiState.searchQuery.isBlank()) {
+                                    appsUiState.frequentApps +
+                                        if (remainingExpanded) appsUiState.otherApps else emptyList()
+                                } else {
+                                    filteredApps
+                                },
+                                listState = listState,
+                                modifier = Modifier.align(Alignment.CenterStart)
+                            )
+                        }
+                    }
+
+                    SearchField(
+                        query = appsUiState.searchQuery,
+                        onQueryChange = onSearchQueryChange,
+                        focusRequester = focusRequester
+                    )
                 }
             }
 

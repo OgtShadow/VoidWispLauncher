@@ -29,4 +29,26 @@ class AppSearchTest {
         assertEquals(false, includeHiddenAppsForSearchQuery(" "))
         assertEquals(true, includeHiddenAppsForSearchQuery("xy"))
     }
+
+    @Test
+    fun searchResultsPreferStartsThenContainsAlphabetically() {
+        val apps = listOf(
+            App("Mój sklep"),
+            App("Alpha shop"),
+            App("Shop"),
+            App("Shopping"),
+            App("Alpha")
+        )
+
+        val result = sortLauncherSearchResults(
+            apps = apps,
+            normalizedQuery = "shop",
+            labelOf = App::label
+        )
+
+        assertEquals(
+            listOf("Shop", "Shopping", "Alpha shop"),
+            result.map(App::label)
+        )
+    }
 }

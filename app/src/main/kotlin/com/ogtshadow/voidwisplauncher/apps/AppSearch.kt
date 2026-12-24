@@ -39,22 +39,34 @@ fun filterLauncherAppSearch(
     }
     return visibleApps.filter { app ->
         normalizeAppSearchText(app.label).contains(normalizedQuery)
-    }.let { sortSearchLauncherApps(it, normalizedQuery) }
+    }.let {
+        sortLauncherSearchResults(
+            apps = it,
+            normalizedQuery = normalizedQuery,
+            labelOf = LauncherApp::label,
+            stableKeyOf = LauncherApp::stableKey
+        )
+    }
 }
 
 fun includeHiddenAppsForSearchQuery(query: String): Boolean =
     query.trim().length >= 2
 
-private fun sortSearchLauncherApps(
-    apps: List<LauncherApp>,
-    normalizedQuery: String
-): List<LauncherApp> {
-    val startsWith = apps.filter { app ->
-        normalizeAppSearchText(app.label).startsWith(normalizedQuery)
+fun <T> sortLauncherSearchResults(
+    apps: List<T>,
+    normalizedQuery: String,
+    labelOf: (T) -> String,
+    stableKeyOf: (T) -> String = labelOf
+): List<T> {
+    val matchingApps = apps.filter { app ->
+        normalizeAppSearchText(labelOf(app)).contains(normalizedQuery)
     }
-    val contains = apps.filter { app ->
-        !normalizeAppSearchText(app.label).startsWith(normalizedQuery)
+    val startsWith = matchingApps.filter { app ->
+        normalizeAppSearchText(labelOf(app)).startsWith(normalizedQuery)
     }
-    return sortLauncherApps(startsWith, LauncherApp::label, LauncherApp::stableKey) +
-        sortLauncherApps(contains, LauncherApp::label, LauncherApp::stableKey)
+    val contains = matchingApps.filter { app ->
+        !normalizeAppSearchText(labelOf(app)).startsWith(normalizedQuery)
+    }
+    return sortLauncherApps(startsWith, labelOf, stableKeyOf) +
+        sortLauncherApps(contains, labelOf, stableKeyOf)
 }
