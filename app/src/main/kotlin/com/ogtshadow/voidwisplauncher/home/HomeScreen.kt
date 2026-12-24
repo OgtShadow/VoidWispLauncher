@@ -760,7 +760,11 @@ private fun LauncherHeader(
                                 horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.xs),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                WeatherIcon(weather.forecast.weatherCode, weather.forecast.isDay)
+                                WeatherIcon(
+                                    weather.forecast.weatherCode,
+                                    weather.forecast.isDay,
+                                    LauncherDimensions.weatherWidgetIconSize
+                                )
                                 val precipitation = weather.forecast.widgetPrecipitation(java.time.Instant.now())
                                 Text(
                                     if (precipitation != null) {

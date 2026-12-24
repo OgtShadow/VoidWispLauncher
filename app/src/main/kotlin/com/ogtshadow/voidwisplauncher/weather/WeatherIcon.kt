@@ -8,12 +8,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 
 @Composable
-fun WeatherIcon(code: Int, isDay: Boolean = true) {
+fun WeatherIcon(
+    code: Int,
+    isDay: Boolean = true,
+    iconSize: Dp = LauncherDimensions.iconSize
+) {
     val icon = when (code) {
         0 -> if (isDay) R.drawable.weather_sun else R.drawable.weather_moon
         in 1..3, 45, 48 -> R.drawable.weather_cloud
@@ -33,7 +38,7 @@ fun WeatherIcon(code: Int, isDay: Boolean = true) {
         Icon(
             painter = painterResource(icon),
             contentDescription = stringResource(weatherDescription(code)),
-            modifier = Modifier.size(LauncherDimensions.iconSize),
+            modifier = Modifier.size(iconSize),
             tint = MaterialTheme.colorScheme.onBackground
         )
     }

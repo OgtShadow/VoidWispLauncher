@@ -56,10 +56,11 @@ object LauncherDimensions {
     val dividerThickness = 1.dp
     val iconStroke = 1.5.dp
     val iconSize = 24.dp
+    val weatherWidgetIconSize = 12.dp
     val minimumTouchTarget = 48.dp
     const val headerWindowWidthFraction = 0.6f
     const val headerWindowCenterHeightFraction = 0.15f
-    const val headerDateZoneFraction = 0.55f
+    const val headerDateZoneFraction = 0.5f
     const val appWindowWidthFraction = 0.9f
     const val appWindowInitialHeightFraction = 0.5f
     const val appWindowCollapsedScale = 0.8f
