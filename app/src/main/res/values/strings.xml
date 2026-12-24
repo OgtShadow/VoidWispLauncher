@@ -45,6 +45,14 @@
     <string name="settings_title">Ustawienia</string>
     <string name="settings_back">Wróć</string>
     <string name="settings_apps_heading">Aplikacje</string>
+    <string name="settings_apps_summary">Domyślne aplikacje, tagi, ukryte i dane o użyciu</string>
+    <string name="settings_apps_defaults">Domyślne</string>
+    <string name="settings_apps_defaults_summary">Aplikacje AI i pogody</string>
+    <string name="settings_app_tags_summary">Nazwy dodatkowe do wyszukiwania</string>
+    <string name="settings_hidden_apps_summary">Lista ukrytych aplikacji</string>
+    <string name="settings_home_summary">Domyślny launcher</string>
+    <string name="settings_appearance_summary">Wzór tła launcherów</string>
+    <string name="settings_open">Otwórz</string>
     <string name="settings_ai_app">Aplikacja AI</string>
     <string name="settings_weather_app">Aplikacja pogody</string>
     <string name="settings_ai_fallback">Domyślnie: Gemini lub wybór systemowy</string>

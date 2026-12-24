@@ -47,6 +47,17 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 
+private enum class SettingsPage {
+    MAIN,
+    APPS,
+    APP_DEFAULTS,
+    APP_TAGS,
+    APP_HIDDEN,
+    APP_USAGE,
+    HOME,
+    APPEARANCE
+}
+
 @Composable
 fun LauncherSettingsScreen(
     settings: LauncherSettingsUiState,
@@ -70,6 +81,7 @@ fun LauncherSettingsScreen(
     var selectingWeatherApp by remember { mutableStateOf(false) }
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
     var editingTagsText by remember { mutableStateOf("") }
+    var settingsPage by remember { mutableStateOf(SettingsPage.MAIN) }
     val snackbarHostState = remember { SnackbarHostState() }
     val defaultAiApp = apps.firstOrNull {
         it.componentName.packageName == SearchActionsRepository.DEFAULT_AI_PACKAGE
@@ -85,7 +97,19 @@ fun LauncherSettingsScreen(
         apps.firstOrNull { it.stableKey == selectedKey }
     }
 
-    BackHandler(onBack = onBack)
+    BackHandler {
+        if (settingsPage == SettingsPage.MAIN) {
+            onBack()
+        } else {
+            settingsPage = when (settingsPage) {
+                SettingsPage.APP_DEFAULTS,
+                SettingsPage.APP_TAGS,
+                SettingsPage.APP_HIDDEN,
+                SettingsPage.APP_USAGE -> SettingsPage.APPS
+                else -> SettingsPage.MAIN
+            }
+        }
+    }
     LaunchedEffect(settings.errorMessage) {
         val message = settings.errorMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
@@ -114,13 +138,36 @@ fun LauncherSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
-                    onClick = onBack,
+                    onClick = {
+                        if (settingsPage == SettingsPage.MAIN) {
+                            onBack()
+                        } else {
+                            settingsPage = when (settingsPage) {
+                                SettingsPage.APP_DEFAULTS,
+                                SettingsPage.APP_TAGS,
+                                SettingsPage.APP_HIDDEN,
+                                SettingsPage.APP_USAGE -> SettingsPage.APPS
+                                else -> SettingsPage.MAIN
+                            }
+                        }
+                    },
                     contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
                 ) {
                     Text(stringResource(R.string.settings_back))
                 }
                 Text(
-                    text = stringResource(R.string.settings_title),
+                    text = stringResource(
+                        when (settingsPage) {
+                            SettingsPage.MAIN -> R.string.settings_title
+                            SettingsPage.APPS -> R.string.settings_apps_heading
+                            SettingsPage.APP_DEFAULTS -> R.string.settings_apps_defaults
+                            SettingsPage.APP_TAGS -> R.string.settings_app_tags
+                            SettingsPage.APP_HIDDEN -> R.string.settings_hidden_apps
+                            SettingsPage.APP_USAGE -> R.string.settings_usage_access
+                            SettingsPage.HOME -> R.string.settings_home_heading
+                            SettingsPage.APPEARANCE -> R.string.settings_appearance_heading
+                        }
+                    ),
                     modifier = Modifier.padding(start = LauncherSpacing.s),
                     color = MaterialTheme.colorScheme.onBackground,
                     style = LauncherTypography.title
@@ -145,159 +192,198 @@ fun LauncherSettingsScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(LauncherSpacing.m)
                 ) {
-                    item {
-                        SettingsSectionTitle(stringResource(R.string.settings_apps_heading))
-                    }
-                    item {
-                        SettingsChoice(
-                            title = stringResource(R.string.settings_ai_app),
-                            summary = selectedAiApp?.label
-                                ?: stringResource(
-                                    if (settings.aiAppKey == null) {
-                                        R.string.settings_ai_fallback
-                                    } else {
-                                        R.string.settings_app_unavailable
-                                    }
-                                ),
-                            action = stringResource(R.string.settings_change),
-                            onClick = { selectingAiApp = true }
-                        )
-                    }
-                    item {
-                        SettingsChoice(
-                            title = stringResource(R.string.settings_weather_app),
-                            summary = selectedWeatherApp?.label
-                                ?: stringResource(
-                                    if (settings.weatherAppKey == null) {
-                                        R.string.weather_builtin
-                                    } else {
-                                        R.string.settings_app_unavailable
-                                    }
-                                ),
-                            action = stringResource(R.string.settings_change),
-                            onClick = { selectingWeatherApp = true }
-                        )
-                    }
-                    item {
-                        SettingsChoice(
-                            title = stringResource(R.string.settings_usage_access),
-                            summary = stringResource(R.string.settings_usage_access_summary),
-                            action = stringResource(
-                                if (usageAccessGranted) {
-                                    R.string.settings_usage_access_granted
-                                } else {
-                                    R.string.settings_usage_access_open
-                                }
-                            ),
-                            onClick = onOpenUsageAccess
-                        )
-                    }
-                    item {
-                        Spacer(modifier = Modifier.height(LauncherSpacing.xl))
-                        SettingsSectionTitle(stringResource(R.string.settings_app_tags))
-                    }
-                    items(apps, key = LauncherApp::stableKey) { app ->
-                        val tags = appTags[app.stableKey].orEmpty()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = LauncherDimensions.minimumTouchTarget)
-                                .clickable {
-                                    editingTagsApp = app
-                                    editingTagsText = tags.joinToString(", ")
-                                },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = app.label,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    style = LauncherTypography.body
-                                )
-                                Text(
-                                    text = tags.joinToString(", ").ifBlank {
-                                        stringResource(R.string.settings_app_tags_empty)
-                                    },
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = LauncherTypography.label
+                    when (settingsPage) {
+                        SettingsPage.MAIN -> {
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_apps_heading),
+                                    summary = stringResource(R.string.settings_apps_summary),
+                                    action = stringResource(R.string.settings_open),
+                                    onClick = { settingsPage = SettingsPage.APPS }
                                 )
                             }
-                            Text(
-                                text = stringResource(R.string.settings_change),
-                                color = LauncherColors.textSecondary,
-                                style = LauncherTypography.label
-                            )
-                        }
-                    }
-                    item {
-                        Spacer(modifier = Modifier.height(LauncherSpacing.xl))
-                        SettingsSectionTitle(stringResource(R.string.settings_hidden_apps))
-                    }
-                    if (hiddenApps.isEmpty()) {
-                        item {
-                            Text(
-                                text = stringResource(R.string.settings_hidden_apps_empty),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = LauncherTypography.label
-                            )
-                        }
-                    } else {
-                        items(hiddenApps, key = LauncherApp::stableKey) { app ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = LauncherDimensions.minimumTouchTarget),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = app.label,
-                                    modifier = Modifier.weight(1f),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    style = LauncherTypography.body
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_home_heading),
+                                    summary = stringResource(R.string.settings_home_summary),
+                                    action = stringResource(R.string.settings_open),
+                                    onClick = { settingsPage = SettingsPage.HOME }
                                 )
-                                TextButton(onClick = { onRestoreHiddenApp(app) }) {
-                                    Text(stringResource(R.string.settings_restore_app))
+                            }
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_appearance_heading),
+                                    summary = stringResource(R.string.settings_appearance_summary),
+                                    action = stringResource(R.string.settings_open),
+                                    onClick = { settingsPage = SettingsPage.APPEARANCE }
+                                )
+                            }
+                        }
+                        SettingsPage.APPS -> {
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_apps_defaults),
+                                    summary = stringResource(R.string.settings_apps_defaults_summary),
+                                    action = stringResource(R.string.settings_open),
+                                    onClick = { settingsPage = SettingsPage.APP_DEFAULTS }
+                                )
+                            }
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_app_tags),
+                                    summary = stringResource(R.string.settings_app_tags_summary),
+                                    action = stringResource(R.string.settings_open),
+                                    onClick = { settingsPage = SettingsPage.APP_TAGS }
+                                )
+                            }
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_hidden_apps),
+                                    summary = stringResource(R.string.settings_hidden_apps_summary),
+                                    action = stringResource(R.string.settings_open),
+                                    onClick = { settingsPage = SettingsPage.APP_HIDDEN }
+                                )
+                            }
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_usage_access),
+                                    summary = stringResource(R.string.settings_usage_access_summary),
+                                    action = stringResource(R.string.settings_open),
+                                    onClick = { settingsPage = SettingsPage.APP_USAGE }
+                                )
+                            }
+                        }
+                        SettingsPage.APP_DEFAULTS -> {
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_ai_app),
+                                    summary = selectedAiApp?.label
+                                        ?: stringResource(
+                                            if (settings.aiAppKey == null) R.string.settings_ai_fallback
+                                            else R.string.settings_app_unavailable
+                                        ),
+                                    action = stringResource(R.string.settings_change),
+                                    onClick = { selectingAiApp = true }
+                                )
+                            }
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_weather_app),
+                                    summary = selectedWeatherApp?.label
+                                        ?: stringResource(
+                                            if (settings.weatherAppKey == null) R.string.weather_builtin
+                                            else R.string.settings_app_unavailable
+                                        ),
+                                    action = stringResource(R.string.settings_change),
+                                    onClick = { selectingWeatherApp = true }
+                                )
+                            }
+                        }
+                        SettingsPage.APP_TAGS -> {
+                            items(apps, key = LauncherApp::stableKey) { app ->
+                                val tags = appTags[app.stableKey].orEmpty()
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = LauncherDimensions.minimumTouchTarget)
+                                        .clickable {
+                                            editingTagsApp = app
+                                            editingTagsText = tags.joinToString(", ")
+                                        },
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(app.label, color = MaterialTheme.colorScheme.onSurface, style = LauncherTypography.body)
+                                        Text(
+                                            tags.joinToString(", ").ifBlank {
+                                                stringResource(R.string.settings_app_tags_empty)
+                                            },
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = LauncherTypography.label
+                                        )
+                                    }
+                                    Text(
+                                        stringResource(R.string.settings_change),
+                                        color = LauncherColors.textSecondary,
+                                        style = LauncherTypography.label
+                                    )
                                 }
                             }
                         }
-                    }
-                    item {
-                        Spacer(modifier = Modifier.height(LauncherSpacing.xl))
-                        SettingsSectionTitle(stringResource(R.string.settings_home_heading))
-                    }
-                    item {
-                        SettingsChoice(
-                            title = stringResource(R.string.settings_default_launcher),
-                            summary = stringResource(
-                                when {
-                                    isDefaultHome -> R.string.home_role_active
-                                    isHomeRoleAvailable -> R.string.settings_not_default_home
-                                    else -> R.string.home_role_unavailable
+                        SettingsPage.APP_HIDDEN -> {
+                            if (hiddenApps.isEmpty()) {
+                                item {
+                                    Text(
+                                        stringResource(R.string.settings_hidden_apps_empty),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = LauncherTypography.label
+                                    )
                                 }
-                            ),
-                            action = stringResource(
-                                if (isDefaultHome) {
-                                    R.string.settings_default_action
-                                } else {
-                                    R.string.set_default_home
+                            } else {
+                                items(hiddenApps, key = LauncherApp::stableKey) { app ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = LauncherDimensions.minimumTouchTarget),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            app.label,
+                                            modifier = Modifier.weight(1f),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            style = LauncherTypography.body
+                                        )
+                                        TextButton(onClick = { onRestoreHiddenApp(app) }) {
+                                            Text(stringResource(R.string.settings_restore_app))
+                                        }
+                                    }
                                 }
-                            ),
-                            onClick = onRequestHomeRole,
-                            enabled = isHomeRoleAvailable && !isDefaultHome
-                        )
-                    }
-                    item {
-                        Spacer(modifier = Modifier.height(LauncherSpacing.xl))
-                        SettingsSectionTitle(stringResource(R.string.settings_appearance_heading))
-                    }
-                    items(LauncherBackgroundPattern.entries) { pattern ->
-                        PatternChoice(
-                            pattern = pattern,
-                            selected = settings.backgroundPattern == pattern,
-                            onClick = { onSetBackgroundPattern(pattern) }
-                        )
+                            }
+                        }
+                        SettingsPage.APP_USAGE -> {
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_usage_access),
+                                    summary = stringResource(R.string.settings_usage_access_summary),
+                                    action = stringResource(
+                                        if (usageAccessGranted) R.string.settings_usage_access_granted
+                                        else R.string.settings_usage_access_open
+                                    ),
+                                    onClick = onOpenUsageAccess
+                                )
+                            }
+                        }
+                        SettingsPage.HOME -> {
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_default_launcher),
+                                    summary = stringResource(
+                                        when {
+                                            isDefaultHome -> R.string.home_role_active
+                                            isHomeRoleAvailable -> R.string.settings_not_default_home
+                                            else -> R.string.home_role_unavailable
+                                        }
+                                    ),
+                                    action = stringResource(
+                                        if (isDefaultHome) R.string.settings_default_action
+                                        else R.string.set_default_home
+                                    ),
+                                    onClick = onRequestHomeRole,
+                                    enabled = isHomeRoleAvailable && !isDefaultHome
+                                )
+                            }
+                        }
+                        SettingsPage.APPEARANCE -> {
+                            items(LauncherBackgroundPattern.entries) { pattern ->
+                                PatternChoice(
+                                    pattern = pattern,
+                                    selected = settings.backgroundPattern == pattern,
+                                    onClick = { onSetBackgroundPattern(pattern) }
+                                )
+                            }
+                        }
                     }
                 }
             }
