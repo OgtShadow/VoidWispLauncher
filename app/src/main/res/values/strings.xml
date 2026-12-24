@@ -83,6 +83,13 @@
     <string name="weather_allow_location">Zezwól na dostęp</string>
     <string name="weather_location_unavailable">Nie udało się ustalić lokalizacji. Sprawdź, czy lokalizacja w telefonie jest włączona, i spróbuj ponownie.</string>
     <string name="weather_service_unavailable">Nie udało się pobrać pogody. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="weather_refresh_failed">Nie udało się odświeżyć prognozy. Wyświetlane są zapisane dane.</string>
+    <string name="weather_refresh_failed_short">Błąd odświeżenia</string>
+    <string name="weather_enable_location_name">Ustal nazwę miejscowości</string>
+    <string name="weather_disable_location_name">Wyłącz nazwę miejscowości</string>
+    <string name="weather_location_name_title">Nazwa miejscowości</string>
+    <string name="weather_location_name_privacy">Aby ustalić nazwę miejscowości, Android może przesłać Twoją przybliżoną lokalizację do systemowego dostawcy geokodowania. Możesz później wyłączyć tę funkcję na ekranie pogody.</string>
+    <string name="weather_location_name_error">Nie udało się ustalić nazwy miejscowości. Spróbuj ponownie.</string>
     <string name="weather_offline_no_cache">Brak zapisanej prognozy dla tej lokalizacji.</string>
     <string name="weather_no_favorites">Brak internetu i zapisanych lokalizacji.</string>
     <string name="weather_not_found">404</string>

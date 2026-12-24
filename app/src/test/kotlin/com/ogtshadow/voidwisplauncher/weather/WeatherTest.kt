@@ -1,6 +1,9 @@
 package com.ogtshadow.voidwisplauncher.weather
 
 import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.json.JSONException
 import org.json.JSONObject
@@ -40,31 +43,97 @@ class WeatherTest {
     }
 
     @Test
-    fun locationUsesNextProviderWhenFirstHasNoResult() = runBlocking {
-        val attempted = mutableListOf<String>()
+    fun locationUsesAvailableProviderAndCancelsSlowerRequest() = runBlocking {
+        val cancelled = CompletableDeferred<Unit>()
         val result = firstAvailableLocation(listOf("network", "fused")) { provider ->
-            attempted.add(provider)
-            if (provider == "network") null else "location"
+            if (provider == "network") {
+                try {
+                    awaitCancellation()
+                } finally {
+                    cancelled.complete(Unit)
+                }
+            } else "location"
         }
         assertEquals("location", result)
-        assertEquals(listOf("network", "fused"), attempted)
+        assertTrue(cancelled.isCompleted)
     }
 
     @Test
-    fun locationStopsAfterFirstSuccessfulProvider() = runBlocking {
-        val attempted = mutableListOf<String>()
+    fun locationUsesOtherProviderWhenOneReturnsNull() = runBlocking {
         val result = firstAvailableLocation(listOf("network", "fused")) { provider ->
-            attempted.add(provider)
-            "location"
+            if (provider == "network") null else "location"
         }
         assertEquals("location", result)
-        assertEquals(listOf("network"), attempted)
     }
 
     @Test
     fun locationReturnsNullWhenNoProviderSucceeds() = runBlocking {
         val result = firstAvailableLocation<String>(listOf("network", "fused")) { null }
         assertEquals(null, result)
+    }
+
+    @Test
+    fun locationTimesOutWithoutWaitingForEachProviderSeparately() = runBlocking {
+        val result = firstAvailableLocation<String>(listOf("network", "fused"), 50) {
+            delay(10_000)
+            "location"
+        }
+        assertEquals(null, result)
+    }
+
+    @Test
+    fun recentLocationRejectsOldAndFutureFixes() {
+        val minute = 60 * 1_000_000_000L
+        val now = 10 * minute
+        assertTrue(isRecentLocation(now - 5 * minute, now))
+        assertEquals(false, isRecentLocation(now - 5 * minute - 1, now))
+        assertEquals(false, isRecentLocation(now + 1, now))
+        assertEquals(false, isRecentLocation(0, now))
+    }
+
+    @Test
+    fun currentForecastIsRestoredAndMarkedAsCached() {
+        val stored = StoredWeather(
+            emptyList(),
+            mapOf(CURRENT_LOCATION_ID to forecast),
+            currentLocationName = "Miejscowość",
+            locationNameEnabled = true
+        )
+        assertEquals(
+            WeatherResult.Available("Miejscowość", forecast, cached = true),
+            cachedCurrentWeather(stored)
+        )
+        assertEquals(
+            WeatherResult.Available(null, forecast, cached = true),
+            cachedCurrentWeather(stored.copy(locationNameEnabled = false))
+        )
+        assertEquals(null, cachedCurrentWeather(StoredWeather(emptyList(), emptyMap())))
+    }
+
+    @Test
+    fun cachedForecastDoesNotStoreCoordinatesFromServiceResponse() {
+        val source = response(3).put("latitude", 52.0).put("longitude", 21.0)
+        val cached = forecastForCache(source)
+        assertEquals(false, cached.has("latitude"))
+        assertEquals(false, cached.has("longitude"))
+        assertEquals(parseWeatherForecast(source, 123L), parseWeatherForecast(cached, 123L))
+    }
+
+    @Test
+    fun failedRefreshKeepsCachedDataAndReportsFailure() {
+        val previous = WeatherResult.Available("Miejscowość", forecast, cached = false)
+        assertEquals(
+            previous.copy(cached = true, refreshError = WeatherError.SERVICE_UNAVAILABLE),
+            weatherWithRefreshError(previous, WeatherError.SERVICE_UNAVAILABLE)
+        )
+        assertEquals(
+            WeatherResult.Error(WeatherError.SERVICE_UNAVAILABLE),
+            weatherWithRefreshError(null, WeatherError.SERVICE_UNAVAILABLE)
+        )
+        assertEquals(
+            previous.copy(cached = true, refreshError = WeatherError.STORAGE_ERROR),
+            weatherWithRefreshError(previous, WeatherError.STORAGE_ERROR)
+        )
     }
 
     @Test

@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
                 onRequestWeatherLocation = {
                     weatherLocationRequest.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 },
+                onSetWeatherLocationNameEnabled = weatherViewModel::setLocationNameEnabled,
                 onSetAiApp = settingsViewModel::setAiApp,
                 onSetWeatherApp = settingsViewModel::setWeatherApp,
                 onSetBackgroundPattern = settingsViewModel::setBackgroundPattern,

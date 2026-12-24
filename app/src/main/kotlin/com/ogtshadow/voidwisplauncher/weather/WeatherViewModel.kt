@@ -4,21 +4,31 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.CancellationSignal
+import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
+import java.util.Locale
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONException
 
@@ -36,7 +46,8 @@ sealed interface WeatherResult {
     data class Available(
         val locationName: String?,
         val forecast: WeatherForecast,
-        val cached: Boolean
+        val cached: Boolean,
+        val refreshError: WeatherError? = null
     ) : WeatherResult
     data class Error(val reason: WeatherError) : WeatherResult
 }
@@ -49,7 +60,9 @@ data class WeatherUiState(
     val searchResults: List<WeatherLocation> = emptyList(),
     val searchLoading: Boolean = false,
     val searchError: Boolean = false,
-    val storageError: Boolean = false
+    val storageError: Boolean = false,
+    val locationNameEnabled: Boolean = false,
+    val locationNameError: Boolean = false
 )
 
 internal fun offlineWeather(stored: StoredWeather): WeatherResult {
@@ -71,13 +84,45 @@ internal suspend fun fallbackWeather(
 
 internal suspend fun <T : Any> firstAvailableLocation(
     providers: List<String>,
+    timeoutMillis: Long = 12_000,
     request: suspend (String) -> T?
-): T? {
-    for (provider in providers) {
-        val location = withTimeoutOrNull(15_000) { request(provider) }
-        if (location != null) return location
+): T? = coroutineScope {
+    if (providers.isEmpty()) return@coroutineScope null
+    val results = Channel<T?>(providers.size)
+    val jobs = providers.map { provider ->
+        launch { results.send(request(provider)) }
     }
-    return null
+    try {
+        withTimeoutOrNull(timeoutMillis) {
+            repeat(providers.size) {
+                val location = results.receive()
+                if (location != null) return@withTimeoutOrNull location
+            }
+            null
+        }
+    } finally {
+        jobs.forEach { it.cancel() }
+        results.close()
+    }
+}
+
+internal fun cachedCurrentWeather(stored: StoredWeather): WeatherResult.Available? =
+    stored.cachedForecasts[CURRENT_LOCATION_ID]?.let {
+        WeatherResult.Available(
+            if (stored.locationNameEnabled) stored.currentLocationName else null,
+            it,
+            cached = true
+        )
+    }
+
+internal fun weatherWithRefreshError(
+    previous: WeatherResult.Available?,
+    error: WeatherError
+): WeatherResult = previous?.copy(cached = true, refreshError = error) ?: WeatherResult.Error(error)
+
+internal fun isRecentLocation(locationElapsedNanos: Long, nowElapsedNanos: Long): Boolean {
+    val age = nowElapsedNanos - locationElapsedNanos
+    return locationElapsedNanos > 0 && age >= 0 && age <= 5 * 60 * 1_000_000_000L
 }
 
 class WeatherViewModel(application: Application) : AndroidViewModel(application) {
@@ -88,13 +133,18 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     private var screenJob: Job? = null
     private var searchJob: Job? = null
 
-    fun refreshCurrent() {
+    fun refreshCurrent(force: Boolean = false) {
+        if (widgetJob?.isActive == true && !force) return
         widgetJob?.cancel()
         widgetJob = viewModelScope.launch {
             _state.update {
                 it.copy(
-                    widget = WeatherResult.Loading,
-                    screen = if (it.selectedLocationId == null) WeatherResult.Loading else it.screen
+                    widget = (it.widget as? WeatherResult.Available)?.copy(cached = true)
+                        ?: WeatherResult.Loading,
+                    screen = if (it.selectedLocationId == null) {
+                        (it.screen as? WeatherResult.Available)?.copy(cached = true)
+                            ?: WeatherResult.Loading
+                    } else it.screen
                 )
             }
             val stored = try {
@@ -106,16 +156,32 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 publishCurrent(WeatherResult.Error(WeatherError.STORAGE_ERROR))
                 return@launch
             }
-            _state.update { it.copy(favorites = stored.locations, storageError = false) }
+            _state.update {
+                it.copy(
+                    favorites = stored.locations,
+                    storageError = false,
+                    locationNameEnabled = stored.locationNameEnabled
+                )
+            }
+            var cached: WeatherResult.Available? = null
             val result = try {
                 if (!hasInternet()) {
                     offlineWeather(stored)
                 } else if (!hasLocationPermission()) {
                     WeatherResult.Error(WeatherError.LOCATION_PERMISSION)
                 } else {
+                    cached = cachedCurrentWeather(stored)
+                    cached?.let(::publishCurrent)
                     val location = currentLocation()
                     if (location == null) {
+                        _state.update { it.copy(locationNameError = false) }
                         if (hasInternet()) {
+                            cached = stored.locations.firstOrNull()?.let { favorite ->
+                                stored.cachedForecasts[favorite.id]?.let {
+                                    WeatherResult.Available(favorite.name, it, cached = true)
+                                }
+                            }
+                            cached?.let(::publishCurrent)
                             fallbackWeather(stored.locations) {
                                 repository.fetchForecast(it, cache = true)
                             }
@@ -123,15 +189,35 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                             offlineWeather(stored)
                         }
                     } else {
-                        WeatherResult.Available(
-                            locationName = null,
-                            forecast = repository.fetchForecast(location, cache = false),
-                            cached = false
-                        )
+                        coroutineScope {
+                            val nameJob = if (stored.locationNameEnabled) {
+                                async { currentLocationName(location) }
+                            } else null
+                            val forecast = repository.fetchForecast(location, cache = true)
+                            val available = WeatherResult.Available(null, forecast, cached = false)
+                            publishCurrent(available)
+                            val name = nameJob?.await()
+                            _state.update {
+                                it.copy(locationNameError = nameJob != null && name == null)
+                            }
+                            if (name != null) {
+                                try {
+                                    repository.updateCurrentLocationName(name, forecast.updatedAtMillis)
+                                } catch (exception: IOException) {
+                                    _state.update { it.copy(storageError = true) }
+                                } catch (exception: JSONException) {
+                                    _state.update { it.copy(storageError = true) }
+                                }
+                            }
+                            available.copy(locationName = name)
+                        }
                     }
                 }
+            } catch (exception: WeatherStorageException) {
+                _state.update { it.copy(storageError = true) }
+                weatherWithRefreshError(cached, WeatherError.STORAGE_ERROR)
             } catch (exception: IOException) {
-                if (hasInternet()) WeatherResult.Error(WeatherError.SERVICE_UNAVAILABLE)
+                if (hasInternet()) weatherWithRefreshError(cached, WeatherError.SERVICE_UNAVAILABLE)
                 else offlineWeather(stored)
             } catch (exception: JSONException) {
                 WeatherResult.Error(WeatherError.STORAGE_ERROR)
@@ -151,7 +237,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     fun selectCurrent() {
         screenJob?.cancel()
         _state.update { it.copy(selectedLocationId = null, screen = it.widget) }
-        refreshCurrent()
+        refreshCurrent(force = true)
     }
 
     fun selectFavorite(location: WeatherLocation) {
@@ -160,8 +246,34 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             it.copy(selectedLocationId = location.id, screen = WeatherResult.Loading)
         }
         screenJob = viewModelScope.launch {
+            val stored = try {
+                repository.load()
+            } catch (exception: IOException) {
+                _state.update { current ->
+                    if (current.selectedLocationId == location.id) {
+                        current.copy(screen = WeatherResult.Error(WeatherError.STORAGE_ERROR))
+                    } else current
+                }
+                return@launch
+            } catch (exception: JSONException) {
+                _state.update { current ->
+                    if (current.selectedLocationId == location.id) {
+                        current.copy(screen = WeatherResult.Error(WeatherError.STORAGE_ERROR))
+                    } else current
+                }
+                return@launch
+            }
+            val cached = stored.cachedForecasts[location.id]?.let {
+                WeatherResult.Available(location.name, it, cached = true)
+            }
+            cached?.let { available ->
+                _state.update { current ->
+                    if (current.selectedLocationId == location.id) {
+                        current.copy(screen = available)
+                    } else current
+                }
+            }
             val result = try {
-                val stored = repository.load()
                 if (hasInternet()) {
                     WeatherResult.Available(
                         location.name,
@@ -169,12 +281,12 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                         cached = false
                     )
                 } else {
-                    stored.cachedForecasts[location.id]?.let {
-                        WeatherResult.Available(location.name, it, cached = true)
-                    } ?: WeatherResult.Error(WeatherError.OFFLINE_NO_CACHE)
+                    cached ?: WeatherResult.Error(WeatherError.OFFLINE_NO_CACHE)
                 }
+            } catch (exception: WeatherStorageException) {
+                weatherWithRefreshError(cached, WeatherError.STORAGE_ERROR)
             } catch (exception: IOException) {
-                WeatherResult.Error(WeatherError.SERVICE_UNAVAILABLE)
+                weatherWithRefreshError(cached, WeatherError.SERVICE_UNAVAILABLE)
             } catch (exception: JSONException) {
                 WeatherResult.Error(WeatherError.STORAGE_ERROR)
             }
@@ -210,7 +322,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 val favorites = repository.load().locations
                 _state.update { it.copy(favorites = favorites, storageError = false) }
                 selectFavorite(location)
-                refreshCurrent()
+                refreshCurrent(force = true)
             } catch (exception: IOException) {
                 _state.update { it.copy(storageError = true) }
             } catch (exception: JSONException) {
@@ -229,8 +341,24 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 if (_state.value.selectedLocationId == location.id) {
                     selectCurrent()
                 } else {
-                    refreshCurrent()
+                    refreshCurrent(force = true)
                 }
+            } catch (exception: IOException) {
+                _state.update { it.copy(storageError = true) }
+            } catch (exception: JSONException) {
+                _state.update { it.copy(storageError = true) }
+            }
+        }
+    }
+
+    fun setLocationNameEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setLocationNameEnabled(enabled)
+                _state.update {
+                    it.copy(locationNameEnabled = enabled, locationNameError = false, storageError = false)
+                }
+                refreshCurrent(force = true)
             } catch (exception: IOException) {
                 _state.update { it.copy(storageError = true) }
             } catch (exception: JSONException) {
@@ -255,10 +383,19 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         val manager = application.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.FUSED_PROVIDER)
             .filter { manager.hasProvider(it) && manager.isProviderEnabled(it) }
-        val location = firstAvailableLocation<Location>(providers) { provider ->
+        val now = SystemClock.elapsedRealtimeNanos()
+        val recentLocation = providers.mapNotNull(manager::getLastKnownLocation)
+            .filter { isRecentLocation(it.elapsedRealtimeNanos, now) }
+            .maxByOrNull { it.elapsedRealtimeNanos }
+        val location = recentLocation ?: firstAvailableLocation<Location>(providers) { provider ->
             suspendCancellableCoroutine { continuation ->
                 val cancellation = CancellationSignal()
                 continuation.invokeOnCancellation { cancellation.cancel() }
+                if (application.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    throw SecurityException("Location permission not granted")
+                }
                 manager.getCurrentLocation(
                     provider,
                     cancellation,
@@ -270,6 +407,47 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
         }
-        return location?.let { WeatherLocation("current", "", it.latitude, it.longitude) }
+        return location?.let { WeatherLocation(CURRENT_LOCATION_ID, "", it.latitude, it.longitude) }
+    }
+
+    @Suppress("DEPRECATION")
+    private suspend fun currentLocationName(location: WeatherLocation): String? {
+        if (!Geocoder.isPresent()) return null
+        val geocoder = Geocoder(getApplication(), Locale.getDefault())
+        val address = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                withTimeoutOrNull(5_000) {
+                    suspendCancellableCoroutine { continuation ->
+                        geocoder.getFromLocation(
+                            location.latitude,
+                            location.longitude,
+                            1,
+                            object : Geocoder.GeocodeListener {
+                                override fun onGeocode(addresses: MutableList<android.location.Address>) {
+                                    if (continuation.isActive) continuation.resume(addresses.firstOrNull())
+                                }
+
+                                override fun onError(errorMessage: String?) {
+                                    Log.w("Weather", "Location name lookup failed")
+                                    if (continuation.isActive) continuation.resume(null)
+                                }
+                            }
+                        )
+                    }
+                }
+            } else {
+                withContext(Dispatchers.IO) {
+                    geocoder.getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
+                }
+            }
+        } catch (exception: IOException) {
+            Log.w("Weather", "Location name lookup failed")
+            null
+        } catch (exception: SecurityException) {
+            Log.w("Weather", "Location name lookup not permitted")
+            null
+        }
+        return listOfNotNull(address?.locality, address?.subAdminArea, address?.adminArea)
+            .firstOrNull { it.isNotBlank() }
     }
 }

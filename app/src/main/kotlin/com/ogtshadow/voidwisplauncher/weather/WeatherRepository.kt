@@ -1,6 +1,7 @@
 package com.ogtshadow.voidwisplauncher.weather
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -44,8 +45,14 @@ data class WeatherForecast(
 
 data class StoredWeather(
     val locations: List<WeatherLocation>,
-    val cachedForecasts: Map<String, WeatherForecast>
+    val cachedForecasts: Map<String, WeatherForecast>,
+    val currentLocationName: String? = null,
+    val locationNameEnabled: Boolean = false
 )
+
+internal const val CURRENT_LOCATION_ID = "current"
+
+internal class WeatherStorageException(cause: Exception) : IOException("Unable to save weather", cause)
 
 internal class WeatherRepository(context: Context) {
     private val dataStore = context.applicationContext.weatherDataStore
@@ -69,7 +76,11 @@ internal class WeatherRepository(context: Context) {
                     val entry = forecasts.getJSONObject(id)
                     put(id, parseWeatherForecast(entry.getJSONObject("forecast"), entry.getLong("updatedAt")))
                 }
-            }
+            },
+            currentLocationName = forecasts.optJSONObject(CURRENT_LOCATION_ID)
+                ?.optString("locationName")
+                ?.takeIf { it.isNotBlank() },
+            locationNameEnabled = preferences[LOCATION_NAME_ENABLED] ?: false
         )
     }
 
@@ -125,22 +136,52 @@ internal class WeatherRepository(context: Context) {
             throw IOException("Invalid weather response", exception)
         }
         if (cache) {
-            dataStore.edit { preferences ->
-                val locations = JSONArray(preferences[LOCATIONS] ?: "[]")
-                if ((0 until locations.length()).any {
-                        locations.getJSONObject(it).getString("id") == location.id
+            try {
+                dataStore.edit { preferences ->
+                    val locations = JSONArray(preferences[LOCATIONS] ?: "[]")
+                    if (location.id == CURRENT_LOCATION_ID || (0 until locations.length()).any {
+                            locations.getJSONObject(it).getString("id") == location.id
+                        }
+                    ) {
+                        val forecasts = JSONObject(preferences[FORECASTS] ?: "{}")
+                        forecasts.put(
+                            location.id,
+                            JSONObject().put("forecast", forecastForCache(response)).put("updatedAt", updatedAt)
+                        )
+                        preferences[FORECASTS] = forecasts.toString()
                     }
-                ) {
-                    val forecasts = JSONObject(preferences[FORECASTS] ?: "{}")
-                    forecasts.put(
-                        location.id,
-                        JSONObject().put("forecast", response).put("updatedAt", updatedAt)
-                    )
-                    preferences[FORECASTS] = forecasts.toString()
                 }
+            } catch (exception: IOException) {
+                throw WeatherStorageException(exception)
+            } catch (exception: JSONException) {
+                throw WeatherStorageException(exception)
             }
         }
         return forecast
+    }
+
+    suspend fun updateCurrentLocationName(name: String?, updatedAt: Long) {
+        dataStore.edit { preferences ->
+            val forecasts = JSONObject(preferences[FORECASTS] ?: "{}")
+            val entry = forecasts.optJSONObject(CURRENT_LOCATION_ID)
+            if (preferences[LOCATION_NAME_ENABLED] == true &&
+                entry != null && entry.getLong("updatedAt") == updatedAt
+            ) {
+                if (name == null) entry.remove("locationName") else entry.put("locationName", name)
+                preferences[FORECASTS] = forecasts.toString()
+            }
+        }
+    }
+
+    suspend fun setLocationNameEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[LOCATION_NAME_ENABLED] = enabled
+            if (!enabled) {
+                val forecasts = JSONObject(preferences[FORECASTS] ?: "{}")
+                forecasts.optJSONObject(CURRENT_LOCATION_ID)?.remove("locationName")
+                preferences[FORECASTS] = forecasts.toString()
+            }
+        }
     }
 
     suspend fun searchLocations(query: String): List<WeatherLocation> {
@@ -180,8 +221,13 @@ internal class WeatherRepository(context: Context) {
     private companion object {
         val LOCATIONS = stringPreferencesKey("locations")
         val FORECASTS = stringPreferencesKey("forecasts")
+        val LOCATION_NAME_ENABLED = booleanPreferencesKey("location_name_enabled")
     }
 }
+
+internal fun forecastForCache(response: JSONObject): JSONObject = JSONObject()
+    .put("current", response.getJSONObject("current"))
+    .put("daily", response.getJSONObject("daily"))
 
 internal fun parseWeatherForecast(json: JSONObject, updatedAt: Long): WeatherForecast {
     val current = json.getJSONObject("current")

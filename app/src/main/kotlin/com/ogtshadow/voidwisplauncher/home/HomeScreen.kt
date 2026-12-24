@@ -65,8 +65,13 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.Lifecycle
@@ -137,6 +142,7 @@ fun HomeScreen(
     onSearchWeatherLocations: (String) -> Unit,
     onAddWeatherFavorite: (WeatherLocation) -> Unit,
     onRequestWeatherLocation: () -> Unit,
+    onSetWeatherLocationNameEnabled: (Boolean) -> Unit,
     onSetAiApp: (LauncherApp?) -> Unit,
     onSetWeatherApp: (LauncherApp?) -> Unit,
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
@@ -187,7 +193,8 @@ fun HomeScreen(
                     onRemoveFavorite = onRemoveWeatherFavorite,
                     onSearch = onSearchWeatherLocations,
                     onAddFavorite = onAddWeatherFavorite,
-                    onRequestLocation = onRequestWeatherLocation
+                    onRequestLocation = onRequestWeatherLocation,
+                    onSetLocationNameEnabled = onSetWeatherLocationNameEnabled
                 )
             } else {
                 HomeContent(
@@ -682,6 +689,7 @@ private fun LauncherHeader(
                     when (weather) {
                         WeatherResult.Loading -> Text(
                             stringResource(R.string.weather_loading),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             style = LauncherTypography.label
                         )
@@ -727,16 +735,35 @@ private fun LauncherHeader(
                                     style = LauncherTypography.label
                                 )
                             }
-                            Text(
-                                stringResource(R.string.weather_attribution_widget),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                style = LauncherTypography.label
-                            )
+                            val attribution = stringResource(R.string.weather_attribution_widget)
+                            val attributionColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            Box(
+                                modifier = Modifier.heightIn(min = LauncherDimensions.minimumTouchTarget),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    buildAnnotatedString {
+                                        withLink(
+                                            LinkAnnotation.Url(
+                                                "https://open-meteo.com/",
+                                                TextLinkStyles(style = SpanStyle(color = attributionColor))
+                                            )
+                                        ) { append(attribution) }
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    style = LauncherTypography.label
+                                )
+                            }
                             if (weather.cached) {
                                 Text(
-                                    stringResource(R.string.weather_cached_short),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    stringResource(
+                                        if (weather.refreshError != null) R.string.weather_refresh_failed_short
+                                        else R.string.weather_cached_short
+                                    ),
+                                    color = if (weather.refreshError != null) {
+                                        MaterialTheme.colorScheme.error
+                                    } else MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = LauncherTypography.label
                                 )
                             }

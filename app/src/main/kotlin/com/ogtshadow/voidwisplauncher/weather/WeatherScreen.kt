@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
@@ -47,7 +48,6 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import java.text.DateFormat
 import java.time.format.DateTimeFormatter
 import java.util.Date
-import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -59,9 +59,12 @@ fun WeatherScreen(
     onRemoveFavorite: (WeatherLocation) -> Unit,
     onSearch: (String) -> Unit,
     onAddFavorite: (WeatherLocation) -> Unit,
-    onRequestLocation: () -> Unit
+    onRequestLocation: () -> Unit,
+    onSetLocationNameEnabled: (Boolean) -> Unit
 ) {
     var searching by remember { mutableStateOf(false) }
+    var confirmingLocationName by remember { mutableStateOf(false) }
+    val locale = LocalConfiguration.current.locales[0]
     BackHandler(enabled = !searching, onBack = onBack)
     BoxWithConstraints(
         modifier = Modifier
@@ -182,10 +185,35 @@ fun WeatherScreen(
                             Text(
                                 stringResource(
                                     R.string.weather_cached,
-                                    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                                    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
                                         .format(Date(result.forecast.updatedAtMillis))
                                 ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                style = LauncherTypography.label
+                            )
+                        }
+                        if (result.refreshError != null) {
+                            Text(
+                                stringResource(
+                                    if (result.refreshError == WeatherError.STORAGE_ERROR) {
+                                        R.string.weather_storage_error
+                                    } else R.string.weather_refresh_failed
+                                ),
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center,
+                                style = LauncherTypography.label
+                            )
+                            TextButton(onClick = {
+                                if (selected == null) onSelectCurrent() else onSelectFavorite(selected)
+                            }) {
+                                Text(stringResource(R.string.weather_retry))
+                            }
+                        }
+                        if (state.selectedLocationId == null && state.locationNameError) {
+                            Text(
+                                stringResource(R.string.weather_location_name_error),
+                                color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
                                 style = LauncherTypography.label
                             )
@@ -215,7 +243,7 @@ fun WeatherScreen(
                         ) {
                             Text(
                                 day.date.format(
-                                    DateTimeFormatter.ofPattern("EEE dd/MM", Locale.getDefault())
+                                    DateTimeFormatter.ofPattern("EEE dd/MM", locale)
                                 ),
                                 color = MaterialTheme.colorScheme.onBackground,
                                 style = LauncherTypography.label
@@ -239,6 +267,19 @@ fun WeatherScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = LauncherTypography.label
                 )
+            }
+            if (state.selectedLocationId == null && (available != null || state.locationNameEnabled)) {
+                TextButton(onClick = {
+                    if (state.locationNameEnabled) onSetLocationNameEnabled(false)
+                    else confirmingLocationName = true
+                }) {
+                    Text(
+                        stringResource(
+                            if (state.locationNameEnabled) R.string.weather_disable_location_name
+                            else R.string.weather_enable_location_name
+                        )
+                    )
+                }
             }
             val source = stringResource(R.string.weather_attribution_source)
             val license = stringResource(R.string.weather_attribution_license)
@@ -278,6 +319,24 @@ fun WeatherScreen(
             onAdd = {
                 onAddFavorite(it)
                 searching = false
+            }
+        )
+    }
+    if (confirmingLocationName) {
+        AlertDialog(
+            onDismissRequest = { confirmingLocationName = false },
+            title = { Text(stringResource(R.string.weather_location_name_title)) },
+            text = { Text(stringResource(R.string.weather_location_name_privacy)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingLocationName = false
+                    onSetLocationNameEnabled(true)
+                }) { Text(stringResource(R.string.weather_allow_location)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingLocationName = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
             }
         )
     }

@@ -150,21 +150,32 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    Jeśli nie uda się ustalić lokalizacji telefonu, pobiera pogodę dla pierwszej
    ulubionej miejscowości i pokazuje jej nazwę. Bez ulubionych wyświetla błąd
    lokalizacji. Brak uprawnienia do lokalizacji nadal wymaga przyznania zgody.
+   Ostatnia prognoza bieżącej lokalizacji oraz prognozy ulubionych miejscowości
+   są wyświetlane z pamięci podczas odświeżania; zapisane dane i ewentualny
+   błąd aktualizacji są oznaczone. Ekran pogody pokazuje też czas zapisu.
+   Świeża lokalizacja systemowa może zostać użyta przez maksymalnie pięć minut;
+   w przeciwnym razie launcher pyta dostępnych dostawców równolegle.
+   Opcja **Ustal nazwę miejscowości** wymaga osobnej zgody: Android może
+   przesłać przybliżone współrzędne do swojego dostawcy geokodowania. Opcję
+   można wyłączyć na ekranie pogody, co usuwa zapisaną nazwę.
 5. Po pobraniu prognozy dla ulubionej lokalizacji wyłącz internet i wróć do
    launchera: widget powinien wyświetlić zapisaną prognozę pierwszej ulubionej
    lokalizacji. Ekran pogody podaje czas zapisanej prognozy. Bez zapisanej
    prognozy pojawia się komunikat, a bez żadnych ulubionych — czerwone `404`.
    Po teście przywróć ustawienia łączności.
 
-Ulubione i ich prognozy są przechowywane lokalnie i wyłączone z kopii
-zapasowej oraz transferu danych aplikacji. Bieżące współrzędne nie są
-zapisywane jako ulubiona lokalizacja. Dane pogodowe: Open-Meteo,
+Ulubione, prognozy i ewentualna nazwa bieżącej miejscowości są przechowywane
+lokalnie i wyłączone z kopii zapasowej oraz transferu danych aplikacji.
+Współrzędne zapisanych ulubionych są przechowywane lokalnie, natomiast
+współrzędne bieżącej lokalizacji nie są zapisywane w pamięci pogody.
+Dane pogodowe: Open-Meteo,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); lokalizacje:
 GeoNames/Open-Meteo,
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 Temperatury są zaokrąglane do pełnych stopni. Ikony pochodzą z
 [Feather](https://feathericons.com/) i zostały dostosowane do stylu launchera;
 ich licencja MIT znajduje się w `app/src/main/assets/feather-icons-license.txt`.
+Szczegóły integracji i wyniki testów opisuje [raport pogody](WEATHER_REPORT.md).
 
 ### Etap 5 — ręczny test strefy kciuka
 
