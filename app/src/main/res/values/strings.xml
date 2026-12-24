@@ -19,6 +19,11 @@
     <string name="app_launch_error">Nie można uruchomić tej aplikacji.</string>
     <string name="app_info">Informacje o aplikacji</string>
     <string name="app_info_error">Nie można otworzyć informacji o tej aplikacji.</string>
+    <string name="app_always_frequent">Zawsze w częstych</string>
+    <string name="app_move_to_remaining">Przenieś do pozostałych</string>
+    <string name="app_hide">Ukryj</string>
+    <string name="app_assign_automatically">Przydzielaj automatycznie</string>
+    <string name="app_group_remaining">Pozostałe (%1$d)</string>
     <string name="dock_add_app">Dodaj do paska</string>
     <string name="dock_remove_app">Usuń z paska</string>
     <string name="dock_change_slot">Zmień miejsce</string>
@@ -46,6 +51,13 @@
     <string name="settings_not_selected">Nie wybrano aplikacji.</string>
     <string name="settings_clear_weather_app">Nie wybieraj aplikacji pogody</string>
     <string name="settings_no_apps">Brak dostępnych aplikacji.</string>
+    <string name="settings_usage_access">Dostęp do danych o użyciu</string>
+    <string name="settings_usage_access_summary">Pozwala grupować częste i pozostałe aplikacje. Dane pozostają na urządzeniu.</string>
+    <string name="settings_usage_access_granted">Dostęp przyznany</string>
+    <string name="settings_usage_access_open">Zezwól</string>
+    <string name="settings_hidden_apps">Ukryte aplikacje</string>
+    <string name="settings_hidden_apps_empty">Brak ukrytych aplikacji.</string>
+    <string name="settings_restore_app">Przywróć</string>
     <string name="settings_home_heading">Ekran główny</string>
     <string name="settings_default_launcher">Domyślny launcher</string>
     <string name="settings_not_default_home">VoidWispLauncher nie jest domyślnym launcherem.</string>

@@ -20,6 +20,10 @@ import kotlinx.coroutines.withContext
 
 data class AppsUiState(
     val apps: List<LauncherApp> = emptyList(),
+    val frequentApps: List<LauncherApp> = emptyList(),
+    val otherApps: List<LauncherApp> = emptyList(),
+    val hiddenApps: List<LauncherApp> = emptyList(),
+    val usageAccessGranted: Boolean = false,
     val isLoading: Boolean = true,
     val searchQuery: String = "",
     val errorMessage: String? = null
@@ -67,8 +71,20 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         refreshJob = viewModelScope.launch {
             try {
-                val apps = withContext(Dispatchers.IO) { repository.loadApps() }
-                _uiState.update { it.copy(apps = apps, isLoading = false) }
+                val (apps, groupState) = withContext(Dispatchers.IO) {
+                    val apps = repository.loadApps()
+                    apps to repository.loadAppGroups(apps)
+                }
+                _uiState.update {
+                    it.copy(
+                        apps = apps,
+                        frequentApps = groupState.frequentApps,
+                        otherApps = groupState.otherApps,
+                        hiddenApps = groupState.hiddenApps,
+                        usageAccessGranted = groupState.usageAccessGranted,
+                        isLoading = false
+                    )
+                }
             } catch (exception: SecurityException) {
                 Log.e(TAG, "Unable to read launcher activities", exception)
                 showError(R.string.apps_load_error)
@@ -78,6 +94,19 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSearchQuery(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun setAppGroupOverride(app: LauncherApp, override: AppGroupOverride) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                repository.setAppGroupOverride(app, override)
+            }
+            refreshApps()
+        }
+    }
+
+    fun refreshUsageAccess() {
+        refreshApps()
     }
 
     fun clearSearchQuery() {

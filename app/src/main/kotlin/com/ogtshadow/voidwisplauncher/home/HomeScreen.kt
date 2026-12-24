@@ -79,10 +79,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.AppsUiState
+import com.ogtshadow.voidwisplauncher.apps.AppGroupOverride
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
 import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
-import com.ogtshadow.voidwisplauncher.apps.filterLauncherApps
+import com.ogtshadow.voidwisplauncher.apps.filterLauncherAppSearch
 import com.ogtshadow.voidwisplauncher.dock.DockPager
 import com.ogtshadow.voidwisplauncher.dock.DockUiState
 import com.ogtshadow.voidwisplauncher.settings.LauncherBackgroundPattern
@@ -127,6 +128,7 @@ fun HomeScreen(
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
+    onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit,
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -147,6 +149,7 @@ fun HomeScreen(
     onSetAiApp: (LauncherApp?) -> Unit,
     onSetWeatherApp: (LauncherApp?) -> Unit,
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
+    onOpenUsageAccess: () -> Unit,
     onDismissError: () -> Unit,
     onDismissHomeError: () -> Unit,
     onDismissDockError: () -> Unit,
@@ -176,6 +179,8 @@ fun HomeScreen(
                 LauncherSettingsScreen(
                     settings = settingsUiState,
                     apps = appsUiState.apps,
+                    hiddenApps = appsUiState.hiddenApps,
+                    usageAccessGranted = appsUiState.usageAccessGranted,
                     isDefaultHome = uiState.isDefaultHome,
                     isHomeRoleAvailable = uiState.isHomeRoleAvailable,
                     onBack = { settingsOpen = false },
@@ -183,6 +188,8 @@ fun HomeScreen(
                     onSetAiApp = onSetAiApp,
                     onSetWeatherApp = onSetWeatherApp,
                     onSetBackgroundPattern = onSetBackgroundPattern,
+                    onOpenUsageAccess = onOpenUsageAccess,
+                    onRestoreHiddenApp = { app -> onSetAppGroup(app, AppGroupOverride.AUTO) },
                     onDismissError = onDismissSettingsError
                 )
             } else if (weatherOpen) {
@@ -206,6 +213,7 @@ fun HomeScreen(
                     backgroundPattern = settingsUiState.backgroundPattern,
                     onLaunchApp = onLaunchApp,
                     onShowAppDetails = onShowAppDetails,
+                    onSetAppGroup = onSetAppGroup,
                     onPlaceAppInDock = onPlaceAppInDock,
                     onRemoveAppFromDock = onRemoveAppFromDock,
                     onSearchQueryChange = onSearchQueryChange,
@@ -242,6 +250,7 @@ private fun HomeContent(
     backgroundPattern: LauncherBackgroundPattern,
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
+    onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit,
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -259,8 +268,16 @@ private fun HomeContent(
     oledPixelOffset: IntOffset
 ) {
     val listState = rememberLazyListState()
-    val filteredApps = remember(appsUiState.apps, appsUiState.searchQuery) {
-        filterLauncherApps(appsUiState.apps, appsUiState.searchQuery, LauncherApp::label)
+    val filteredApps = remember(appsUiState.apps, appsUiState.hiddenApps, appsUiState.searchQuery) {
+        if (appsUiState.searchQuery.isBlank()) {
+            appsUiState.apps
+        } else {
+            filterLauncherAppSearch(
+                appsUiState.apps,
+                appsUiState.hiddenApps,
+                appsUiState.searchQuery
+            )
+        }
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val focusRequester = remember { FocusRequester() }
@@ -277,9 +294,11 @@ private fun HomeContent(
     var searchGestureTriggered by remember { mutableStateOf(false) }
     var searchFocusRequest by remember { mutableIntStateOf(0) }
     var appBeingAddedToDock by remember { mutableStateOf<LauncherApp?>(null) }
+    var remainingExpanded by remember { mutableStateOf(false) }
 
     fun collapseAppWindow() {
         windowExpansionPx = 0f
+        remainingExpanded = false
         focusManager.clearFocus()
         keyboardController?.hide()
     }
@@ -296,6 +315,9 @@ private fun HomeContent(
 
     LaunchedEffect(appsUiState.searchQuery) {
         listState.scrollToItem(0)
+        if (appsUiState.searchQuery.isNotBlank()) {
+            remainingExpanded = false
+        }
     }
 
     val nestedScrollConnection = remember(listState, searchPullThresholdPx) {
@@ -493,6 +515,11 @@ private fun HomeContent(
                     ) {
                         LauncherAppsList(
                             apps = filteredApps,
+                            frequentApps = appsUiState.frequentApps,
+                            otherApps = appsUiState.otherApps,
+                            searchQuery = appsUiState.searchQuery,
+                            remainingExpanded = remainingExpanded,
+                            onToggleRemaining = { remainingExpanded = !remainingExpanded },
                             isLoading = appsUiState.isLoading,
                             emptyMessage = stringResource(
                                 if (appsUiState.searchQuery.isBlank()) {
@@ -510,12 +537,18 @@ private fun HomeContent(
                                 appBeingAddedToDock = app
                                 keyboardController?.hide()
                             },
-                            onShowAppDetails = onShowAppDetails
+                            onShowAppDetails = onShowAppDetails,
+                            onSetAppGroup = onSetAppGroup
                         )
 
                         if (filteredApps.isNotEmpty()) {
                             LauncherLetterIndex(
-                                apps = filteredApps,
+                                apps = if (appsUiState.searchQuery.isBlank()) {
+                                    appsUiState.frequentApps +
+                                        if (remainingExpanded) appsUiState.otherApps else emptyList()
+                                } else {
+                                    filteredApps
+                                },
                                 listState = listState,
                                 modifier = Modifier.align(Alignment.CenterStart)
                             )

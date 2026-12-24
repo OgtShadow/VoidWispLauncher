@@ -50,6 +50,8 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 fun LauncherSettingsScreen(
     settings: LauncherSettingsUiState,
     apps: List<LauncherApp>,
+    hiddenApps: List<LauncherApp>,
+    usageAccessGranted: Boolean,
     isDefaultHome: Boolean,
     isHomeRoleAvailable: Boolean,
     onBack: () -> Unit,
@@ -57,6 +59,8 @@ fun LauncherSettingsScreen(
     onSetAiApp: (LauncherApp?) -> Unit,
     onSetWeatherApp: (LauncherApp?) -> Unit,
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
+    onOpenUsageAccess: () -> Unit,
+    onRestoreHiddenApp: (LauncherApp) -> Unit,
     onDismissError: () -> Unit
 ) {
     var selectingAiApp by remember { mutableStateOf(false) }
@@ -168,6 +172,52 @@ fun LauncherSettingsScreen(
                             action = stringResource(R.string.settings_change),
                             onClick = { selectingWeatherApp = true }
                         )
+                    }
+                    item {
+                        SettingsChoice(
+                            title = stringResource(R.string.settings_usage_access),
+                            summary = stringResource(R.string.settings_usage_access_summary),
+                            action = stringResource(
+                                if (usageAccessGranted) {
+                                    R.string.settings_usage_access_granted
+                                } else {
+                                    R.string.settings_usage_access_open
+                                }
+                            ),
+                            onClick = onOpenUsageAccess
+                        )
+                    }
+                    item {
+                        Spacer(modifier = Modifier.height(LauncherSpacing.xl))
+                        SettingsSectionTitle(stringResource(R.string.settings_hidden_apps))
+                    }
+                    if (hiddenApps.isEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.settings_hidden_apps_empty),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = LauncherTypography.label
+                            )
+                        }
+                    } else {
+                        items(hiddenApps, key = LauncherApp::stableKey) { app ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = LauncherDimensions.minimumTouchTarget),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = app.label,
+                                    modifier = Modifier.weight(1f),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = LauncherTypography.body
+                                )
+                                TextButton(onClick = { onRestoreHiddenApp(app) }) {
+                                    Text(stringResource(R.string.settings_restore_app))
+                                }
+                            }
+                        }
                     }
                     item {
                         Spacer(modifier = Modifier.height(LauncherSpacing.xl))

@@ -3,6 +3,7 @@ package com.ogtshadow.voidwisplauncher.apps
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -38,12 +39,18 @@ import com.ogtshadow.voidwisplauncher.R
 @Composable
 fun LauncherAppsList(
     apps: List<LauncherApp>,
+    frequentApps: List<LauncherApp>,
+    otherApps: List<LauncherApp>,
+    searchQuery: String,
+    remainingExpanded: Boolean,
+    onToggleRemaining: () -> Unit,
     isLoading: Boolean,
     emptyMessage: String,
     listState: LazyListState,
     onLaunchApp: (LauncherApp) -> Unit,
     onAddToDock: (LauncherApp) -> Unit,
-    onShowAppDetails: (LauncherApp) -> Unit
+    onShowAppDetails: (LauncherApp) -> Unit,
+    onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         when {
@@ -69,16 +76,33 @@ fun LauncherAppsList(
                     ),
                 contentPadding = PaddingValues(vertical = LauncherSpacing.s),
             ) {
-                items(
-                    items = apps,
-                    key = { app -> app.stableKey }
-                ) { app ->
-                    LauncherAppRow(
-                        app = app,
-                        onLaunchApp = onLaunchApp,
-                        onAddToDock = onAddToDock,
-                        onShowAppDetails = onShowAppDetails
-                    )
+                if (searchQuery.isBlank()) {
+                    items(frequentApps, key = LauncherApp::stableKey) { app ->
+                        LauncherAppRow(app, onLaunchApp, onAddToDock, onShowAppDetails, onSetAppGroup)
+                    }
+                    if (otherApps.isNotEmpty()) {
+                        item(key = "remaining-header") {
+                            Text(
+                                text = stringResource(R.string.app_group_remaining, otherApps.size),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = LauncherDimensions.minimumTouchTarget)
+                                    .clickable(onClick = onToggleRemaining)
+                                    .padding(horizontal = LauncherSpacing.s),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = LauncherTypography.label
+                            )
+                        }
+                        if (remainingExpanded) {
+                            items(otherApps, key = LauncherApp::stableKey) { app ->
+                                LauncherAppRow(app, onLaunchApp, onAddToDock, onShowAppDetails, onSetAppGroup)
+                            }
+                        }
+                    }
+                } else {
+                    items(apps, key = LauncherApp::stableKey) { app ->
+                        LauncherAppRow(app, onLaunchApp, onAddToDock, onShowAppDetails, onSetAppGroup)
+                    }
                 }
             }
         }
@@ -91,7 +115,8 @@ private fun LauncherAppRow(
     app: LauncherApp,
     onLaunchApp: (LauncherApp) -> Unit,
     onAddToDock: (LauncherApp) -> Unit,
-    onShowAppDetails: (LauncherApp) -> Unit
+    onShowAppDetails: (LauncherApp) -> Unit,
+    onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -135,6 +160,34 @@ private fun LauncherAppRow(
                 onClick = {
                     menuExpanded = false
                     onShowAppDetails(app)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_always_frequent)) },
+                onClick = {
+                    menuExpanded = false
+                    onSetAppGroup(app, AppGroupOverride.FREQUENT)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_move_to_remaining)) },
+                onClick = {
+                    menuExpanded = false
+                    onSetAppGroup(app, AppGroupOverride.OTHER)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_hide)) },
+                onClick = {
+                    menuExpanded = false
+                    onSetAppGroup(app, AppGroupOverride.HIDDEN)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.app_assign_automatically)) },
+                onClick = {
+                    menuExpanded = false
+                    onSetAppGroup(app, AppGroupOverride.AUTO)
                 }
             )
         }

@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -53,6 +54,12 @@ class MainActivity : ComponentActivity() {
         updateHomeRoleState()
     }
 
+    private val usageAccessRequest = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        appsViewModel.refreshUsageAccess()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -92,6 +99,7 @@ class MainActivity : ComponentActivity() {
                 onRequestHomeRole = ::requestHomeRole,
                 onLaunchApp = appsViewModel::launchApp,
                 onShowAppDetails = appsViewModel::showAppDetails,
+                onSetAppGroup = appsViewModel::setAppGroupOverride,
                 onPlaceAppInDock = dockViewModel::placeApp,
                 onRemoveAppFromDock = dockViewModel::removeApp,
                 onSearchQueryChange = appsViewModel::setSearchQuery,
@@ -117,6 +125,9 @@ class MainActivity : ComponentActivity() {
                 onRequestWeatherLocation = {
                     weatherLocationRequest.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 },
+                onOpenUsageAccess = {
+                    usageAccessRequest.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                },
                 onSetWeatherLocationNameEnabled = weatherViewModel::setLocationNameEnabled,
                 onSetAiApp = settingsViewModel::setAiApp,
                 onSetWeatherApp = settingsViewModel::setWeatherApp,
@@ -137,6 +148,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         weatherViewModel.refreshCurrent()
+        appsViewModel.refreshUsageAccess()
     }
 
     override fun onStop() {

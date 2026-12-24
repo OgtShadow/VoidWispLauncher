@@ -2,18 +2,39 @@ package com.ogtshadow.voidwisplauncher.apps
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.app.AppOpsManager
+import android.app.usage.UsageStatsManager
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Handler
+import android.os.Process
 import android.os.UserManager
 import android.util.LruCache
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.first
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+private val Context.appGroupsDataStore by preferencesDataStore(name = "app_groups")
+
+data class AppGroupState(
+    val frequentApps: List<LauncherApp>,
+    val otherApps: List<LauncherApp>,
+    val hiddenApps: List<LauncherApp>,
+    val usageAccessGranted: Boolean,
+    val overrides: Map<String, AppGroupOverride>
+)
+
 class LauncherAppsRepository(context: Context) {
     private val applicationContext = context.applicationContext
+    private val dataStore = applicationContext.appGroupsDataStore
     private val launcherApps =
         checkNotNull(applicationContext.getSystemService(LauncherApps::class.java)) {
         "LauncherApps service is unavailable"
@@ -22,6 +43,10 @@ class LauncherAppsRepository(context: Context) {
         checkNotNull(applicationContext.getSystemService(UserManager::class.java)) {
         "UserManager service is unavailable"
     }
+    private val usageStatsManager =
+        applicationContext.getSystemService(UsageStatsManager::class.java)
+    private val appOpsManager =
+        applicationContext.getSystemService(AppOpsManager::class.java)
     private val iconCache = object : LruCache<String, Bitmap>(ICON_CACHE_SIZE_KB) {
         override fun sizeOf(key: String, value: Bitmap) = max(1, value.byteCount / 1024)
     }
@@ -46,6 +71,115 @@ class LauncherAppsRepository(context: Context) {
 
     fun launchApp(app: LauncherApp) {
         launcherApps.startMainActivity(app.componentName, app.user, null, null)
+    }
+
+    suspend fun loadAppGroups(apps: List<LauncherApp>): AppGroupState {
+        val preferences = dataStore.data.first()
+        val overrides = preferences.asMap().entries
+            .filter { it.key.name.startsWith(OVERRIDE_PREFIX) }
+            .associate { entry ->
+                entry.key.name.removePrefix(OVERRIDE_PREFIX) to
+                    AppGroupOverride.fromStorageId(entry.value as? String)
+            }
+        val usageAccessGranted = hasUsageStatsAccess()
+        val currentProfileSerial =
+            userManager.getSerialNumberForUser(Process.myUserHandle())
+        val today = Instant.now().atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
+
+        val automaticGroups = mutableMapOf<String, AppGroup>()
+        if (usageAccessGranted && preferences[LAST_CALCULATION] != today) {
+            val now = System.currentTimeMillis()
+            val begin = now - FRESH_USAGE_MILLIS
+            val stats = usageStatsManager?.queryAndAggregateUsageStats(begin, now).orEmpty()
+            apps.forEach { app ->
+                if (app.profileSerial == currentProfileSerial &&
+                    overrides[app.stableKey] == AppGroupOverride.AUTO
+                ) {
+                    val lastUsed = stats[app.componentName.packageName]?.lastTimeUsed ?: 0L
+                    val installedRecently = app.firstInstallTime(now) >= now - NEW_APP_MILLIS
+                    val group = if (lastUsed >= begin || installedRecently) {
+                        AppGroup.FREQUENT
+                    } else {
+                        AppGroup.OTHER
+                    }
+                    automaticGroups[app.stableKey] = group
+                }
+            }
+            dataStore.edit { updated ->
+                apps.forEach { app ->
+                    val group = automaticGroups[app.stableKey]
+                    if (group == null) {
+                        updated.remove(stringPreferencesKey(AUTO_PREFIX + app.stableKey))
+                    } else {
+                        updated[stringPreferencesKey(AUTO_PREFIX + app.stableKey)] = group.name
+                    }
+                }
+                updated[LAST_CALCULATION] = today
+            }
+        } else {
+            preferences.asMap().entries
+                .filter { it.key.name.startsWith(AUTO_PREFIX) }
+                .forEach { entry ->
+                    val stableKey = entry.key.name.removePrefix(AUTO_PREFIX)
+                    val group = (entry.value as? String)?.let {
+                        runCatching { AppGroup.valueOf(it) }.getOrNull()
+                    }
+                    if (group != null) automaticGroups[stableKey] = group
+                }
+            val now = System.currentTimeMillis()
+            apps.forEach { app ->
+                if (app.profileSerial == currentProfileSerial &&
+                    overrides[app.stableKey] == AppGroupOverride.AUTO &&
+                    !automaticGroups.containsKey(app.stableKey) &&
+                    app.firstInstallTime(now) >= now - NEW_APP_MILLIS
+                ) {
+                    automaticGroups[app.stableKey] = AppGroup.FREQUENT
+                }
+            }
+        }
+
+        val groups = partitionLauncherApps(
+            apps = apps,
+            overrides = overrides,
+            automaticGroups = automaticGroups,
+            usageAccessGranted = usageAccessGranted,
+            currentProfileSerial = currentProfileSerial
+        )
+        return AppGroupState(
+            frequentApps = groups.first,
+            otherApps = groups.second,
+            hiddenApps = groups.third,
+            usageAccessGranted = usageAccessGranted,
+            overrides = overrides
+        )
+    }
+
+    suspend fun setAppGroupOverride(app: LauncherApp, override: AppGroupOverride) {
+        dataStore.edit { preferences ->
+            val key = stringPreferencesKey(OVERRIDE_PREFIX + app.stableKey)
+            if (override == AppGroupOverride.AUTO) {
+                preferences.remove(key)
+            } else {
+                preferences[key] = override.storageId
+            }
+        }
+    }
+
+    fun hasUsageStatsAccess(): Boolean {
+        val appOps = appOpsManager ?: return false
+        return appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS,
+            Process.myUid(),
+            applicationContext.packageName
+        ) == AppOpsManager.MODE_ALLOWED
+    }
+
+    private fun LauncherApp.firstInstallTime(now: Long): Long {
+        return runCatching {
+            applicationContext.packageManager
+                .getPackageInfo(componentName.packageName, 0)
+                .firstInstallTime
+        }.getOrDefault(now)
     }
 
     fun showAppDetails(app: LauncherApp) {
@@ -84,5 +218,10 @@ class LauncherAppsRepository(context: Context) {
     private companion object {
         const val ICON_CACHE_SIZE_KB = 8 * 1024
         const val ICON_FALLBACK_SIZE_DP = 48f
+        const val FRESH_USAGE_MILLIS = 14L * 24L * 60L * 60L * 1000L
+        const val NEW_APP_MILLIS = 7L * 24L * 60L * 60L * 1000L
+        const val OVERRIDE_PREFIX = "override:"
+        const val AUTO_PREFIX = "automatic:"
+        val LAST_CALCULATION = longPreferencesKey("last_calculation")
     }
 }

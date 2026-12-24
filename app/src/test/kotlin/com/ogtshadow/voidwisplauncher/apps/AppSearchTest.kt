@@ -22,4 +22,11 @@ class AppSearchTest {
 
         assertEquals(apps, result)
     }
+
+    @Test
+    fun hiddenAppsRequireTwoSearchCharacters() {
+        assertEquals(false, includeHiddenAppsForSearchQuery("x"))
+        assertEquals(false, includeHiddenAppsForSearchQuery(" "))
+        assertEquals(true, includeHiddenAppsForSearchQuery("xy"))
+    }
 }
