@@ -80,6 +80,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.AppsUiState
 import com.ogtshadow.voidwisplauncher.apps.AppGroupOverride
+import com.ogtshadow.voidwisplauncher.apps.isOwnLauncherPackage
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
 import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
@@ -120,6 +121,7 @@ private val oledPixelOffsets = listOf(
 
 @Composable
 fun HomeScreen(
+    ownPackageName: String,
     uiState: HomeUiState,
     appsUiState: AppsUiState,
     dockUiState: DockUiState,
@@ -206,6 +208,7 @@ fun HomeScreen(
                 )
             } else {
                 HomeContent(
+                    ownPackageName = ownPackageName,
                     homeUiState = uiState,
                     appsUiState = appsUiState,
                     dockUiState = dockUiState,
@@ -243,6 +246,7 @@ fun HomeScreen(
 
 @Composable
 private fun HomeContent(
+    ownPackageName: String,
     homeUiState: HomeUiState,
     appsUiState: AppsUiState,
     dockUiState: DockUiState,
@@ -576,8 +580,16 @@ private fun HomeContent(
                             ),
                             listState = listState,
                             onLaunchApp = { app ->
-                                onLaunchApp(app)
-                                keyboardController?.hide()
+                                if (isOwnLauncherPackage(
+                                        app.componentName.packageName,
+                                        ownPackageName
+                                    )
+                                ) {
+                                    onOpenSettings()
+                                    keyboardController?.hide()
+                                } else {
+                                    onLaunchApp(app)
+                                }
                             },
                             onAddToDock = { app ->
                                 appBeingAddedToDock = app

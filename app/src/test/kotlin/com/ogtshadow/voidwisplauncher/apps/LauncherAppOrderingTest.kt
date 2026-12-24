@@ -51,4 +51,16 @@ class LauncherAppOrderingTest {
             resolveAppGroup(AppGroupOverride.AUTO, true, false, AppGroup.OTHER)
         )
     }
+
+    @Test
+    fun ownLauncherPackageIsRecognizedExactly() {
+        assertEquals(
+            true,
+            isOwnLauncherPackage("com.ogtshadow.voidwisplauncher", "com.ogtshadow.voidwisplauncher")
+        )
+        assertEquals(
+            false,
+            isOwnLauncherPackage("com.example.launcher", "com.ogtshadow.voidwisplauncher")
+        )
+    }
 }

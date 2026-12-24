@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
             }
             BackHandler(onBack = {})
             HomeScreen(
+                ownPackageName = packageName,
                 uiState = uiState,
                 appsUiState = appsUiState,
                 dockUiState = dockUiState,

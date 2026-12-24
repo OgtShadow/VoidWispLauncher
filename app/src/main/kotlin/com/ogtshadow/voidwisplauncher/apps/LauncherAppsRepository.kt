@@ -24,6 +24,9 @@ import kotlin.math.roundToInt
 
 private val Context.appGroupsDataStore by preferencesDataStore(name = "app_groups")
 
+fun isOwnLauncherPackage(packageName: String, ownPackageName: String): Boolean =
+    packageName == ownPackageName
+
 data class AppGroupState(
     val frequentApps: List<LauncherApp>,
     val otherApps: List<LauncherApp>,
