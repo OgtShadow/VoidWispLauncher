@@ -174,16 +174,18 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
   widgetu, a data z dwuliterowym skrótem dnia tygodnia i pogoda w dolnych
   strefach o szerokości odpowiednio 55% i 45%;
 - widget zajmuje około 60% szerokości ekranu, a jego środek znajduje się na 15%
-  wysokości obszaru dostępnego między wcięciami systemowymi; okno listy zajmuje
-  około 90% szerokości. Oba mają czarne tło o kryciu 85% i cienką ramkę.
-  Sprawdź czytelność na jasnej i ciemnej tapecie. Początkowo lista
-  zajmuje około połowy dostępnej wysokości, a przy przewijaniu w górę rozszerza
-  się nad widgetem. Powrót na początek listy i dalsze przeciągnięcie w dół,
+  wysokości obszaru dostępnego między wcięciami systemowymi. Okno listy
+  początkowo jest skalowane do 90% wraz z zawartością; podczas przewijania
+  rozszerza się w górę, na boki i w dół, do maksymalnie 90% szerokości i pełnej
+  dostępnej wysokości nad paskiem. Oba mają czarne tło o kryciu 85% i cienką
+  ramkę. Sprawdź czytelność na jasnej i ciemnej tapecie oraz przy czcionce 200%.
+  Powrót na początek listy i dalsze przeciągnięcie w dół,
   dotknięcie poza listą lub gest wstecz zwijają ją do początkowej wysokości;
 - wyszukiwarka znajduje się wewnątrz okna listy; po otwarciu klawiatury okno
   wykorzystuje dostępną przestrzeń;
 - lista aplikacji jest tekstowa, a wiersze używają zwartego tokenu 32 dp
-  (celowo poniżej zalecanego minimum obszaru dotyku); naciśnięty wiersz
+  (skalowanego razem z oknem i celowo poniżej zalecanego minimum obszaru
+  dotyku); naciśnięty wiersz
   otrzymuje delikatne tło;
 - ikony aplikacji na pasku są monochromatyczne, a tryb dodawania i menu paska
   nadal działają;

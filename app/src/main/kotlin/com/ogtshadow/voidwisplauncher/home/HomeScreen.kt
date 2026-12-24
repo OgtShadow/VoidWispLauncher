@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -362,6 +363,13 @@ private fun HomeContent(
                 } else {
                     with(density) { windowExpansionPx.coerceIn(0f, expansionRangePx).toDp() }
                 }
+                val scale = appWindowScale(
+                    expansion = with(density) { expansion.toPx() },
+                    range = expansionRangePx,
+                    collapsedScale = LauncherDimensions.appWindowCollapsedScale
+                )
+                val windowHeight = initialHeight + expansion
+                val bottomGap = windowHeight * (1f - scale) / 2
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -377,7 +385,8 @@ private fun HomeContent(
                     )
                 }
                 if (windowExpansionPx > 0f || isKeyboardVisible) {
-                    val sideWidth = maxWidth * (1f - LauncherDimensions.appWindowWidthFraction) / 2
+                    val sideWidth =
+                        maxWidth * (1f - LauncherDimensions.appWindowWidthFraction * scale) / 2
                     val collapseOnTap = Modifier.pointerInput(isKeyboardVisible) {
                         detectTapGestures { collapseAppWindow() }
                     }
@@ -385,7 +394,14 @@ private fun HomeContent(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
-                            .height(maxHeight - initialHeight - expansion)
+                            .height(maxHeight - windowHeight * scale - bottomGap)
+                            .then(collapseOnTap)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(bottomGap)
                             .then(collapseOnTap)
                     )
                     Box(
@@ -408,7 +424,11 @@ private fun HomeContent(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth(LauncherDimensions.appWindowWidthFraction)
-                        .height(initialHeight + expansion)
+                        .height(windowHeight)
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        }
                         .clip(windowShape)
                         .background(LauncherColors.panelBackground)
                         .border(

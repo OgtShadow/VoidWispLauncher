@@ -48,6 +48,7 @@ Jedna rodzina: systemowy sans-serif.
 | `label` | 14 / 20 sp | 400 | data, pogoda, opisy |
 
 - Zawsze `sp`; układ musi działać przy czcionce 200%.
+- Wyjątek zaakceptowany dla listy aplikacji: całe zwinięte okno jest skalowane do 90%.
 - Godzina i temperatura mają cyfry o stałej szerokości (`tnum`).
 - Bez WERSALIKÓW i kursywy. Nic mniejszego niż 14 sp.
 

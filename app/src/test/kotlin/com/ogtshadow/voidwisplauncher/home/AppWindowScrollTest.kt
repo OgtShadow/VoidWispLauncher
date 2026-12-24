@@ -5,6 +5,16 @@ import org.junit.Test
 
 class AppWindowScrollTest {
     @Test
+    fun `window scale follows expansion and stays within the requested bounds`() {
+        assertEquals(0.9f, appWindowScale(0f, 100f, 0.9f), 0.0001f)
+        assertEquals(0.95f, appWindowScale(50f, 100f, 0.9f), 0.0001f)
+        assertEquals(1f, appWindowScale(100f, 100f, 0.9f), 0.0001f)
+        assertEquals(0.9f, appWindowScale(-10f, 100f, 0.9f), 0.0001f)
+        assertEquals(1f, appWindowScale(110f, 100f, 0.9f), 0.0001f)
+        assertEquals(1f, appWindowScale(0f, 0f, 0.9f), 0.0001f)
+    }
+
+    @Test
     fun `scrolling up expands the window but never beyond its range`() {
         assertEquals(40f, appWindowExpansionAfterScroll(10f, 100f, -30f, false), 0f)
         assertEquals(100f, appWindowExpansionAfterScroll(80f, 100f, -30f, false), 0f)
