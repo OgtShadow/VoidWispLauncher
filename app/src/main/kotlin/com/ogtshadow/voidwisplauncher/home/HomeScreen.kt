@@ -65,6 +65,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.Lifecycle
@@ -88,7 +89,14 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherMotion
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import com.ogtshadow.voidwisplauncher.ui.theme.VoidWispTheme
+import com.ogtshadow.voidwisplauncher.weather.WeatherError
+import com.ogtshadow.voidwisplauncher.weather.WeatherIcon
+import com.ogtshadow.voidwisplauncher.weather.WeatherLocation
+import com.ogtshadow.voidwisplauncher.weather.WeatherResult
+import com.ogtshadow.voidwisplauncher.weather.WeatherScreen
+import com.ogtshadow.voidwisplauncher.weather.WeatherUiState
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 private val oledPixelOffsets = listOf(
     IntOffset.Zero,
@@ -108,6 +116,7 @@ fun HomeScreen(
     appsUiState: AppsUiState,
     dockUiState: DockUiState,
     settingsUiState: LauncherSettingsUiState,
+    weatherUiState: WeatherUiState,
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
@@ -121,6 +130,12 @@ fun HomeScreen(
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenWeatherApp: () -> Unit,
+    onSelectCurrentWeather: () -> Unit,
+    onSelectWeatherFavorite: (WeatherLocation) -> Unit,
+    onRemoveWeatherFavorite: (WeatherLocation) -> Unit,
+    onSearchWeatherLocations: (String) -> Unit,
+    onAddWeatherFavorite: (WeatherLocation) -> Unit,
+    onRequestWeatherLocation: () -> Unit,
     onSetAiApp: (LauncherApp?) -> Unit,
     onSetWeatherApp: (LauncherApp?) -> Unit,
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
@@ -141,6 +156,11 @@ fun HomeScreen(
     }
     val oledPixelOffset = oledPixelOffsets[oledPixelShiftIndex]
     var settingsOpen by remember { mutableStateOf(false) }
+    var weatherOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.homeIntentId) {
+        weatherOpen = false
+    }
 
     VoidWispTheme {
         key(uiState.homeIntentId) {
@@ -157,11 +177,23 @@ fun HomeScreen(
                     onSetBackgroundPattern = onSetBackgroundPattern,
                     onDismissError = onDismissSettingsError
                 )
+            } else if (weatherOpen) {
+                WeatherScreen(
+                    state = weatherUiState,
+                    onBack = { weatherOpen = false },
+                    onSelectCurrent = onSelectCurrentWeather,
+                    onSelectFavorite = onSelectWeatherFavorite,
+                    onRemoveFavorite = onRemoveWeatherFavorite,
+                    onSearch = onSearchWeatherLocations,
+                    onAddFavorite = onAddWeatherFavorite,
+                    onRequestLocation = onRequestWeatherLocation
+                )
             } else {
                 HomeContent(
                     homeUiState = uiState,
                     appsUiState = appsUiState,
                     dockUiState = dockUiState,
+                    weather = weatherUiState.widget,
                     backgroundPattern = settingsUiState.backgroundPattern,
                     onLaunchApp = onLaunchApp,
                     onShowAppDetails = onShowAppDetails,
@@ -174,7 +206,13 @@ fun HomeScreen(
                     onShareSearchQuery = onShareSearchQuery,
                     onShowAlarms = onShowAlarms,
                     onOpenCalendar = onOpenCalendar,
-                    onOpenWeatherApp = onOpenWeatherApp,
+                    onOpenWeatherApp = {
+                        if (settingsUiState.weatherAppKey == null) {
+                            weatherOpen = true
+                        } else {
+                            onOpenWeatherApp()
+                        }
+                    },
                     onOpenSettings = { settingsOpen = true },
                     onDismissError = onDismissError,
                     onDismissHomeError = onDismissHomeError,
@@ -191,6 +229,7 @@ private fun HomeContent(
     homeUiState: HomeUiState,
     appsUiState: AppsUiState,
     dockUiState: DockUiState,
+    weather: WeatherResult,
     backgroundPattern: LauncherBackgroundPattern,
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
@@ -372,6 +411,7 @@ private fun HomeContent(
                 ) {
                     LauncherHeader(
                         homeUiState = homeUiState,
+                        weather = weather,
                         onShowAlarms = onShowAlarms,
                         onOpenCalendar = onOpenCalendar,
                         onOpenWeatherApp = onOpenWeatherApp
@@ -546,6 +586,7 @@ private fun HomeContent(
 @Composable
 private fun LauncherHeader(
     homeUiState: HomeUiState,
+    weather: WeatherResult,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenWeatherApp: () -> Unit,
@@ -619,15 +660,69 @@ private fun LauncherHeader(
                         .clickable(onClick = onOpenWeatherApp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = stringResource(
-                            R.string.temperature_celsius,
-                            homeUiState.weather.temperatureCelsius
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        style = LauncherTypography.label.copy(fontFeatureSettings = "tnum")
-                    )
+                    when (weather) {
+                        WeatherResult.Loading -> Text(
+                            stringResource(R.string.weather_loading),
+                            textAlign = TextAlign.Center,
+                            style = LauncherTypography.label
+                        )
+                        is WeatherResult.Error -> Text(
+                            stringResource(
+                                when (weather.reason) {
+                                    WeatherError.NO_FAVORITES -> R.string.weather_not_found
+                                    WeatherError.LOCATION_PERMISSION -> R.string.weather_missing_location_permission
+                                    WeatherError.LOCATION_UNAVAILABLE -> R.string.weather_missing_location
+                                    WeatherError.OFFLINE_NO_CACHE -> R.string.weather_missing_forecast
+                                    WeatherError.SERVICE_UNAVAILABLE,
+                                    WeatherError.STORAGE_ERROR -> R.string.weather_error_short
+                                }
+                            ),
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                            style = LauncherTypography.label
+                        )
+                        is WeatherResult.Available -> Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.xs),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                WeatherIcon(weather.forecast.weatherCode, weather.forecast.isDay)
+                                Text(
+                                    stringResource(
+                                        R.string.temperature_celsius,
+                                        weather.forecast.temperatureCelsius.roundToInt()
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = LauncherTypography.label.copy(fontFeatureSettings = "tnum")
+                                )
+                            }
+                            if (weather.locationName != null) {
+                                Text(
+                                    weather.locationName,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = LauncherTypography.label
+                                )
+                            }
+                            Text(
+                                stringResource(R.string.weather_attribution_widget),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                style = LauncherTypography.label
+                            )
+                            if (weather.cached) {
+                                Text(
+                                    stringResource(R.string.weather_cached_short),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = LauncherTypography.label
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

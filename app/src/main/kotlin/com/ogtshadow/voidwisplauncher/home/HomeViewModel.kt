@@ -14,9 +14,6 @@ import android.text.format.DateFormat
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import com.ogtshadow.voidwisplauncher.R
-import com.ogtshadow.voidwisplauncher.weather.MockWeatherRepository
-import com.ogtshadow.voidwisplauncher.weather.WeatherInfo
-import com.ogtshadow.voidwisplauncher.weather.WeatherRepository
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -30,13 +27,11 @@ data class HomeUiState(
     val homeIntentId: Long = 0,
     val timeText: String = "",
     val dateText: String = "",
-    val weather: WeatherInfo = WeatherInfo(icon = "☀", temperatureCelsius = 21),
     val errorMessage: String? = null
 )
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val homeActionsRepository = HomeActionsRepository(application)
-    private val weatherRepository: WeatherRepository = MockWeatherRepository()
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState = _uiState.asStateFlow()
 
@@ -130,8 +125,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update {
             it.copy(
                 timeText = timeText,
-                dateText = dateText,
-                weather = weatherRepository.getCurrentWeather()
+                dateText = dateText
             )
         }
     }

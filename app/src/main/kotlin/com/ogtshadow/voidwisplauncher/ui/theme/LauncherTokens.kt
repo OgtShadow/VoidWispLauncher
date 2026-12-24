@@ -53,6 +53,7 @@ object LauncherDimensions {
     val searchUnderlineFocused = 2.dp
     val dividerThickness = 1.dp
     val iconStroke = 1.5.dp
+    val iconSize = 24.dp
     val minimumTouchTarget = 48.dp
     const val headerWindowWidthFraction = 0.6f
     const val headerWindowCenterHeightFraction = 0.15f
