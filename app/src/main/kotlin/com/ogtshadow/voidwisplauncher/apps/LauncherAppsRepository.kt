@@ -13,6 +13,7 @@ import android.os.Process
 import android.os.UserManager
 import android.util.LruCache
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -90,21 +91,28 @@ class LauncherAppsRepository(context: Context) {
         val today = Instant.now().atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
 
         val automaticGroups = mutableMapOf<String, AppGroup>()
-        if (usageAccessGranted && preferences[LAST_CALCULATION] != today) {
+        val shouldCalculate = shouldRecalculateAppGroups(
+            usageAccessGranted = usageAccessGranted,
+            cacheVersion = preferences[CACHE_VERSION],
+            lastCalculationDay = preferences[LAST_CALCULATION],
+            today = today
+        )
+        if (shouldCalculate) {
             val now = System.currentTimeMillis()
             val begin = now - FRESH_USAGE_MILLIS
             val stats = usageStatsManager?.queryAndAggregateUsageStats(begin, now).orEmpty()
             apps.forEach { app ->
                 if (app.profileSerial == currentProfileSerial &&
-                    overrides[app.stableKey] == AppGroupOverride.AUTO
+                    (overrides[app.stableKey] ?: AppGroupOverride.AUTO) == AppGroupOverride.AUTO
                 ) {
                     val lastUsed = stats[app.componentName.packageName]?.lastTimeUsed ?: 0L
-                    val installedRecently = app.firstInstallTime(now) >= now - NEW_APP_MILLIS
-                    val group = if (lastUsed >= begin || installedRecently) {
-                        AppGroup.FREQUENT
-                    } else {
-                        AppGroup.OTHER
-                    }
+                    val group = resolveAutomaticAppGroup(
+                        lastTimeUsed = lastUsed,
+                        firstInstallTime = app.firstInstallTime(now),
+                        now = now,
+                        recentUsageMillis = FRESH_USAGE_MILLIS,
+                        recentInstallMillis = NEW_APP_MILLIS
+                    )
                     automaticGroups[app.stableKey] = group
                 }
             }
@@ -118,6 +126,7 @@ class LauncherAppsRepository(context: Context) {
                     }
                 }
                 updated[LAST_CALCULATION] = today
+                updated[CACHE_VERSION] = APP_GROUP_CACHE_VERSION
             }
         } else {
             preferences.asMap().entries
@@ -132,7 +141,7 @@ class LauncherAppsRepository(context: Context) {
             val now = System.currentTimeMillis()
             apps.forEach { app ->
                 if (app.profileSerial == currentProfileSerial &&
-                    overrides[app.stableKey] == AppGroupOverride.AUTO &&
+                    (overrides[app.stableKey] ?: AppGroupOverride.AUTO) == AppGroupOverride.AUTO &&
                     !automaticGroups.containsKey(app.stableKey) &&
                     app.firstInstallTime(now) >= now - NEW_APP_MILLIS
                 ) {
@@ -226,5 +235,6 @@ class LauncherAppsRepository(context: Context) {
         const val OVERRIDE_PREFIX = "override:"
         const val AUTO_PREFIX = "automatic:"
         val LAST_CALCULATION = longPreferencesKey("last_calculation")
+        val CACHE_VERSION = intPreferencesKey("app_group_cache_version")
     }
 }

@@ -39,6 +39,32 @@ fun resolveAppGroup(
     }
 }
 
+fun resolveAutomaticAppGroup(
+    lastTimeUsed: Long,
+    firstInstallTime: Long,
+    now: Long,
+    recentUsageMillis: Long,
+    recentInstallMillis: Long
+): AppGroup =
+    if (lastTimeUsed >= now - recentUsageMillis ||
+        firstInstallTime >= now - recentInstallMillis
+    ) {
+        AppGroup.FREQUENT
+    } else {
+        AppGroup.OTHER
+    }
+
+fun shouldRecalculateAppGroups(
+    usageAccessGranted: Boolean,
+    cacheVersion: Int?,
+    lastCalculationDay: Long?,
+    today: Long
+): Boolean =
+    usageAccessGranted &&
+        (cacheVersion != APP_GROUP_CACHE_VERSION || lastCalculationDay != today)
+
+const val APP_GROUP_CACHE_VERSION = 1
+
 fun partitionLauncherApps(
     apps: List<LauncherApp>,
     overrides: Map<String, AppGroupOverride>,

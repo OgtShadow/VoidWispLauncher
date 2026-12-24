@@ -40,6 +40,10 @@ class LauncherAppOrderingTest {
     fun automaticGroupingUsesUsageOrFrequentFallback() {
         assertEquals(
             AppGroup.OTHER,
+            resolveAppGroup(null, true, true, AppGroup.OTHER)
+        )
+        assertEquals(
+            AppGroup.OTHER,
             resolveAppGroup(AppGroupOverride.AUTO, true, true, AppGroup.OTHER)
         )
         assertEquals(
@@ -49,6 +53,65 @@ class LauncherAppOrderingTest {
         assertEquals(
             AppGroup.FREQUENT,
             resolveAppGroup(AppGroupOverride.AUTO, true, false, AppGroup.OTHER)
+        )
+    }
+
+    @Test
+    fun automaticGroupingUsesRecentUsageOrRecentInstall() {
+        val now = 100L * 24L * 60L * 60L * 1000L
+        val usageWindow = 14L * 24L * 60L * 60L * 1000L
+        val installWindow = 7L * 24L * 60L * 60L * 1000L
+
+        assertEquals(
+            AppGroup.FREQUENT,
+            resolveAutomaticAppGroup(
+                lastTimeUsed = now - usageWindow + 1,
+                firstInstallTime = now - installWindow - 1,
+                now = now,
+                recentUsageMillis = usageWindow,
+                recentInstallMillis = installWindow
+            )
+        )
+        assertEquals(
+            AppGroup.FREQUENT,
+            resolveAutomaticAppGroup(
+                lastTimeUsed = now - usageWindow - 1,
+                firstInstallTime = now - installWindow + 1,
+                now = now,
+                recentUsageMillis = usageWindow,
+                recentInstallMillis = installWindow
+            )
+        )
+        assertEquals(
+            AppGroup.OTHER,
+            resolveAutomaticAppGroup(
+                lastTimeUsed = now - usageWindow - 1,
+                firstInstallTime = now - installWindow - 1,
+                now = now,
+                recentUsageMillis = usageWindow,
+                recentInstallMillis = installWindow
+            )
+        )
+    }
+
+    @Test
+    fun staleAppGroupCacheIsRecalculated() {
+        assertEquals(
+            true,
+            shouldRecalculateAppGroups(true, null, 123L, 124L)
+        )
+        assertEquals(
+            false,
+            shouldRecalculateAppGroups(
+                true,
+                APP_GROUP_CACHE_VERSION,
+                124L,
+                124L
+            )
+        )
+        assertEquals(
+            false,
+            shouldRecalculateAppGroups(false, null, null, 124L)
         )
     }
 
