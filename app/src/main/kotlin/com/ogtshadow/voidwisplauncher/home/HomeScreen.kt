@@ -97,6 +97,7 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import com.ogtshadow.voidwisplauncher.ui.theme.VoidWispTheme
 import com.ogtshadow.voidwisplauncher.weather.WeatherError
 import com.ogtshadow.voidwisplauncher.weather.WeatherIcon
+import com.ogtshadow.voidwisplauncher.weather.widgetPrecipitation
 import com.ogtshadow.voidwisplauncher.weather.WeatherLocation
 import com.ogtshadow.voidwisplauncher.weather.WeatherResult
 import com.ogtshadow.voidwisplauncher.weather.WeatherScreen
@@ -716,11 +717,20 @@ private fun LauncherHeader(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 WeatherIcon(weather.forecast.weatherCode, weather.forecast.isDay)
+                                val precipitation = weather.forecast.widgetPrecipitation(java.time.Instant.now())
                                 Text(
-                                    stringResource(
-                                        R.string.temperature_celsius,
-                                        weather.forecast.temperatureCelsius.roundToInt()
-                                    ),
+                                    if (precipitation != null) {
+                                        stringResource(
+                                            R.string.weather_widget_temperature_and_precipitation,
+                                            weather.forecast.temperatureCelsius.roundToInt(),
+                                            precipitation
+                                        )
+                                    } else {
+                                        stringResource(
+                                            R.string.temperature_celsius,
+                                            weather.forecast.temperatureCelsius.roundToInt()
+                                        )
+                                    },
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = LauncherTypography.label.copy(fontFeatureSettings = "tnum")
                                 )
@@ -738,23 +748,8 @@ private fun LauncherHeader(
                             val attribution = stringResource(R.string.weather_attribution_widget)
                             val attributionColor = MaterialTheme.colorScheme.onSurfaceVariant
                             Box(
-                                modifier = Modifier.heightIn(min = LauncherDimensions.minimumTouchTarget),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    buildAnnotatedString {
-                                        withLink(
-                                            LinkAnnotation.Url(
-                                                "https://open-meteo.com/",
-                                                TextLinkStyles(style = SpanStyle(color = attributionColor))
-                                            )
-                                        ) { append(attribution) }
-                                    },
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    style = LauncherTypography.label
-                                )
-                            }
+                                modifier = Modifier.heightIn(min = LauncherDimensions.minimumTouchTarget)
+                            )
                             if (weather.cached) {
                                 Text(
                                     stringResource(

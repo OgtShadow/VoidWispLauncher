@@ -65,6 +65,15 @@
     <string name="google_unavailable">Brak przeglądarki do wyszukania w Google.</string>
     <string name="play_store_unavailable">Sklep Play nie jest dostępny na tym urządzeniu.</string>
     <string name="temperature_celsius">%1$d°C</string>
+    <string name="weather_widget_temperature_and_precipitation">%1$d°C/%2$d%%</string>
+    <string name="weather_precipitation">Opady: %1$d%%</string>
+    <string name="weather_precipitation_unavailable">Brak danych o opadach</string>
+    <string name="weather_day_precipitation">Opady dzień: %1$d%%</string>
+    <string name="weather_night_precipitation">Opady noc: %1$d%%</string>
+    <string name="weather_hourly_title">Najbliższe 24 godziny</string>
+    <string name="weather_hourly_unavailable">Brak prognozy godzinowej</string>
+    <string name="weather_hourly_interval">%1$s–%2$s</string>
+    <string name="weather_value_unavailable">—</string>
     <string name="alarm_app_unavailable">Nie znaleziono aplikacji do wyświetlenia alarmów.</string>
     <string name="calendar_app_unavailable">Nie znaleziono aplikacji kalendarza.</string>
     <string name="weather_app_not_selected">Wybierz aplikację pogody w ustawieniach.</string>

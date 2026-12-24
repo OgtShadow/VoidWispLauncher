@@ -10,8 +10,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.time.DateTimeException
+import java.time.Instant
 import java.time.LocalDate
-import java.time.format.DateTimeParseException
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -35,13 +40,73 @@ data class DailyWeather(
     val minimumCelsius: Double
 )
 
+data class HourlyWeather(
+    val time: Instant,
+    val temperatureCelsius: Double?,
+    val weatherCode: Int?,
+    val isDay: Boolean?,
+    val precipitationProbability: Int?
+)
+
 data class WeatherForecast(
     val temperatureCelsius: Double,
     val weatherCode: Int,
     val isDay: Boolean,
     val daily: List<DailyWeather>,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val hourly: List<HourlyWeather> = emptyList(),
+    val timezone: ZoneId = ZoneId.of("UTC")
 )
+
+internal data class TwoHourWeather(
+    val start: Instant,
+    val end: Instant,
+    val temperatureCelsius: Int?,
+    val weatherCode: Int?,
+    val isDay: Boolean?,
+    val precipitationProbability: Int?
+)
+
+internal fun WeatherForecast.currentPrecipitation(now: Instant): Int? =
+    hourly.firstOrNull { !it.time.isAfter(now) && now.isBefore(it.time.plus(1, ChronoUnit.HOURS)) }
+        ?.precipitationProbability
+
+internal fun WeatherForecast.widgetPrecipitation(now: Instant): Int? =
+    currentPrecipitation(now)?.takeIf { it > 10 }
+
+internal fun WeatherForecast.nextTwoHourIntervals(now: Instant): List<TwoHourWeather> {
+    val start = hourly.firstOrNull { now.isBefore(it.time.plus(1, ChronoUnit.HOURS)) }?.time
+        ?: return emptyList()
+    val byTime = hourly.associateBy { it.time }
+    return (0 until 12).mapNotNull { index ->
+        val firstTime = start.plus((index * 2).toLong(), ChronoUnit.HOURS)
+        val first = byTime[firstTime] ?: return@mapNotNull null
+        val second = byTime[firstTime.plus(1, ChronoUnit.HOURS)] ?: return@mapNotNull null
+        val temperature = if (first.temperatureCelsius != null && second.temperatureCelsius != null) {
+            ((first.temperatureCelsius + second.temperatureCelsius) / 2).roundToInt()
+        } else null
+        val probability = if (first.precipitationProbability != null && second.precipitationProbability != null) {
+            ((first.precipitationProbability + second.precipitationProbability) / 2.0).roundToInt()
+        } else null
+        TwoHourWeather(
+            start = firstTime,
+            end = firstTime.plus(2, ChronoUnit.HOURS),
+            temperatureCelsius = temperature,
+            weatherCode = first.weatherCode,
+            isDay = first.isDay,
+            precipitationProbability = probability
+        )
+    }
+}
+
+internal fun WeatherForecast.dailyPrecipitation(date: LocalDate, isDay: Boolean): Int? =
+    hourly.asSequence()
+        .filter { it.time.atZone(timezone).toLocalDate() == date && it.isDay == isDay }
+        .mapNotNull { it.precipitationProbability }
+        .toList()
+        .takeIf { it.isNotEmpty() }
+        ?.average()
+        ?.roundToInt()
 
 data class StoredWeather(
     val locations: List<WeatherLocation>,
@@ -122,8 +187,9 @@ internal class WeatherRepository(context: Context) {
         val url = "https://api.open-meteo.com/v1/forecast" +
             "?latitude=${location.latitude}&longitude=${location.longitude}" +
             "&current=temperature_2m,weather_code,is_day" +
+            "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +
             "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
-            "&timezone=auto&forecast_days=8"
+            "&timezone=auto&timeformat=unixtime&forecast_days=8"
         val response = try {
             JSONObject(request(url))
         } catch (exception: JSONException) {
@@ -228,6 +294,50 @@ internal class WeatherRepository(context: Context) {
 internal fun forecastForCache(response: JSONObject): JSONObject = JSONObject()
     .put("current", response.getJSONObject("current"))
     .put("daily", response.getJSONObject("daily"))
+    .apply {
+        response.optJSONObject("hourly")?.let {
+            put("hourly", it)
+            put("timezone", response.getString("timezone"))
+            put("utc_offset_seconds", response.getInt("utc_offset_seconds"))
+        }
+    }
+
+private fun parseHourlyForecast(json: JSONObject): List<HourlyWeather> {
+    val times = json.getJSONArray("time")
+    val temperatures = json.getJSONArray("temperature_2m")
+    val codes = json.getJSONArray("weather_code")
+    val daylight = json.getJSONArray("is_day")
+    val probabilities = json.getJSONArray("precipitation_probability")
+    if (listOf(temperatures, codes, daylight, probabilities).any { it.length() != times.length() }) {
+        throw JSONException("Mismatched hourly forecast data")
+    }
+    var previous: Instant? = null
+    return (0 until times.length()).map { index ->
+        val time = try {
+            Instant.ofEpochSecond(times.getLong(index))
+        } catch (exception: DateTimeException) {
+            throw JSONException("Invalid hourly forecast time")
+        }
+        if (previous != null && !time.isAfter(previous)) throw JSONException("Invalid hourly forecast sequence")
+        previous = time
+        val temperature = if (temperatures.isNull(index)) null else temperatures.getDouble(index)
+        if (temperature != null && !temperature.isFinite()) throw JSONException("Invalid hourly temperature")
+        val probability = if (probabilities.isNull(index)) null else probabilities.getInt(index)
+        if (probability != null && probability !in 0..100) throw JSONException("Invalid precipitation probability")
+        val isDay = if (daylight.isNull(index)) null else when (daylight.getInt(index)) {
+            0 -> false
+            1 -> true
+            else -> throw JSONException("Invalid daylight value")
+        }
+        HourlyWeather(
+            time = time,
+            temperatureCelsius = temperature,
+            weatherCode = if (codes.isNull(index)) null else codes.getInt(index),
+            isDay = isDay,
+            precipitationProbability = probability
+        )
+    }
+}
 
 internal fun parseWeatherForecast(json: JSONObject, updatedAt: Long): WeatherForecast {
     val current = json.getJSONObject("current")
@@ -243,6 +353,14 @@ internal fun parseWeatherForecast(json: JSONObject, updatedAt: Long): WeatherFor
     }
     val temperature = current.getDouble("temperature_2m")
     if (!temperature.isFinite()) throw JSONException("Invalid current temperature")
+    val hourlyJson = json.optJSONObject("hourly")
+    val zone = if (hourlyJson == null) ZoneId.of("UTC") else try {
+        ZoneId.of(json.getString("timezone"))
+    } catch (exception: DateTimeException) {
+        throw JSONException("Invalid forecast timezone")
+    }
+    val utcOffset = if (hourlyJson == null) 0 else json.getInt("utc_offset_seconds")
+    if (utcOffset !in -64_800..64_800) throw JSONException("Invalid forecast UTC offset")
     return WeatherForecast(
         temperatureCelsius = temperature,
         weatherCode = current.getInt("weather_code"),
@@ -259,8 +377,15 @@ internal fun parseWeatherForecast(json: JSONObject, updatedAt: Long): WeatherFor
                 throw JSONException("Invalid daily temperature")
             }
             val date = try {
-                LocalDate.parse(dates.getString(index))
-            } catch (exception: DateTimeParseException) {
+                if (dates.get(index) is Number) {
+                    Instant.ofEpochSecond(dates.getLong(index))
+                        .plusSeconds(utcOffset.toLong())
+                        .atZone(ZoneOffset.UTC)
+                        .toLocalDate()
+                } else {
+                    LocalDate.parse(dates.getString(index))
+                }
+            } catch (exception: DateTimeException) {
                 throw JSONException("Invalid forecast date")
             }
             DailyWeather(
@@ -270,6 +395,8 @@ internal fun parseWeatherForecast(json: JSONObject, updatedAt: Long): WeatherFor
                 minimumCelsius = minimum
             )
         },
-        updatedAtMillis = updatedAt
+        updatedAtMillis = updatedAt,
+        hourly = hourlyJson?.let(::parseHourlyForecast) ?: emptyList(),
+        timezone = zone
     )
 }

@@ -144,8 +144,17 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    zapisać ją w ulubionych. Wpisana nazwa jest wysyłana do wyszukiwarki
    Open-Meteo. Górny pasek służy do zmiany lokalizacji, a przycisk przy wybranej
    pozycji usuwa ją z ulubionych.
-4. Sprawdź bieżącą pogodę i przewijaną poziomo prognozę na maksymalnie siedem
-   następnych dni. Widget pokazuje bieżącą lokalizację i odświeża się po
+4. Sprawdź bieżącą pogodę, przewijaną poziomo prognozę na najbliższe 24 godziny
+   oraz prognozę na maksymalnie siedem następnych dni. Przedziały dwugodzinne
+   pokazują średnią temperaturę i średnie prawdopodobieństwo opadów z dwóch
+   godzin; zaczynają się od godziny obejmującej bieżący czas. Ikona przedstawia
+   pierwszą godzinę przedziału. Prognoza dzienna podaje osobne średnie
+   prawdopodobieństwo opadów z godzin oznaczonych przez usługę jako dzień i noc
+   w dacie danej lokalizacji. Bieżące prawdopodobieństwo dotyczy bieżącej godziny.
+   Widget pokazuje je, gdy przekracza 10%. Procenty są średnimi godzinowych
+   prawdopodobieństw, a nie prawdopodobieństwem wystąpienia opadów w całym
+   przedziale. W starszej zapisanej prognozie dane godzinowe mogą być niedostępne
+   do następnej aktualizacji. Widget pokazuje bieżącą lokalizację i odświeża się po
    powrocie do launchera oraz po włączeniu ekranu, gdy launcher jest aktywny.
    Jeśli nie uda się ustalić lokalizacji telefonu, pobiera pogodę dla pierwszej
    ulubionej miejscowości i pokazuje jej nazwę. Bez ulubionych wyświetla błąd

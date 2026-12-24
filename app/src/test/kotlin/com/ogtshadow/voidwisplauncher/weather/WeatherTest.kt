@@ -1,6 +1,9 @@
 package com.ogtshadow.voidwisplauncher.weather
 
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -198,6 +201,156 @@ class WeatherTest {
         val response = response(3)
         response.getJSONObject("daily").getJSONArray("time").put(1, "invalid")
         parseWeatherForecast(response, 123L)
+    }
+
+    @Test
+    fun hourlyForecastCreatesTwelveTwoHourAveragesAndSurvivesCache() {
+        val source = hourlyResponse().put("latitude", 52.0).put("longitude", 21.0)
+        val parsed = parseWeatherForecast(source, 123L)
+        val cachedJson = forecastForCache(source)
+        assertEquals(false, cachedJson.has("latitude"))
+        assertEquals(false, cachedJson.has("longitude"))
+        val cached = parseWeatherForecast(cachedJson, 123L)
+        assertEquals(parsed, cached)
+        val intervals = cached.nextTwoHourIntervals(Instant.parse("2026-12-23T10:30:00Z"))
+        assertEquals(12, intervals.size)
+        assertEquals(Instant.parse("2026-12-23T10:00:00Z"), intervals.first().start)
+        assertEquals(Instant.parse("2026-12-24T10:00:00Z"), intervals.last().end)
+        assertEquals(12, intervals.first().temperatureCelsius)
+        assertEquals(23, intervals.first().precipitationProbability)
+    }
+
+    @Test
+    fun precipitationAveragesDayAndNightSeparatelyInForecastTimezone() {
+        val parsed = parseWeatherForecast(hourlyResponse(), 123L)
+        val date = LocalDate.parse("2026-12-23")
+        assertEquals(27, parsed.dailyPrecipitation(date, true))
+        assertEquals(19, parsed.dailyPrecipitation(date, false))
+        assertEquals(null, parsed.dailyPrecipitation(date.minusDays(1), true))
+    }
+
+    @Test
+    fun widgetHidesProbabilityAtOrBelowTenPercent() {
+        val source = hourlyResponse()
+        source.getJSONObject("hourly").getJSONArray("precipitation_probability").put(6, 11)
+        val parsed = parseWeatherForecast(source, 123L)
+        assertEquals(null, parsed.widgetPrecipitation(Instant.parse("2026-12-23T04:30:00Z")))
+        assertEquals(11, parsed.widgetPrecipitation(Instant.parse("2026-12-23T05:30:00Z")))
+        assertEquals(null, parsed.currentPrecipitation(Instant.parse("2027-01-01T00:00:00Z")))
+    }
+
+    @Test
+    fun missingHourDoesNotMergeNonAdjacentHours() {
+        val source = hourlyResponse()
+        val hourly = source.getJSONObject("hourly")
+        listOf("time", "temperature_2m", "weather_code", "is_day", "precipitation_probability")
+            .forEach { hourly.getJSONArray(it).remove(12) }
+        val intervals = parseWeatherForecast(source, 123L)
+            .nextTwoHourIntervals(Instant.parse("2026-12-23T10:30:00Z"))
+        assertEquals(11, intervals.size)
+        assertEquals(Instant.parse("2026-12-23T12:00:00Z"), intervals.first().start)
+    }
+
+    @Test
+    fun missingHourlyValuesAreNotInvented() {
+        val response = hourlyResponse()
+        val hourly = response.getJSONObject("hourly")
+        hourly.getJSONArray("temperature_2m").put(12, JSONObject.NULL)
+        hourly.getJSONArray("precipitation_probability").put(12, JSONObject.NULL)
+        val parsed = parseWeatherForecast(response, 123L)
+        val first = parsed.nextTwoHourIntervals(Instant.parse("2026-12-23T10:30:00Z")).first()
+        assertEquals(null, first.temperatureCelsius)
+        assertEquals(null, first.precipitationProbability)
+        assertEquals(27, parsed.dailyPrecipitation(LocalDate.parse("2026-12-23"), true))
+        assertTrue(parseWeatherForecast(response(3), 123L).hourly.isEmpty())
+    }
+
+    @Test(expected = JSONException::class)
+    fun forecastRejectsMismatchedHourlyArrays() {
+        val response = hourlyResponse()
+        response.getJSONObject("hourly").put("precipitation_probability", org.json.JSONArray())
+        parseWeatherForecast(response, 123L)
+    }
+
+    @Test
+    fun repeatedAutumnHourUsesBothOffsetsInChronologicalOrder() {
+        val response = hourlyResponse(
+            start = LocalDateTime.parse("2026-10-25T01:00"),
+            hours = 4
+        )
+        val times = parseWeatherForecast(response, 123L).hourly.map { it.time }
+        assertEquals(
+            listOf(
+                Instant.parse("2026-10-24T23:00:00Z"),
+                Instant.parse("2026-10-25T00:00:00Z"),
+                Instant.parse("2026-10-25T01:00:00Z"),
+                Instant.parse("2026-10-25T02:00:00Z")
+            ),
+            times
+        )
+    }
+
+    @Test
+    fun springTimeChangeKeepsTwentyFourRealHours() {
+        val source = hourlyResponse(start = LocalDateTime.parse("2026-03-29T00:00"))
+        val parsed = parseWeatherForecast(source, 123L)
+        val intervals = parsed.nextTwoHourIntervals(Instant.parse("2026-03-28T23:30:00Z"))
+        assertEquals(12, intervals.size)
+        assertEquals(0, intervals.first().start.atZone(parsed.timezone).hour)
+        assertEquals(3, intervals.first().end.atZone(parsed.timezone).hour)
+        assertEquals(24 * 3600, intervals.last().end.epochSecond - intervals.first().start.epochSecond)
+    }
+
+    @Test
+    fun unixDailyDatesRemainCorrectAcrossDaylightSavingChange() {
+        val response = hourlyResponse()
+        response.getJSONObject("daily").put(
+            "time",
+            org.json.JSONArray()
+                .put(Instant.parse("2026-10-24T22:00:00Z").epochSecond)
+                .put(Instant.parse("2026-10-25T22:00:00Z").epochSecond)
+                .put(Instant.parse("2026-10-26T22:00:00Z").epochSecond)
+        )
+        response.put("utc_offset_seconds", 7200)
+        val parsed = parseWeatherForecast(response, 123L)
+        assertEquals(
+            listOf(LocalDate.parse("2026-10-26"), LocalDate.parse("2026-10-27")),
+            parsed.daily.map { it.date }
+        )
+    }
+
+    private fun hourlyResponse(
+        start: LocalDateTime = LocalDateTime.parse("2026-12-23T00:00"),
+        hours: Int = 48
+    ): JSONObject {
+        val times = org.json.JSONArray()
+        val temperatures = org.json.JSONArray()
+        val codes = org.json.JSONArray()
+        val daylight = org.json.JSONArray()
+        val probabilities = org.json.JSONArray()
+        val zone = ZoneId.of("Europe/Warsaw")
+        val startInstant = start.atZone(zone).toInstant()
+        repeat(hours) { index ->
+            val time = startInstant.plusSeconds(index * 3600L)
+            val localTime = time.atZone(zone)
+            times.put(time.epochSecond)
+            temperatures.put((index % 24).toDouble())
+            codes.put(0)
+            daylight.put(if (localTime.hour in 8..19) 1 else 0)
+            probabilities.put((index % 24) * 2)
+        }
+        return response(3)
+            .put("timezone", zone.id)
+            .put("utc_offset_seconds", 3600)
+            .put(
+                "hourly",
+                JSONObject()
+                    .put("time", times)
+                    .put("temperature_2m", temperatures)
+                    .put("weather_code", codes)
+                    .put("is_day", daylight)
+                    .put("precipitation_probability", probabilities)
+            )
     }
 
     private fun response(days: Int): JSONObject {

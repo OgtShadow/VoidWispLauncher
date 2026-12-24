@@ -1,5 +1,6 @@
 package com.ogtshadow.voidwisplauncher.weather
 
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,14 +43,19 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withLink
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import java.text.DateFormat
+import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 @Composable
 fun WeatherScreen(
@@ -64,6 +71,16 @@ fun WeatherScreen(
 ) {
     var searching by remember { mutableStateOf(false) }
     var confirmingLocationName by remember { mutableStateOf(false) }
+    var now by remember { mutableStateOf(Instant.now()) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = Instant.now()
+                delay(DateUtils.MINUTE_IN_MILLIS)
+            }
+        }
+    }
     val locale = LocalConfiguration.current.locales[0]
     BackHandler(enabled = !searching, onBack = onBack)
     BoxWithConstraints(
@@ -181,6 +198,13 @@ fun WeatherScreen(
                             color = MaterialTheme.colorScheme.onBackground,
                             style = LauncherTypography.body
                         )
+                        val precipitation = result.forecast.currentPrecipitation(now)
+                        Text(
+                            if (precipitation != null) stringResource(R.string.weather_precipitation, precipitation)
+                            else stringResource(R.string.weather_precipitation_unavailable),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = LauncherTypography.label
+                        )
                         if (result.cached) {
                             Text(
                                 stringResource(
@@ -223,6 +247,64 @@ fun WeatherScreen(
             }
 
             val available = state.screen as? WeatherResult.Available
+            if (available != null) {
+                Text(
+                    stringResource(R.string.weather_hourly_title),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = LauncherTypography.body
+                )
+                val intervals = available.forecast.nextTwoHourIntervals(now)
+                if (intervals.isEmpty()) {
+                    Text(
+                        stringResource(R.string.weather_hourly_unavailable),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = LauncherTypography.label
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(vertical = LauncherSpacing.m),
+                        horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.l)
+                    ) {
+                        intervals.forEach { interval ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(LauncherSpacing.s)
+                            ) {
+                                val timeFormat = DateTimeFormatter.ofPattern("HH:mm", locale)
+                                Text(
+                                    stringResource(
+                                        R.string.weather_hourly_interval,
+                                        interval.start.atZone(available.forecast.timezone).format(timeFormat),
+                                        interval.end.atZone(available.forecast.timezone).format(timeFormat)
+                                    ),
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    style = LauncherTypography.label
+                                )
+                                if (interval.weatherCode != null && interval.isDay != null) {
+                                    WeatherIcon(interval.weatherCode, interval.isDay)
+                                }
+                                Text(
+                                    interval.temperatureCelsius?.let {
+                                        stringResource(R.string.temperature_celsius, it)
+                                    } ?: stringResource(R.string.weather_value_unavailable),
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    style = LauncherTypography.label
+                                )
+                                Text(
+                                    interval.precipitationProbability?.let {
+                                        stringResource(R.string.weather_precipitation, it)
+                                    } ?: stringResource(R.string.weather_precipitation_unavailable),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = LauncherTypography.label
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             if (available != null && available.forecast.daily.isNotEmpty()) {
                 Text(
                     stringResource(R.string.weather_daily_title),
@@ -258,6 +340,29 @@ fun WeatherScreen(
                                 color = MaterialTheme.colorScheme.onBackground,
                                 style = LauncherTypography.label
                             )
+                            val dayProbability = available.forecast.dailyPrecipitation(day.date, true)
+                            val nightProbability = available.forecast.dailyPrecipitation(day.date, false)
+                            if (dayProbability != null) {
+                                Text(
+                                    stringResource(R.string.weather_day_precipitation, dayProbability),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = LauncherTypography.label
+                                )
+                            }
+                            if (nightProbability != null) {
+                                Text(
+                                    stringResource(R.string.weather_night_precipitation, nightProbability),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = LauncherTypography.label
+                                )
+                            }
+                            if (dayProbability == null && nightProbability == null) {
+                                Text(
+                                    stringResource(R.string.weather_precipitation_unavailable),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = LauncherTypography.label
+                                )
+                            }
                         }
                     }
                 }

@@ -61,3 +61,15 @@ systemowej czcionce 200%. Gotowy APK debug nie został zainstalowany jako
 główny launcher; testy urządzenia wykonano w odizolowanym pakiecie. Nie
 uruchamiano benchmarków listy aplikacji i profilu startowego, które wymagają
 testowania właściwego pakietu launchera na urządzeniu.
+
+## Prognoza godzinowa
+
+- Dodano przewijane przedziały dwugodzinne na 24 godziny, z uśrednioną
+  temperaturą i prawdopodobieństwem opadów. Prognozy dzienne pokazują osobne
+  średnie dla dnia i nocy; widget pokazuje procent tylko powyżej 10%.
+- Godziny uwzględniają strefę czasową miejscowości i zmianę czasu. Stary cache
+  bez danych godzinowych pozostaje poprawny, a nowy zapisuje je bez
+  współrzędnych.
+- Wykonano 40 testów jednostkowych, kompilację i Android Lint: zero błędów
+  Lint, 13 ostrzeżeń. Format danych sprawdzono na publicznych współrzędnych
+  testowych. Nowego interfejsu nie sprawdzono na telefonie.
