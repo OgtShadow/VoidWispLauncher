@@ -136,6 +136,8 @@ fun DockPager(
                 .then(
                     if (placingApp == null) {
                         Modifier.combinedClickable(
+                            interactionSource = null,
+                            indication = null,
                             onClick = {},
                             onLongClick = onOpenSettings
                         )
@@ -163,6 +165,9 @@ fun DockPager(
         }
     }
 }
+
+/** Ikony w docku są w odcieniach szarości; filtr jest niezmienny, więc tworzymy go raz. */
+private val grayscaleIconFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -201,7 +206,11 @@ private fun DockSlot(
                             placementDescription?.let { contentDescription = it }
                         }
 
+                    // Pusty slot reaguje tylko na długie przytrzymanie (ustawienia); bez ripple,
+                    // który sugerowałby akcję po zwykłym dotknięciu.
                     app == null -> Modifier.combinedClickable(
+                        interactionSource = null,
+                        indication = null,
                         onClick = {},
                         onLongClick = onOpenSettings
                     )
@@ -219,9 +228,7 @@ private fun DockSlot(
                 contentDescription = app?.label,
                 modifier = Modifier
                     .size(LauncherDimensions.dockIconSize),
-                colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply {
-                    setToSaturation(0f)
-                })
+                colorFilter = grayscaleIconFilter
             )
         } else if (app != null) {
             CircularProgressIndicator(
