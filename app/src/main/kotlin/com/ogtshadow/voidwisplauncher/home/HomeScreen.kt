@@ -90,12 +90,17 @@ import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
 import com.ogtshadow.voidwisplauncher.apps.SearchUiState
 import com.ogtshadow.voidwisplauncher.dock.DockPager
 import com.ogtshadow.voidwisplauncher.dock.DockUiState
+import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
+import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.search.appsOnly
+import com.ogtshadow.voidwisplauncher.search.launcherActionsOnly
 import com.ogtshadow.voidwisplauncher.search.searchActionsFor
+import com.ogtshadow.voidwisplauncher.search.shouldShowSectionHeaders
 import com.ogtshadow.voidwisplauncher.settings.LauncherBackgroundPattern
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsScreen
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsUiState
+import com.ogtshadow.voidwisplauncher.settings.SettingsPage
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherBackground
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
@@ -143,10 +148,11 @@ fun HomeScreen(
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onRunSearchAction: (SearchActionId) -> Unit,
-    onSubmitSearch: () -> Unit,
+    onSubmitSearch: (onLauncherAction: (LauncherActionId) -> Unit) -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenWeatherApp: () -> Unit,
+    onOpenWallpaperPicker: () -> Unit,
     onSelectCurrentWeather: () -> Unit,
     onSelectWeatherFavorite: (WeatherLocation) -> Unit,
     onRemoveWeatherFavorite: (WeatherLocation) -> Unit,
@@ -175,10 +181,31 @@ fun HomeScreen(
     }
     val oledPixelOffset = oledPixelOffsets[oledPixelShiftIndex]
     var settingsOpen by remember { mutableStateOf(false) }
+    var settingsInitialPage by remember { mutableStateOf(SettingsPage.MAIN) }
     var weatherOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.homeIntentId) {
         weatherOpen = false
+    }
+
+    fun openSettings(page: SettingsPage) {
+        settingsInitialPage = page
+        settingsOpen = true
+    }
+
+    // Akcje launchera z paska (B6). Pogoda otwiera zawsze własny ekran launchera — wybrana
+    // aplikacja pogody jest pod dotknięciem widżetu, a tu chodzi o funkcję samego launchera.
+    val runLauncherAction: (LauncherActionId) -> Unit = { action ->
+        onSearchQueryChange("")
+        when (action) {
+            LauncherActionId.SETTINGS -> openSettings(SettingsPage.MAIN)
+            LauncherActionId.WEATHER -> weatherOpen = true
+            LauncherActionId.WALLPAPER -> onOpenWallpaperPicker()
+            LauncherActionId.HIDDEN_APPS -> openSettings(SettingsPage.APP_HIDDEN)
+            LauncherActionId.APP_TAGS -> openSettings(SettingsPage.APP_TAGS)
+            LauncherActionId.BACKGROUND_PATTERN -> openSettings(SettingsPage.APPEARANCE)
+            LauncherActionId.DEFAULT_LAUNCHER -> openSettings(SettingsPage.HOME)
+        }
     }
 
     VoidWispTheme {
@@ -200,7 +227,8 @@ fun HomeScreen(
                     onRestoreHiddenApp = { app -> onSetAppGroup(app, AppGroupOverride.AUTO) },
                     appTags = appsUiState.appTags,
                     onSetAppTags = onSetAppTags,
-                    onDismissError = onDismissSettingsError
+                    onDismissError = onDismissSettingsError,
+                    initialPage = settingsInitialPage
                 )
             } else if (weatherOpen) {
                 WeatherScreen(
@@ -231,7 +259,8 @@ fun HomeScreen(
                     onRemoveAppFromDock = onRemoveAppFromDock,
                     onSearchQueryChange = onSearchQueryChange,
                     onRunSearchAction = onRunSearchAction,
-                    onSubmitSearch = onSubmitSearch,
+                    onRunLauncherAction = runLauncherAction,
+                    onSubmitSearch = { onSubmitSearch(runLauncherAction) },
                     onShowAlarms = onShowAlarms,
                     onOpenCalendar = onOpenCalendar,
                     onOpenWeatherApp = {
@@ -241,7 +270,7 @@ fun HomeScreen(
                             onOpenWeatherApp()
                         }
                     },
-                    onOpenSettings = { settingsOpen = true },
+                    onOpenSettings = { openSettings(SettingsPage.MAIN) },
                     onDismissError = onDismissError,
                     onDismissHomeError = onDismissHomeError,
                     onDismissDockError = onDismissDockError,
@@ -269,6 +298,7 @@ private fun HomeContent(
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onRunSearchAction: (SearchActionId) -> Unit,
+    onRunLauncherAction: (LauncherActionId) -> Unit,
     onSubmitSearch: () -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
@@ -285,6 +315,12 @@ private fun HomeContent(
     val searchResultsAreFresh = searchUiState.query == appsUiState.searchQuery
     val searchApps = remember(searchUiState.results) { searchUiState.results.appsOnly() }
     val filteredApps = if (appsUiState.searchQuery.isBlank()) appsUiState.apps else searchApps
+    val searchLauncherActions = remember(searchUiState.results) {
+        searchUiState.results.launcherActionsOnly()
+    }
+    val showSearchSectionHeaders = remember(searchUiState.results) {
+        shouldShowSectionHeaders(searchUiState.results, SearchResult::section)
+    }
     // Akcje liczone tu, a nie w przepływie: funkcja jest czysta, więc pasek akcji pojawia się
     // razem z pierwszym znakiem, bez czekania na wyniki.
     val searchActions = remember(appsUiState.searchQuery) {
@@ -568,7 +604,17 @@ private fun HomeContent(
                             onShowAppDetails = onShowAppDetails,
                             onSetAppGroup = onSetAppGroup,
                             appTags = appsUiState.appTags,
-                            onSetAppTags = onSetAppTags
+                            onSetAppTags = onSetAppTags,
+                            launcherActions = if (appsUiState.searchQuery.isBlank()) {
+                                emptyList()
+                            } else {
+                                searchLauncherActions
+                            },
+                            showSectionHeaders = showSearchSectionHeaders,
+                            onRunLauncherAction = { action ->
+                                keyboardController?.hide()
+                                onRunLauncherAction(action)
+                            }
                         )
 
                         if (appsUiState.searchQuery.isBlank() && filteredApps.isNotEmpty()) {

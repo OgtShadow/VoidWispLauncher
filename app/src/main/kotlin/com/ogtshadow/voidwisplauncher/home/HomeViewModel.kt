@@ -80,6 +80,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openWallpaperPicker() {
+        performHomeAction(R.string.wallpaper_picker_unavailable) {
+            homeActionsRepository.openWallpaperPicker(
+                getApplication<Application>().getString(R.string.launcher_action_wallpaper)
+            )
+        }
+    }
+
     fun showWeatherAppNotSelected() {
         showError(R.string.weather_app_not_selected)
     }

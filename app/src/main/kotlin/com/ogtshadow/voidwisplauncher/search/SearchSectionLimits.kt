@@ -7,6 +7,7 @@ package com.ogtshadow.voidwisplauncher.search
  * zabrałoby funkcję, którą dziś spełnia. Limity mają sens dopiero dla sekcji pomocniczych.
  */
 val defaultSectionLimits: Map<SearchSection, Int> = mapOf(
+    SearchSection.LAUNCHER to 3,
     SearchSection.ACTIONS to 4
 )
 

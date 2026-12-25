@@ -1,7 +1,10 @@
 package com.ogtshadow.voidwisplauncher.settings
 
-/** Strony ustawień. Hierarchia jest płytka: główna → sekcja → podstrona sekcji Aplikacje. */
-internal enum class SettingsPage {
+/**
+ * Strony ustawień. Hierarchia jest płytka: główna → sekcja → podstrona sekcji Aplikacje.
+ * Publiczna, bo pasek wyszukiwania otwiera ustawienia od razu na konkretnej stronie.
+ */
+enum class SettingsPage {
     MAIN,
     APPS,
     APP_DEFAULTS,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -39,6 +40,9 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import com.ogtshadow.voidwisplauncher.R
+import com.ogtshadow.voidwisplauncher.search.LauncherActionId
+import com.ogtshadow.voidwisplauncher.search.SearchResult
+import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 
 @Composable
 fun LauncherAppsList(
@@ -56,7 +60,10 @@ fun LauncherAppsList(
     onShowAppDetails: (LauncherApp) -> Unit,
     onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit,
     appTags: Map<String, List<String>>,
-    onSetAppTags: (LauncherApp, List<String>) -> Unit
+    onSetAppTags: (LauncherApp, List<String>) -> Unit,
+    launcherActions: List<SearchResult> = emptyList(),
+    showSectionHeaders: Boolean = false,
+    onRunLauncherAction: (LauncherActionId) -> Unit = {}
 ) {
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
     var editingTagsText by remember { mutableStateOf("") }
@@ -67,7 +74,7 @@ fun LauncherAppsList(
                 color = MaterialTheme.colorScheme.secondary
             )
 
-            apps.isEmpty() -> Text(
+            apps.isEmpty() && launcherActions.isEmpty() -> Text(
                 text = emptyMessage,
                 modifier = Modifier.align(Alignment.Center),
                 color = MaterialTheme.colorScheme.onBackground,
@@ -130,6 +137,8 @@ fun LauncherAppsList(
                         }
                     }
                 } else {
+                    // Lista wyników jest odwrócona (pierwszy wynik przy polu wyszukiwania), więc
+                    // nagłówek sekcji idzie za jej wierszami, żeby na ekranie stał nad nimi.
                     items(apps, key = LauncherApp::stableKey) { app ->
                         LauncherAppRow(
                             app,
@@ -142,6 +151,25 @@ fun LauncherAppsList(
                                 editingTagsText = appTags[selected.stableKey].orEmpty().joinToString(", ")
                             }
                         )
+                    }
+                    if (showSectionHeaders && apps.isNotEmpty()) {
+                        item(key = "section-apps") {
+                            SearchSectionHeader(stringResource(R.string.search_section_apps))
+                        }
+                    }
+                    items(launcherActions, key = SearchResult::id) { result ->
+                        val actionId = (result.payload as? SearchResultPayload.LauncherAction)?.id
+                        if (actionId != null) {
+                            LauncherActionRow(
+                                title = result.title,
+                                onClick = { onRunLauncherAction(actionId) }
+                            )
+                        }
+                    }
+                    if (showSectionHeaders && launcherActions.isNotEmpty()) {
+                        item(key = "section-launcher") {
+                            SearchSectionHeader(stringResource(R.string.search_section_launcher))
+                        }
                     }
                 }
             }
@@ -177,6 +205,39 @@ fun LauncherAppsList(
             }
         )
     }
+}
+
+@Composable
+private fun SearchSectionHeader(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = LauncherSpacing.s, vertical = LauncherSpacing.xs),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = LauncherTypography.label
+    )
+}
+
+/** Wiersz akcji launchera: wygląda jak wiersz aplikacji (zwarta wysokość listy), ale bez menu. */
+@Composable
+private fun LauncherActionRow(title: String, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    Text(
+        text = title,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = LauncherDimensions.appListCompactRowMinHeight)
+            .background(if (isPressed) LauncherColors.surface else LauncherColors.transparent)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .padding(horizontal = LauncherSpacing.s),
+        color = MaterialTheme.colorScheme.onBackground,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        style = LauncherTypography.appName
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

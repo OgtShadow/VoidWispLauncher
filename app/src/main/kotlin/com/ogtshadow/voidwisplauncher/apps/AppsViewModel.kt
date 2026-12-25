@@ -15,8 +15,10 @@ import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
 import com.ogtshadow.voidwisplauncher.search.SearchProviderRegistry
 import com.ogtshadow.voidwisplauncher.search.SearchQuery
+import com.ogtshadow.voidwisplauncher.search.LauncherActionId
+import com.ogtshadow.voidwisplauncher.search.LauncherActionSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchResult
-import com.ogtshadow.voidwisplauncher.search.appsOnly
+import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.CancellationException
@@ -72,7 +74,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val searchRegistry = SearchProviderRegistry(
         providers = listOf(
-            AppSearchProvider(dataSource = ::currentAppSearchData)
+            AppSearchProvider(dataSource = ::currentAppSearchData),
+            LauncherActionSearchProvider(
+                titleOf = { action -> application.getString(action.labelResource) }
+            )
         )
     )
 
@@ -214,12 +219,19 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * Wyniki są liczone od nowa zamiast czytane z [searchUiState], bo ten przepływ może jeszcze nie
      * nadążyć za ostatnim naciśniętym znakiem — uruchomienie aplikacji dopasowanej do krótszego
      * zapytania byłoby otwarciem czegoś innego, niż użytkownik widzi.
+     *
+     * @param onLauncherAction wywoływane, gdy pierwszym wynikiem jest akcja launchera — tę wykonuje
+     *   ekran, bo to on przełącza ustawienia i pogodę.
      */
-    fun submitSearch() {
+    fun submitSearch(onLauncherAction: (LauncherActionId) -> Unit) {
         viewModelScope.launch {
             val query = _uiState.value.searchQuery
             if (query.isBlank()) return@launch
-            buildSearchUiState(query).results.appsOnly().firstOrNull()?.let(::launchApp)
+            when (val payload = buildSearchUiState(query).results.firstOrNull()?.payload) {
+                is SearchResultPayload.App -> launchApp(payload.app)
+                is SearchResultPayload.LauncherAction -> onLauncherAction(payload.id)
+                null -> Unit
+            }
         }
     }
 

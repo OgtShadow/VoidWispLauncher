@@ -81,6 +81,16 @@
     <string name="search_google">Google</string>
     <string name="search_play_store">Sklep Play</string>
     <string name="share_search_text">Udostępnij</string>
+    <string name="search_section_apps">Aplikacje</string>
+    <string name="search_section_launcher">Launcher</string>
+    <string name="launcher_action_settings">Ustawienia launchera</string>
+    <string name="launcher_action_weather">Pogoda</string>
+    <string name="launcher_action_wallpaper">Zmień tapetę</string>
+    <string name="launcher_action_hidden_apps">Ukryte aplikacje</string>
+    <string name="launcher_action_app_tags">Tagi aplikacji</string>
+    <string name="launcher_action_background_pattern">Wzór tła</string>
+    <string name="launcher_action_default_launcher">Domyślny launcher</string>
+    <string name="wallpaper_picker_unavailable">Nie można otworzyć wyboru tapety.</string>
     <string name="share_text_title">Udostępnij tekst</string>
     <string name="ai_unavailable">Nie znaleziono aplikacji do wysłania tekstu.</string>
     <string name="share_unavailable">Brak aplikacji do udostępnienia tekstu.</string>

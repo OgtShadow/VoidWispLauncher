@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity() {
                         else -> appsViewModel.launchApp(weatherApp)
                     }
                 },
+                onOpenWallpaperPicker = homeViewModel::openWallpaperPicker,
                 onSelectCurrentWeather = weatherViewModel::selectCurrent,
                 onSelectWeatherFavorite = weatherViewModel::selectFavorite,
                 onRemoveWeatherFavorite = weatherViewModel::removeFavorite,

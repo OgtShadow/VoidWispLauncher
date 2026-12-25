@@ -64,13 +64,14 @@ fun LauncherSettingsScreen(
     onOpenUsageAccess: () -> Unit,
     onRestoreHiddenApp: (LauncherApp) -> Unit,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
-    onDismissError: () -> Unit
+    onDismissError: () -> Unit,
+    initialPage: SettingsPage = SettingsPage.MAIN
 ) {
     var selectingAiApp by remember { mutableStateOf(false) }
     var selectingWeatherApp by remember { mutableStateOf(false) }
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
     var editingTagsText by remember { mutableStateOf("") }
-    var settingsPage by remember { mutableStateOf(SettingsPage.MAIN) }
+    var settingsPage by remember { mutableStateOf(initialPage) }
     val snackbarHostState = remember { SnackbarHostState() }
     val defaultAiApp = apps.firstOrNull {
         it.componentName.packageName == SearchActionsRepository.DEFAULT_AI_PACKAGE

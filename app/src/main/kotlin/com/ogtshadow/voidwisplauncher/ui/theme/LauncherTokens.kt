@@ -47,7 +47,8 @@ object LauncherDimensions {
     val dockPageIndicatorSpacing = 6.dp
     val dockSlotSize = 64.dp
     val dockIconSize = 48.dp
-    // Intentionally below the normal touch-target size for a denser app list.
+    // Intentionally below the normal touch-target size for a denser list. Applies to every row
+    // inside the app/search-results list (apps, launcher actions), nothing outside it.
     val appListCompactRowMinHeight = 32.dp
     val dockSlotDialogMaxHeight = 360.dp
     val appSelectionDialogMaxHeight = 420.dp

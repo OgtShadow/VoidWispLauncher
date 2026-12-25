@@ -20,6 +20,11 @@ class HomeActionsRepository(context: Context) {
         launch(Intent(Intent.ACTION_VIEW, calendarUri))
     }
 
+    /** Systemowy wybór tapety. Chooser, bo na części urządzeń obsługuje to kilka aplikacji. */
+    fun openWallpaperPicker(chooserTitle: String) {
+        launch(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), chooserTitle))
+    }
+
     private fun launch(intent: Intent) {
         applicationContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

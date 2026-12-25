@@ -8,6 +8,7 @@ import com.ogtshadow.voidwisplauncher.apps.LauncherApp
  */
 enum class SearchSection {
     APPS,
+    LAUNCHER,
     ACTIONS
 }
 
@@ -18,6 +19,9 @@ enum class SearchSection {
  */
 sealed interface SearchResultPayload {
     data class App(val app: LauncherApp) : SearchResultPayload
+
+    /** Funkcja samego launchera (ustawienia, pogoda, tapeta…) — patrz [LauncherActionId]. */
+    data class LauncherAction(val id: LauncherActionId) : SearchResultPayload
 }
 
 /**
@@ -37,3 +41,7 @@ data class SearchResult(
 /** Wyciąga aplikacje z wyników, zachowując ich kolejność. */
 fun List<SearchResult>.appsOnly(): List<LauncherApp> =
     mapNotNull { (it.payload as? SearchResultPayload.App)?.app }
+
+/** Wyniki z sekcji akcji launchera, w kolejności dostawcy. */
+fun List<SearchResult>.launcherActionsOnly(): List<SearchResult> =
+    filter { it.payload is SearchResultPayload.LauncherAction }

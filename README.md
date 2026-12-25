@@ -333,6 +333,29 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - instalacja i odinstalowanie aplikacji przy wpisanym tekście odświeża wyniki bez restartu;
 - przewijanie listy przy wpisanym tekście pozostaje płynne (porównaj z `connectedBenchmark`).
 
+### Etap 9b — dopasowanie po słowach, skróty i akcje launchera (`A1`, `A2`, `B6`)
+
+Wyniki układają się poziomami: początek nazwy → początek dowolnego słowa → inicjały → fragment
+nazwy → skrót z liter pierwszego słowa, a w obrębie poziomu alfabetycznie. Pod aplikacjami pojawia
+się sekcja **Launcher** z funkcjami samego launchera (`LauncherActions.kt`).
+
+- `maps` znajduje `Google Maps` wyżej niż aplikacje, które tylko zawierają `maps` w środku nazwy;
+- `sp` znajduje `Sklep Play`, `gm` — `Google Maps` (inicjały), `klk` — `Kalkulator` (skrót);
+- skrót (`klk`) nie odsłania ukrytej aplikacji — ta pojawia się dopiero przy pełniejszym dopasowaniu;
+- `ustawienia`, `pogoda`, `tapeta`, `ukryte`, `tagi`, `wzór tła`, `domyślny` pokazują sekcję
+  **Launcher**; pojedyncza litera jej nie pokazuje;
+- gdy na liście są i aplikacje, i akcje launchera, nad każdą grupą stoi nagłówek („Aplikacje",
+  „Launcher"); przy jednej grupie nagłówków nie ma;
+- dotknięcie akcji: **Ustawienia launchera** otwiera ustawienia, **Ukryte aplikacje**,
+  **Tagi aplikacji**, **Wzór tła** i **Domyślny launcher** otwierają od razu właściwą stronę
+  ustawień (wstecz prowadzi do strony nadrzędnej), **Pogoda** otwiera ekran pogody launchera,
+  **Zmień tapetę** — systemowy wybór tapety; pole się czyści, klawiatura znika;
+- klawisz wyszukiwania przy zapytaniu `tapeta` (bez pasującej aplikacji) otwiera wybór tapety;
+  przy zapytaniu, które pasuje i do aplikacji, uruchamia aplikację;
+- wiersze akcji mają tę samą zwartą wysokość (32 dp) co wiersze aplikacji, przy czcionce 200%
+  nie nachodzą na siebie, a komunikat „Brak aplikacji…" nie
+  pojawia się, gdy pasuje tylko akcja launchera.
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.

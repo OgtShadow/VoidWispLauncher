@@ -6,9 +6,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Dostawca liczący wywołania. Zwraca pustą listę, bo [SearchResultPayload] opisuje dziś wyłącznie
- * aplikację, a `LauncherApp` nie da się zbudować w teście JVM — scalanie niepustych wyników
- * pokrywa `SearchSectionLimitsTest`.
+ * Dostawca liczący wywołania. Zwraca pustą listę — scalanie niepustych wyników pokrywają
+ * `SearchSectionLimitsTest` i `LauncherActionsTest` (akcje launchera da się zbudować w JVM,
+ * `LauncherApp` nie).
  */
 private class CountingProvider(
     override val section: SearchSection,
