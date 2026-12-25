@@ -17,6 +17,12 @@ class ContactActionsRepository(context: Context) {
         launch(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", dialableNumber(number), null)))
     }
 
+    /** Systemowa karta kontaktu (`K4`) — `lookupUri` działa w każdej aplikacji kontaktów. */
+    fun openContact(id: Long, lookupKey: String) {
+        val uri = ContactsContract.Contacts.getLookupUri(id, lookupKey)
+        launch(Intent(Intent.ACTION_VIEW, uri))
+    }
+
     fun addContact(number: String?, name: String?) {
         val intent = Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI).apply {
             number?.let { putExtra(ContactsContract.Intents.Insert.PHONE, dialableNumber(it)) }

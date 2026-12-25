@@ -10,6 +10,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionsRepository
+import com.ogtshadow.voidwisplauncher.contacts.ContactsRepository
+import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
 import com.ogtshadow.voidwisplauncher.search.AppSearchData
 import com.ogtshadow.voidwisplauncher.search.ContactSearchProvider
 import com.ogtshadow.voidwisplauncher.search.ContactSearchTexts
@@ -33,9 +35,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -71,6 +73,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LauncherAppsRepository.get(application)
     private val searchActionsRepository = SearchActionsRepository(application)
     private val contactActionsRepository = ContactActionsRepository(application)
+    private val contactsRepository = ContactsRepository(application)
     private val _uiState = MutableStateFlow(AppsUiState())
     val uiState = _uiState.asStateFlow()
     private var refreshJob: Job? = null
@@ -89,7 +92,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                             application.getString(R.string.add_contact_named, name)
                         }
                     }
-                )
+                ),
+                contactsSource = { contactsRepository.contacts.value }
             ),
             LauncherActionSearchProvider(
                 titleOf = { action -> application.getString(action.labelResource) }
@@ -102,14 +106,18 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * ([mapLatest]), a praca dostawców idzie na [Dispatchers.IO].
      *
      * Migawka danych aplikacji jest częścią klucza, więc wyniki odświeżają się także po instalacji,
-     * odinstalowaniu i po edycji tagów — nie tylko po zmianie tekstu.
+     * odinstalowaniu i po edycji tagów — nie tylko po zmianie tekstu. To samo z kontaktami (`K8`):
+     * lista z [ContactsRepository] jest wymieniana w całości po każdym przeładowaniu, więc
+     * porównanie kończy się zwykle na tożsamości obiektu.
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-    val searchUiState: StateFlow<SearchUiState> = _uiState
-        .map { state -> state.searchQuery to appSearchDataOf(state) }
+    val searchUiState: StateFlow<SearchUiState> = combine(
+        _uiState,
+        contactsRepository.contacts
+    ) { state, contacts -> Triple(state.searchQuery, appSearchDataOf(state), contacts) }
         .distinctUntilChanged()
         .debounce { searchRegistry.debounceMillis }
-        .mapLatest { (query, _) -> buildSearchUiState(query) }
+        .mapLatest { (query, _, _) -> buildSearchUiState(query) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(SEARCH_SUBSCRIPTION_TIMEOUT_MILLIS),
@@ -146,6 +154,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         repository.unregisterCallback(callback)
+        contactsRepository.close()
+    }
+
+    /** Kontakty czytamy tylko w stanie `ACTIVE`; każdy inny stan czyści je z pamięci. */
+    fun setContactsSearchState(state: ContactsSearchState) {
+        contactsRepository.setActive(state == ContactsSearchState.ACTIVE)
     }
 
     fun refreshApps() {
@@ -257,6 +271,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         when (payload) {
             is SearchResultPayload.App -> launchApp(payload.app)
             is SearchResultPayload.LauncherAction -> onLauncherAction(payload.id)
+            is SearchResultPayload.Contact -> performSearchAction(R.string.contacts_app_unavailable) {
+                contactActionsRepository.openContact(payload.id, payload.lookupKey)
+            }
             is SearchResultPayload.DialNumber -> performSearchAction(R.string.dialer_unavailable) {
                 contactActionsRepository.dial(payload.number)
             }

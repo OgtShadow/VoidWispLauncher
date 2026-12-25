@@ -166,6 +166,7 @@ fun LauncherAppsList(
                                     }
                                 )
 
+                                is SearchResultPayload.Contact,
                                 is SearchResultPayload.LauncherAction,
                                 is SearchResultPayload.DialNumber,
                                 is SearchResultPayload.AddContact -> SearchResultRow(

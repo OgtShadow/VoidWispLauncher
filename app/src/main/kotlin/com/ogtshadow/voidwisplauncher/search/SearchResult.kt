@@ -24,6 +24,16 @@ sealed interface SearchResultPayload {
     /** Funkcja samego launchera (ustawienia, pogoda, tapeta…) — patrz [LauncherActionId]. */
     data class LauncherAction(val id: LauncherActionId) : SearchResultPayload
 
+    /**
+     * Kontakt z książki adresowej (`K1`). Sam identyfikator — numery do menu „Zadzwoń”/„SMS”
+     * czyta się w chwili akcji, nie trzyma w wyniku.
+     */
+    data class Contact(
+        val id: Long,
+        val lookupKey: String,
+        val hasPhoneNumber: Boolean
+    ) : SearchResultPayload
+
     /** Wybieranie wpisanego numeru (`K11`) — otwiera aplikację telefonu, samo nie dzwoni. */
     data class DialNumber(val number: String) : SearchResultPayload
 

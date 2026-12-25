@@ -113,6 +113,9 @@ class MainActivity : ComponentActivity() {
             val weatherApp = settingsUiState.weatherAppKey?.let { selectedKey ->
                 appsUiState.apps.firstOrNull { it.stableKey == selectedKey }
             }
+            LaunchedEffect(settingsUiState.contactsSearchState) {
+                appsViewModel.setContactsSearchState(settingsUiState.contactsSearchState)
+            }
             LaunchedEffect(appsUiState.apps, appsUiState.isLoading, appsUiState.packagesRevision) {
                 dockViewModel.updateApps(
                     apps = appsUiState.apps,

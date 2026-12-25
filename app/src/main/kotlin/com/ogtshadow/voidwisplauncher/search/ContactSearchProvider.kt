@@ -1,9 +1,12 @@
 package com.ogtshadow.voidwisplauncher.search
 
 import com.ogtshadow.voidwisplauncher.contacts.AddContactRequest
+import com.ogtshadow.voidwisplauncher.contacts.ContactEntry
 import com.ogtshadow.voidwisplauncher.contacts.NumberActionId
-import com.ogtshadow.voidwisplauncher.contacts.addContactRequestOf
 import com.ogtshadow.voidwisplauncher.contacts.PhoneQuery
+import com.ogtshadow.voidwisplauncher.contacts.addContactRequestOf
+import com.ogtshadow.voidwisplauncher.contacts.filterContactSearch
+import com.ogtshadow.voidwisplauncher.contacts.filterContactsByNumber
 import com.ogtshadow.voidwisplauncher.contacts.numberActionsFor
 import com.ogtshadow.voidwisplauncher.contacts.phoneQueryOf
 
@@ -17,27 +20,49 @@ data class ContactSearchTexts(
 /**
  * Dostawca sekcji Kontakty (docs/CONTACTS_PLAN.md). Czyta z pamięci, więc nie włącza wygaszania.
  *
- * Wiersze dla zapytania-numeru (`K11`) nie wymagają zgody na kontakty — nic nie czytają, tylko
- * otwierają aplikację telefonu albo okno nowego kontaktu.
+ * @param contactsSource kontakty w pamięci; pusta lista, gdy wyszukiwanie kontaktów jest wyłączone
+ *   albo brak zgody — wtedy zostają tylko wiersze akcji.
+ *
+ * Wiersze dla zapytania-numeru (`K11`) i `dodaj kontakt` (`K12`) nie wymagają zgody na kontakty —
+ * nic nie czytają, tylko otwierają aplikację telefonu albo okno nowego kontaktu.
  */
 class ContactSearchProvider(
-    private val texts: ContactSearchTexts
+    private val texts: ContactSearchTexts,
+    private val contactsSource: () -> List<ContactEntry> = { emptyList() }
 ) : SearchProvider {
     override val section = SearchSection.CONTACTS
 
     override suspend fun search(query: SearchQuery): List<SearchResult> {
+        val contacts = contactsSource()
         val phoneQuery = phoneQueryOf(query.raw)
         if (phoneQuery != null) {
-            return numberActionsFor(phoneQuery, contacts = emptyList()).map { action ->
+            val matching = filterContactsByNumber(contacts, phoneQuery).map(::contactResult)
+            val actions = numberActionsFor(phoneQuery, contacts).map { action ->
                 numberActionResult(action, phoneQuery)
             }
+            return matching + actions
         }
+        val matching = filterContactSearch(contacts, query.normalized).map(::contactResult)
         // `K12`: „dodaj kontakt [imię]" — też bez zgody na kontakty.
-        return listOfNotNull(addContactRequestOf(query.raw)?.let(::addContactByNameResult))
+        val addContact = addContactRequestOf(query.raw)?.let(::addContactByNameResult)
+        return matching + listOfNotNull(addContact)
     }
 
+    private fun contactResult(contact: ContactEntry) = SearchResult(
+        id = "contact:${contact.lookupKey}",
+        title = contact.displayName,
+        subtitle = null,
+        section = SearchSection.CONTACTS,
+        payload = SearchResultPayload.Contact(
+            id = contact.id,
+            lookupKey = contact.lookupKey,
+            hasPhoneNumber = contact.hasPhoneNumber
+        )
+    )
+
+    // Prefiks inny niż `contact:`, żeby klucz wiersza nie zderzył się z `lookupKey` kontaktu.
     private fun addContactByNameResult(request: AddContactRequest) = SearchResult(
-        id = "contact:add",
+        id = "contact-action:add",
         title = texts.addContact(request.name),
         subtitle = null,
         section = SearchSection.CONTACTS,
