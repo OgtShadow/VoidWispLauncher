@@ -356,6 +356,23 @@ się sekcja **Launcher** z funkcjami samego launchera (`LauncherActions.kt`).
   nie nachodzą na siebie, a komunikat „Brak aplikacji…" nie
   pojawia się, gdy pasuje tylko akcja launchera.
 
+### Etap 9c — pasek kategorii wyników
+
+Przy wpisanym tekście w miejscu indeksu liter pojawia się pionowy pasek małych ikon (12 dp) —
+po jednej na sekcję wyników. Plan i decyzje: `docs/SEARCH_CATEGORY_RAIL.md` (lokalnie).
+
+- wpisz `ust` albo inne zapytanie pasujące i do aplikacji, i do akcji launchera: po lewej pojawiają
+  się dwie ikony — siatka (Aplikacje) na dole i „V" (Launcher) nad nią; indeks liter znika płynnym,
+  krótkim przenikaniem;
+- przy zapytaniu z jedną sekcją wyników (np. sama nazwa aplikacji) pas po lewej jest pusty, a lista
+  nie przesuwa się w bok;
+- dotknięcie ikony przewija listę do początku sekcji; przeciągnięcie palcem po pasku przełącza
+  sekcje na bieżąco;
+- ikona sekcji widocznej przy polu jest jaśniejsza i ma kreskę obok; po przewinięciu listy
+  wyróżnienie przechodzi na kolejną sekcję;
+- TalkBack czyta ikony jako „Przejdź do: Aplikacje" / „Przejdź do: Launcher";
+- skasowanie tekstu przywraca indeks liter; indeks liter działa jak wcześniej.
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.
