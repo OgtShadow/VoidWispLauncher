@@ -63,7 +63,7 @@ data class SearchUiState(
 )
 
 class AppsViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = LauncherAppsRepository(application)
+    private val repository = LauncherAppsRepository.get(application)
     private val searchActionsRepository = SearchActionsRepository(application)
     private val _uiState = MutableStateFlow(AppsUiState())
     val uiState = _uiState.asStateFlow()

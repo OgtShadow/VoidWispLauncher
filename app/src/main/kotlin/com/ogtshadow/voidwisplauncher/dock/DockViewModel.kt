@@ -30,7 +30,7 @@ data class DockUiState(
 
 class DockViewModel(application: Application) : AndroidViewModel(application) {
     private val dockRepository = DockRepository(application)
-    private val appsRepository = LauncherAppsRepository(application)
+    private val appsRepository = LauncherAppsRepository.get(application)
     private val mutationMutex = Mutex()
     private val _uiState = MutableStateFlow(DockUiState())
     val uiState = _uiState.asStateFlow()

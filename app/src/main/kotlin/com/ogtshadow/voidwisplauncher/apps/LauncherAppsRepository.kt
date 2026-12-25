@@ -38,7 +38,11 @@ data class AppGroupState(
     val overrides: Map<String, AppGroupOverride>
 )
 
-class LauncherAppsRepository(context: Context) {
+/**
+ * Jedna instancja na proces ([get]): wspólny uchwyt `LauncherApps` i jeden cache ikon dla listy
+ * aplikacji i docka, zamiast dwóch kopii po 8 MB.
+ */
+class LauncherAppsRepository private constructor(context: Context) {
     private val applicationContext = context.applicationContext
     private val dataStore = applicationContext.appGroupsDataStore
     private val launcherApps =
@@ -262,15 +266,23 @@ class LauncherAppsRepository(context: Context) {
         label = label.toString()
     )
 
-    private companion object {
-        const val ICON_CACHE_SIZE_KB = 8 * 1024
-        const val ICON_FALLBACK_SIZE_DP = 48f
-        const val FRESH_USAGE_MILLIS = 14L * 24L * 60L * 60L * 1000L
-        const val NEW_APP_MILLIS = 7L * 24L * 60L * 60L * 1000L
-        const val OVERRIDE_PREFIX = "override:"
-        const val AUTO_PREFIX = "automatic:"
-        const val TAG_PREFIX = "tags:"
-        val LAST_CALCULATION = longPreferencesKey("last_calculation")
-        val CACHE_VERSION = intPreferencesKey("app_group_cache_version")
+    companion object {
+        private const val ICON_CACHE_SIZE_KB = 8 * 1024
+        private const val ICON_FALLBACK_SIZE_DP = 48f
+        private const val FRESH_USAGE_MILLIS = 14L * 24L * 60L * 60L * 1000L
+        private const val NEW_APP_MILLIS = 7L * 24L * 60L * 60L * 1000L
+        private const val OVERRIDE_PREFIX = "override:"
+        private const val AUTO_PREFIX = "automatic:"
+        private const val TAG_PREFIX = "tags:"
+        private val LAST_CALCULATION = longPreferencesKey("last_calculation")
+        private val CACHE_VERSION = intPreferencesKey("app_group_cache_version")
+
+        @Volatile
+        private var instance: LauncherAppsRepository? = null
+
+        fun get(context: Context): LauncherAppsRepository =
+            instance ?: synchronized(this) {
+                instance ?: LauncherAppsRepository(context.applicationContext).also { instance = it }
+            }
     }
 }
