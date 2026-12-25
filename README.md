@@ -376,6 +376,52 @@ po jednej na sekcję wyników. Plan i decyzje: `docs/SEARCH_CATEGORY_RAIL.md` (l
 - TalkBack czyta ikony jako „Przejdź do: Aplikacje" / „Przejdź do: Launcher";
 - skasowanie tekstu przywraca indeks liter; indeks liter działa jak wcześniej.
 
+## Etap 10 — kontakty w pasku wyszukiwania (`E1`)
+
+Sekcja **Kontakty** (ikona sylwetki) między aplikacjami a akcjami launchera. Kontakty są
+domyślnie wyłączone i czytane wyłącznie w pamięci — nic nie trafia na dysk ani do kopii
+zapasowej. Plan i decyzje: `docs/CONTACTS_PLAN.md` (lokalnie).
+
+Bez zgody na kontakty (działa od razu po instalacji):
+
+- wpisz `600 100 200` (albo `+48 600-100-200`): w sekcji Kontakty są wiersze
+  **Zadzwoń pod 600 100 200** i **Dodaj kontakt**; „Zadzwoń" otwiera aplikację telefonu
+  z wpisanym numerem (nie dzwoni samo), „Dodaj kontakt" — okno nowego kontaktu z numerem;
+- klawisz wyszukiwania przy numerze otwiera wybieranie z numerem;
+- `60`, `2+2`, `1920/16`, `1.5` nie pokazują wierszy numeru;
+- `dodaj kontakt Jan Kowalski` → **Dodaj kontakt: Jan Kowalski** otwiera okno nowego kontaktu
+  z wypełnionym imieniem; `nowy kon` → samo **Dodaj kontakt**;
+- `jan` nie pokazuje żadnych kontaktów.
+
+Ustawienia i zgoda:
+
+- `kontakty` albo `wyszukiwanie` w pasku → akcja **Ustawienia wyszukiwania** otwiera stronę
+  **Ustawienia → Wyszukiwanie** (jest też na stronie głównej ustawień);
+- **Kontakty w wynikach** pokazuje „Wyłączone"; dotknięcie pyta o zgodę (systemowe okno);
+- zgoda → „Włączone"; odmowa → nadal „Wyłączone" i zdanie „Brak zgody na dostęp do kontaktów.";
+- druga odmowa (system nie pyta już) → przycisk **Otwórz ustawienia aplikacji**; po nadaniu tam
+  zgody i powrocie przełącznik jest „Włączone";
+- odebranie zgody w ustawieniach Androida i powrót do launchera → „Brak zgody", kontakty znikają
+  z wyników, wiersze numeru zostają; dotknięcie przełącznika wyłącza go;
+- ponowne dotknięcie przy „Włączone" wyłącza wyszukiwanie kontaktów.
+
+Z włączonymi kontaktami:
+
+- `jan`, `kow`, `jan k`, `jk` (inicjały) znajdują „Jan Kowalski"; polskie znaki i `ł` są
+  dopasowywane bez nich (`lukasz` → „Łukasz"); jedna litera nie pokazuje kontaktów;
+- najwyżej 3 kontakty; ulubione (gwiazdka) wyżej przy tym samym dopasowaniu;
+- dotknięcie kontaktu i klawisz wyszukiwania przy kontakcie jako pierwszym wyniku otwierają
+  kartę kontaktu; pole się czyści;
+- przytrzymanie: **Zadzwoń**, **SMS**, **Otwórz kontakt**; kontakt bez numeru ma tylko
+  „Otwórz kontakt"; przy kilku numerach „Zadzwoń"/„SMS" zamienia menu w listę numerów z typem
+  („Komórka 600 100 200"), numer domyślny pierwszy; „SMS" otwiera rozmowę w aplikacji SMS;
+- numer `600 1` pokazuje kontakty z takim numerem nad wierszami „Zadzwoń pod…"; numer zapisany
+  dokładnie w kontakcie chowa „Dodaj kontakt";
+- dodanie, zmiana nazwy i usunięcie kontaktu w aplikacji kontaktów jest widoczne w wynikach po
+  powrocie, bez restartu;
+- przy kilku sekcjach pasek kategorii ma ikonę sylwetki; nagłówek „Kontakty" stoi nad grupą;
+- pisanie z dużą książką adresową nie zwalnia (brak opóźnienia przy każdym znaku).
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.
