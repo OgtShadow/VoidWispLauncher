@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                 appsUiState.apps.firstOrNull { it.stableKey == selectedKey }
             }
             val weatherSummary = weatherSearchSummary(weatherUiState.widget)
+            LaunchedEffect(aiAppPackage) { appsViewModel.setAiTargetPackage(aiAppPackage) }
             LaunchedEffect(weatherSummary) { appsViewModel.setWeatherSummary(weatherSummary) }
             LaunchedEffect(
                 settingsUiState.isLoading,
@@ -159,9 +160,7 @@ class MainActivity : ComponentActivity() {
                 onSearchQueryChange = appsViewModel::setSearchQuery,
                 canPasteQuery = appsViewModel::canPasteSearchQuery,
                 onPasteQuery = appsViewModel::pasteSearchQuery,
-                onRunSearchAction = { actionId ->
-                    appsViewModel.runSearchAction(actionId, aiAppPackage)
-                },
+                onRunSearchAction = appsViewModel::runSearchAction,
                 onSubmitSearch = appsViewModel::submitSearch,
                 onRunSearchResult = appsViewModel::runSearchResult,
                 loadContactPhones = appsViewModel::contactPhones,

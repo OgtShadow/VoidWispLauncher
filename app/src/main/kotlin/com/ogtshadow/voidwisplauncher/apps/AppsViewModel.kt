@@ -30,7 +30,10 @@ import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.LauncherActionSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
+import com.ogtshadow.voidwisplauncher.search.WebSearchProvider
+import com.ogtshadow.voidwisplauncher.search.WebSearchTexts
 import com.ogtshadow.voidwisplauncher.search.ZoneCityRepository
+import com.ogtshadow.voidwisplauncher.search.builtInSearchEngines
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
@@ -94,6 +97,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     val uiState = _uiState.asStateFlow()
     private var refreshJob: Job? = null
     private var lastRefreshDay: Long? = null
+    private var aiTargetPackage: String? = null
     private val searchTraceCookie = AtomicInteger()
 
     /** Bieżąca pogoda jednym zdaniem (`O7`); `null`, gdy nie ma czego pokazać. */
@@ -133,6 +137,14 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 subtitleOf = { action ->
                     weatherSummary.value.takeIf { action == LauncherActionId.WEATHER }
                 }
+            ),
+            WebSearchProvider(
+                texts = WebSearchTexts(
+                    searchWith = { engineName, text ->
+                        application.getString(R.string.search_with_engine, engineName, text)
+                    },
+                    askAi = { text -> application.getString(R.string.search_ask_ai, text) }
+                )
             )
         )
     )
@@ -338,6 +350,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         when (payload) {
             is SearchResultPayload.App -> launchApp(payload.app)
             is SearchResultPayload.Answer -> copyAnswer(payload.copyText)
+            is SearchResultPayload.WebSearch -> searchWeb(payload.engineKey, payload.text)
+            is SearchResultPayload.AskAi -> askAi(payload.text)
+            is SearchResultPayload.FillQuery -> setSearchQuery(payload.text)
             is SearchResultPayload.LauncherAction -> onLauncherAction(payload.id)
             is SearchResultPayload.Contact -> performSearchAction(R.string.contacts_app_unavailable) {
                 contactActionsRepository.openContact(payload.id, payload.lookupKey)
@@ -391,18 +406,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * Wykonuje na tekście akcję paska wskazaną jej identyfikatorem (patrz `searchActionsFor`).
      * Do ostatnich wyszukiwań trafia tylko to, co ktoś świadomie wysłał poza launcher (`U6`).
      */
-    fun runSearchAction(actionId: SearchActionId, aiTargetPackage: String?) {
+    fun runSearchAction(actionId: SearchActionId) {
         val text = SearchQuery.of(_uiState.value.searchQuery).raw.trim()
         if (text.isEmpty()) return
         when (actionId) {
-            SearchActionId.AI -> performSearchAction(R.string.ai_unavailable) {
-                searchActionsRepository.searchWithAi(text, aiTargetPackage)
-                searchMemoryRepository.recordSearch(text)
-            }
-            SearchActionId.GOOGLE -> performSearchAction(R.string.google_unavailable) {
-                searchActionsRepository.searchGoogle(text)
-                searchMemoryRepository.recordSearch(text)
-            }
+            SearchActionId.AI -> askAi(text)
+            SearchActionId.GOOGLE -> searchWeb(builtInSearchEngines.first().key, text)
             SearchActionId.PLAY_STORE -> performSearchAction(R.string.play_store_unavailable) {
                 searchActionsRepository.searchPlayStore(text)
                 searchMemoryRepository.recordSearch(text)
@@ -411,6 +420,24 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 searchActionsRepository.shareText(text)
             }
         }
+    }
+
+    private fun askAi(text: String) = performSearchAction(R.string.ai_unavailable) {
+        searchActionsRepository.searchWithAi(text, aiTargetPackage)
+        searchMemoryRepository.recordSearch(text)
+    }
+
+    private fun searchWeb(engineKey: String, text: String) {
+        val engine = builtInSearchEngines.firstOrNull { it.key == engineKey } ?: return
+        performSearchAction(R.string.browser_unavailable) {
+            searchActionsRepository.searchWeb(engine, text)
+            searchMemoryRepository.recordSearch(text)
+        }
+    }
+
+    /** Pakiet wybranej aplikacji AI; `null` — systemowy wybór aplikacji. */
+    fun setAiTargetPackage(packageName: String?) {
+        aiTargetPackage = packageName
     }
 
     fun launchApp(app: LauncherApp) {

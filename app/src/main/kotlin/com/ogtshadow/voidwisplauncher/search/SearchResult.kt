@@ -41,6 +41,15 @@ sealed interface SearchResultPayload {
     /** Wybieranie wpisanego numeru (`K11`) — otwiera aplikację telefonu, samo nie dzwoni. */
     data class DialNumber(val number: String) : SearchResultPayload
 
+    /** Szukanie [text] w wyszukiwarce o skrócie [engineKey] (`S1`). */
+    data class WebSearch(val engineKey: String, val text: String) : SearchResultPayload
+
+    /** Pytanie do wybranej aplikacji AI (`S5`). */
+    data class AskAi(val text: String) : SearchResultPayload
+
+    /** Wpisuje [text] do pola zamiast cokolwiek otwierać (`S2`). */
+    data class FillQuery(val text: String) : SearchResultPayload
+
     /** Okno nowego kontaktu z wypełnionym numerem albo imieniem (`K11`, `K12`). */
     data class AddContact(val number: String?, val name: String?) : SearchResultPayload
 }

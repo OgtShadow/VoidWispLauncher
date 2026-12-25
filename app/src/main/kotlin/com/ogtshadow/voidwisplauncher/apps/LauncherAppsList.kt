@@ -205,6 +205,9 @@ fun LauncherAppsList(
                                 is SearchResultPayload.Answer,
                                 is SearchResultPayload.LauncherAction,
                                 is SearchResultPayload.DialNumber,
+                                is SearchResultPayload.WebSearch,
+                                is SearchResultPayload.AskAi,
+                                is SearchResultPayload.FillQuery,
                                 is SearchResultPayload.AddContact -> SearchResultRow(
                                     title = entry.result.title,
                                     subtitle = entry.result.subtitle,

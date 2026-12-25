@@ -12,18 +12,23 @@ import kotlinx.coroutines.coroutineScope
 data class SearchQuery(
     val raw: String,
     val normalized: String,
-    val mode: SearchMode = SearchMode.ALL
+    val mode: SearchMode = SearchMode.ALL,
+    val engineKey: String? = null
 ) {
     /** Nie ma czego szukać. Sam prefiks to już zapytanie: `>` pokazuje wszystkie akcje. */
     val isBlank: Boolean get() = normalized.isEmpty() && mode == SearchMode.ALL
 
     companion object {
-        fun of(text: String): SearchQuery {
-            val parsed = parseSearch(text)
+        fun of(
+            text: String,
+            engines: List<SearchEngine> = builtInSearchEngines
+        ): SearchQuery {
+            val parsed = parseSearch(text, engines.mapTo(HashSet(), SearchEngine::key))
             return SearchQuery(
                 raw = parsed.body,
                 normalized = normalizeAppSearchText(parsed.body.trim()),
-                mode = parsed.mode
+                mode = parsed.mode,
+                engineKey = parsed.engineKey
             )
         }
     }

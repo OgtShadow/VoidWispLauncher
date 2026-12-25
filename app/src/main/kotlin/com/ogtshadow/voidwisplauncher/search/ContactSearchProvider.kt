@@ -1,6 +1,7 @@
 package com.ogtshadow.voidwisplauncher.search
 
 import com.ogtshadow.voidwisplauncher.contacts.AddContactRequest
+import com.ogtshadow.voidwisplauncher.contacts.CONTACT_RESULT_LIMIT
 import com.ogtshadow.voidwisplauncher.contacts.ContactEntry
 import com.ogtshadow.voidwisplauncher.contacts.NumberActionId
 import com.ogtshadow.voidwisplauncher.contacts.PhoneQuery
@@ -9,6 +10,9 @@ import com.ogtshadow.voidwisplauncher.contacts.filterContactSearch
 import com.ogtshadow.voidwisplauncher.contacts.filterContactsByNumber
 import com.ogtshadow.voidwisplauncher.contacts.numberActionsFor
 import com.ogtshadow.voidwisplauncher.contacts.phoneQueryOf
+
+/** W trybie `@` kontakty nie dzielą miejsca z innymi sekcjami. */
+private const val CONTACT_ONLY_RESULT_LIMIT = 30
 
 /** Teksty wierszy sekcji Kontakty; z zewnątrz, żeby dostawca dał się testować na JVM. */
 data class ContactSearchTexts(
@@ -34,15 +38,16 @@ class ContactSearchProvider(
 
     override suspend fun search(query: SearchQuery): List<SearchResult> {
         val contacts = contactsSource()
+        val limit = if (query.mode == SearchMode.CONTACTS) CONTACT_ONLY_RESULT_LIMIT else CONTACT_RESULT_LIMIT
         val phoneQuery = phoneQueryOf(query.raw)
         if (phoneQuery != null) {
-            val matching = filterContactsByNumber(contacts, phoneQuery).map(::contactResult)
+            val matching = filterContactsByNumber(contacts, phoneQuery, limit).map(::contactResult)
             val actions = numberActionsFor(phoneQuery, contacts).map { action ->
                 numberActionResult(action, phoneQuery)
             }
             return matching + actions
         }
-        val matching = filterContactSearch(contacts, query.normalized).map(::contactResult)
+        val matching = filterContactSearch(contacts, query.normalized, limit).map(::contactResult)
         // `K12`: „dodaj kontakt [imię]" — też bez zgody na kontakty.
         val addContact = addContactRequestOf(query.raw)?.let(::addContactByNameResult)
         return matching + listOfNotNull(addContact)

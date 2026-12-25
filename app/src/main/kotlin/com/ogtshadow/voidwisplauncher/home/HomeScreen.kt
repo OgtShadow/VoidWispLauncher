@@ -682,7 +682,8 @@ private fun HomeContent(
                             aliasApps = appsUiState.apps,
                             searchEntries = searchEntries,
                             onRunResult = { payload ->
-                                keyboardController?.hide()
+                                // Po wpisaniu prefiksu pisze się dalej.
+                                if (payload !is SearchResultPayload.FillQuery) keyboardController?.hide()
                                 onRunSearchResult(payload)
                             },
                             loadContactPhones = loadContactPhones,
@@ -734,8 +735,9 @@ private fun HomeContent(
                         query = appsUiState.searchQuery,
                         onQueryChange = onSearchQueryChange,
                         onSubmit = {
+                            val firstPayload = searchUiState.results.firstOrNull()?.payload
                             onSubmitSearch()
-                            keyboardController?.hide()
+                            if (firstPayload !is SearchResultPayload.FillQuery) keyboardController?.hide()
                         },
                         focusRequester = focusRequester
                     )

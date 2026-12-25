@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import com.ogtshadow.voidwisplauncher.R
 
 class SearchActionsRepository(context: Context) {
@@ -59,14 +60,8 @@ class SearchActionsRepository(context: Context) {
         launch(chooser)
     }
 
-    fun searchGoogle(query: String) {
-        val uri = Uri.Builder()
-            .scheme("https")
-            .authority("www.google.com")
-            .appendPath("search")
-            .appendQueryParameter("q", query)
-            .build()
-        launch(Intent(Intent.ACTION_VIEW, uri))
+    fun searchWeb(engine: SearchEngine, query: String) {
+        launch(Intent(Intent.ACTION_VIEW, engine.urlFor(query).toUri()))
     }
 
     fun searchPlayStore(query: String) {
