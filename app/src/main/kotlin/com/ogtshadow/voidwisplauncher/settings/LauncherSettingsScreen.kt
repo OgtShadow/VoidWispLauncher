@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.ogtshadow.voidwisplauncher.R
+import com.ogtshadow.voidwisplauncher.apps.AppSelectionDialog
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.contacts.ContactsPermissionDenial
 import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
@@ -555,63 +556,4 @@ private fun PatternChoice(
             style = LauncherTypography.body
         )
     }
-}
-
-@Composable
-private fun AppSelectionDialog(
-    title: String,
-    apps: List<LauncherApp>,
-    emptyMessage: String,
-    clearLabel: String,
-    onSelect: (LauncherApp) -> Unit,
-    onClear: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            if (apps.isEmpty()) {
-                Text(emptyMessage)
-            } else {
-                LazyColumn(
-                    modifier = Modifier.heightIn(
-                        max = LauncherDimensions.appSelectionDialogMaxHeight
-                    )
-                ) {
-                    item(key = "clear-selection") {
-                        TextButton(
-                            onClick = onClear,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = clearLabel,
-                                modifier = Modifier.fillMaxWidth(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    items(apps, key = LauncherApp::stableKey) { app ->
-                        TextButton(
-                            onClick = { onSelect(app) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = app.label,
-                                modifier = Modifier.fillMaxWidth(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
-    )
 }

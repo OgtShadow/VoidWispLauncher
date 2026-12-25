@@ -114,5 +114,16 @@ private fun isAbbreviationOf(abbreviation: String, word: String): Boolean {
     return true
 }
 
+/** Dłuższy tekst to raczej wklejone zdanie niż druga nazwa aplikacji. */
+private const val MAX_ALIAS_LENGTH = 30
+
+/**
+ * Alias, który można dodać aplikacji, gdy zapytanie nic nie znalazło (`U5`); `null`, gdy tekst się
+ * na niego nie nadaje. Przecinek rozdziela tagi w edycji, więc nie może być częścią aliasu.
+ */
+fun aliasFromQuery(query: String): String? =
+    query.replace(',', ' ').trim().replace(Regex("\\s+"), " ")
+        .takeIf { it.length in 2..MAX_ALIAS_LENGTH && it.any(Char::isLetter) }
+
 fun includeHiddenAppsForSearchQuery(query: String): Boolean =
     query.trim().length >= 2

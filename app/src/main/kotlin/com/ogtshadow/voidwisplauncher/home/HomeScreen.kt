@@ -86,6 +86,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.AppsUiState
 import com.ogtshadow.voidwisplauncher.apps.AppGroupOverride
+import com.ogtshadow.voidwisplauncher.apps.aliasFromQuery
 import com.ogtshadow.voidwisplauncher.apps.isOwnLauncherPackage
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
@@ -635,6 +636,13 @@ private fun HomeContent(
                             onSetAppGroup = onSetAppGroup,
                             appTags = appsUiState.appTags,
                             onSetAppTags = onSetAppTags,
+                            // Uczenie paska w miejscu, w którym zawiódł (`U5`).
+                            aliasCandidate = if (searchResultsAreFresh) {
+                                aliasFromQuery(appsUiState.searchQuery)
+                            } else {
+                                null
+                            },
+                            aliasApps = appsUiState.apps,
                             searchEntries = searchEntries,
                             onRunResult = { payload ->
                                 keyboardController?.hide()

@@ -5,6 +5,15 @@ import org.junit.Test
 
 class AppSearchTest {
     @Test
+    fun aliasIsOfferedOnlyForNameLikeQueries() {
+        assertEquals("bank domowy", aliasFromQuery("  bank,  domowy "))
+        assertEquals("x2", aliasFromQuery("x2"))
+        assertEquals(null, aliasFromQuery("x"))
+        assertEquals(null, aliasFromQuery("123"))
+        assertEquals(null, aliasFromQuery("a".repeat(31)))
+    }
+
+    @Test
     fun hiddenAppsRequireTwoSearchCharacters() {
         assertEquals(false, includeHiddenAppsForSearchQuery("x"))
         assertEquals(false, includeHiddenAppsForSearchQuery(" "))

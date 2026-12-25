@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
@@ -69,6 +70,8 @@ fun LauncherAppsList(
     onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit,
     appTags: Map<String, List<String>>,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
+    aliasCandidate: String? = null,
+    aliasApps: List<LauncherApp> = emptyList(),
     searchEntries: List<SearchListEntry> = emptyList(),
     onRunResult: (SearchResultPayload) -> Unit = {},
     loadContactPhones: suspend (contactId: Long) -> List<ContactPhone> = { emptyList() },
@@ -76,6 +79,7 @@ fun LauncherAppsList(
 ) {
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
     var editingTagsText by remember { mutableStateOf("") }
+    var addingAlias by remember { mutableStateOf<String?>(null) }
     val isSearching = searchQuery.isNotBlank()
     Box(modifier = Modifier.fillMaxSize()) {
         when {
@@ -84,12 +88,26 @@ fun LauncherAppsList(
                 color = MaterialTheme.colorScheme.secondary
             )
 
-            (if (isSearching) searchEntries.isEmpty() else apps.isEmpty()) -> Text(
-                text = emptyMessage,
-                modifier = Modifier.align(Alignment.Center),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = LauncherTypography.body
-            )
+            (if (isSearching) searchEntries.isEmpty() else apps.isEmpty()) -> Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = LauncherSpacing.l),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = emptyMessage,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = LauncherTypography.body
+                )
+                if (aliasCandidate != null && aliasApps.isNotEmpty()) {
+                    TextButton(onClick = { addingAlias = aliasCandidate }) {
+                        Text(
+                            stringResource(R.string.app_add_alias, aliasCandidate),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
 
             else -> LazyColumn(
                 state = listState,
@@ -198,6 +216,18 @@ fun LauncherAppsList(
                 }
             }
         }
+    }
+    addingAlias?.let { alias ->
+        AppSelectionDialog(
+            title = stringResource(R.string.app_alias_choose, alias),
+            apps = aliasApps,
+            emptyMessage = stringResource(R.string.no_launcher_apps),
+            onSelect = { app ->
+                onSetAppTags(app, appTags[app.stableKey].orEmpty() + alias)
+                addingAlias = null
+            },
+            onDismiss = { addingAlias = null }
+        )
     }
     editingTagsApp?.let { app ->
         AlertDialog(

@@ -14,7 +14,9 @@
         <item>sb</item>
     </string-array>
     <string name="no_launcher_apps">Brak aplikacji do wyświetlenia.</string>
-    <string name="no_matching_apps">Brak aplikacji pasujących do wyszukiwania.</string>
+    <string name="no_matching_apps">Brak wyników.</string>
+    <string name="app_add_alias">Dodaj alias „%1$s”</string>
+    <string name="app_alias_choose">Alias „%1$s” dla aplikacji</string>
     <string name="apps_load_error">Nie udało się wczytać listy aplikacji.</string>
     <string name="app_launch_error">Nie można uruchomić tej aplikacji.</string>
     <string name="app_info">Informacje o aplikacji</string>
