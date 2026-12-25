@@ -387,4 +387,31 @@ class WeatherTest {
     fun otherExceptionsAreNotSwallowedAsStorageErrors() {
         handleStorageErrors(onError = { Unit }) { throw IllegalStateException() }
     }
+
+    @Test
+    fun firstFavoriteCachedWeatherUsesOnlyTheFirstFavorite() {
+        assertEquals(
+            WeatherResult.Available(first.name, forecast, cached = true),
+            firstFavoriteCachedWeather(StoredWeather(listOf(first, second), mapOf(first.id to forecast)))
+        )
+        assertEquals(
+            null,
+            firstFavoriteCachedWeather(StoredWeather(listOf(first, second), mapOf(second.id to forecast)))
+        )
+        assertEquals(null, firstFavoriteCachedWeather(StoredWeather(emptyList(), emptyMap())))
+    }
+
+    @Test
+    fun locationPermissionNoticeKeepsForecastAndMarksMissingPermission() {
+        val available = WeatherResult.Available(first.name, forecast, cached = false)
+
+        assertEquals(
+            available.copy(refreshError = WeatherError.LOCATION_PERMISSION),
+            withLocationPermissionNotice(available)
+        )
+        assertEquals(
+            WeatherResult.Error(WeatherError.LOCATION_UNAVAILABLE),
+            withLocationPermissionNotice(WeatherResult.Error(WeatherError.LOCATION_UNAVAILABLE))
+        )
+    }
 }

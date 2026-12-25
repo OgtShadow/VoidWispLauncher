@@ -158,7 +158,10 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    powrocie do launchera oraz po włączeniu ekranu, gdy launcher jest aktywny.
    Jeśli nie uda się ustalić lokalizacji telefonu, pobiera pogodę dla pierwszej
    ulubionej miejscowości i pokazuje jej nazwę. Bez ulubionych wyświetla błąd
-   lokalizacji. Brak uprawnienia do lokalizacji nadal wymaga przyznania zgody.
+   lokalizacji. Bez uprawnienia do lokalizacji widget i ekran pogody również
+   pokazują pierwszą ulubioną miejscowość, a ekran pogody dodatkowo wyjaśnia
+   brak zgody i ma przycisk **Zezwól na dostęp**. Bez ulubionych zostaje sam
+   komunikat o zgodzie.
    Ostatnia prognoza bieżącej lokalizacji oraz prognozy ulubionych miejscowości
    są wyświetlane z pamięci podczas odświeżania; zapisane dane i ewentualny
    błąd aktualizacji są oznaczone. Ekran pogody pokazuje też czas zapisu.

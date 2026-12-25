@@ -115,6 +115,21 @@ internal fun cachedCurrentWeather(stored: StoredWeather): WeatherResult.Availabl
         )
     }
 
+/** Zapisana prognoza pierwszej ulubionej lokalizacji, jeśli jest w cache. */
+internal fun firstFavoriteCachedWeather(stored: StoredWeather): WeatherResult.Available? {
+    val favorite = stored.locations.firstOrNull() ?: return null
+    return stored.cachedForecasts[favorite.id]?.let {
+        WeatherResult.Available(favorite.name, it, cached = true)
+    }
+}
+
+/**
+ * Bez zgody na lokalizację pokazujemy pierwszą ulubioną zamiast samego błędu, ale zostawiamy
+ * informację o brakującej zgodzie, żeby ekran pogody nadal mógł o nią poprosić.
+ */
+internal fun withLocationPermissionNotice(result: WeatherResult): WeatherResult =
+    (result as? WeatherResult.Available)?.copy(refreshError = WeatherError.LOCATION_PERMISSION) ?: result
+
 internal fun weatherWithRefreshError(
     previous: WeatherResult.Available?,
     error: WeatherError
@@ -178,7 +193,17 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 if (!hasInternet()) {
                     offlineWeather(stored)
                 } else if (!hasLocationPermission()) {
-                    WeatherResult.Error(WeatherError.LOCATION_PERMISSION)
+                    if (stored.locations.isEmpty()) {
+                        WeatherResult.Error(WeatherError.LOCATION_PERMISSION)
+                    } else {
+                        cached = firstFavoriteCachedWeather(stored)
+                        cached?.let { publishCurrent(withLocationPermissionNotice(it)) }
+                        withLocationPermissionNotice(
+                            fallbackWeather(stored.locations) {
+                                repository.fetchForecast(it, cache = true)
+                            }
+                        )
+                    }
                 } else {
                     cached = cachedCurrentWeather(stored)
                     cached?.let(::publishCurrent)
@@ -186,11 +211,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                     if (location == null) {
                         _state.update { it.copy(locationNameError = false) }
                         if (hasInternet()) {
-                            cached = stored.locations.firstOrNull()?.let { favorite ->
-                                stored.cachedForecasts[favorite.id]?.let {
-                                    WeatherResult.Available(favorite.name, it, cached = true)
-                                }
-                            }
+                            cached = firstFavoriteCachedWeather(stored)
                             cached?.let(::publishCurrent)
                             fallbackWeather(stored.locations) {
                                 repository.fetchForecast(it, cache = true)

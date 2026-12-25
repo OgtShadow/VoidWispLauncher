@@ -217,7 +217,17 @@ fun WeatherScreen(
                                 style = LauncherTypography.label
                             )
                         }
-                        if (result.refreshError != null) {
+                        if (result.refreshError == WeatherError.LOCATION_PERMISSION) {
+                            Text(
+                                stringResource(R.string.weather_location_privacy),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                style = LauncherTypography.label
+                            )
+                            TextButton(onClick = onRequestLocation) {
+                                Text(stringResource(R.string.weather_allow_location))
+                            }
+                        } else if (result.refreshError != null) {
                             Text(
                                 stringResource(
                                     if (result.refreshError == WeatherError.STORAGE_ERROR) {
