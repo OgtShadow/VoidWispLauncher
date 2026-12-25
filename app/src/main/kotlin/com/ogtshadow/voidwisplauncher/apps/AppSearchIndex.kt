@@ -9,7 +9,8 @@ class AppSearchEntry<T>(
     val stableKey: String,
     label: String,
     tags: List<String>,
-    val isHidden: Boolean
+    val isHidden: Boolean,
+    val categoryKeywords: List<String> = emptyList()
 ) {
     val normalizedLabel: String = normalizeAppSearchText(label)
     val labelWords: List<String> = searchWords(normalizedLabel)
@@ -23,13 +24,15 @@ class AppSearchEntry<T>(
  *   poziomu dopasowania, więc przy pisaniu niczego nie trzeba sortować.
  */
 class AppSearchIndex<T>(private val entries: List<AppSearchEntry<T>> = emptyList()) {
-    /** Najpierw trafienia w nazwę, poziomami [AppSearchMatch], potem trafienia w tagi. */
+    /** Najpierw trafienia w nazwę, poziomami [AppSearchMatch], potem w tagi, na końcu w kategorię. */
     fun search(normalizedQuery: String): List<T> {
         if (normalizedQuery.isEmpty()) return emptyList()
         val queryWords = searchWords(normalizedQuery)
         val includeHidden = includeHiddenAppsForSearchQuery(normalizedQuery)
         val byMatch = Array(AppSearchMatch.entries.size) { mutableListOf<T>() }
         val byTag = mutableListOf<T>()
+        val byCategory = mutableListOf<T>()
+        val searchCategories = normalizedQuery.length >= MIN_CATEGORY_QUERY_LENGTH
         for (entry in entries) {
             if (entry.isHidden && !includeHidden) continue
             val match = appSearchMatch(entry.normalizedLabel, entry.labelWords, normalizedQuery, queryWords)
@@ -39,9 +42,12 @@ class AppSearchIndex<T>(private val entries: List<AppSearchEntry<T>> = emptyList
                 match != null && !(entry.isHidden && match == AppSearchMatch.ABBREVIATION) ->
                     byMatch[match.ordinal] += entry.app
                 entry.normalizedTags.any { it.contains(normalizedQuery) } -> byTag += entry.app
+                searchCategories && !entry.isHidden &&
+                    entry.categoryKeywords.any { it.startsWith(normalizedQuery) } ->
+                    byCategory += entry.app
             }
         }
-        return byMatch.flatMap { it } + byTag
+        return byMatch.flatMap { it } + byTag + byCategory
     }
 
     /** Aplikacje z nazwą podobną do zapytania, od najmniejszej liczby literówek. Bez ukrytych. */
@@ -54,6 +60,9 @@ class AppSearchIndex<T>(private val entries: List<AppSearchEntry<T>> = emptyList
             .map { (app, _) -> app }
     }
 }
+
+/** Krótsze zapytanie pokazywałoby całą kategorię, zanim ktoś skończy pisać nazwę. */
+private const val MIN_CATEGORY_QUERY_LENGTH = 3
 
 /** Buduje [AppSearchIndex] z listy ułożonej alfabetycznie (tak zwraca ją `loadApps`). */
 fun launcherAppSearchIndex(
@@ -69,7 +78,8 @@ fun launcherAppSearchIndex(
                 stableKey = app.stableKey,
                 label = app.label,
                 tags = appTags[app.stableKey].orEmpty(),
-                isHidden = app.stableKey in hiddenKeys
+                isHidden = app.stableKey in hiddenKeys,
+                categoryKeywords = appCategoryKeywords(app.category)
             )
         }
     )

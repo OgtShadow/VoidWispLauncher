@@ -263,7 +263,8 @@ class LauncherAppsRepository private constructor(context: Context) {
         componentName = componentName,
         user = user,
         profileSerial = profileSerial,
-        label = label.toString()
+        label = label.toString(),
+        category = applicationInfo.category
     )
 
     companion object {

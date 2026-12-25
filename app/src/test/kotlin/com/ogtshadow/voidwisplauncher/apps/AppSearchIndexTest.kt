@@ -49,6 +49,32 @@ class AppSearchIndexTest {
     }
 
     @Test
+    fun categoryMatchesComeLastAndSkipHiddenApps() {
+        val index = AppSearchIndex(
+            listOf("Chess", "Gry planszowe", "IKO", "Sekret").map { label ->
+                AppSearchEntry(
+                    app = label,
+                    stableKey = label,
+                    label = label,
+                    tags = if (label == "IKO") listOf("gry") else emptyList(),
+                    isHidden = label == "Sekret",
+                    categoryKeywords = if (label == "IKO") emptyList() else appCategoryKeywords(
+                        android.content.pm.ApplicationInfo.CATEGORY_GAME
+                    )
+                )
+            }
+        )
+
+        assertEquals(listOf("Gry planszowe", "IKO", "Chess"), index.find("gry"))
+        assertEquals(listOf("Gry planszowe", "IKO"), index.find("gr"))
+    }
+
+    @Test
+    fun categoryKeywordsAreNormalized() {
+        (-1..8).flatMap(::appCategoryKeywords).forEach { assertEquals(it, normalizeAppSearchText(it)) }
+    }
+
+    @Test
     fun tagMatchesFollowNameMatches() {
         val index = index(
             "Bankomat", "mObywatel", "IKO",
