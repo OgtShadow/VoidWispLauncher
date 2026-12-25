@@ -422,6 +422,24 @@ Z włączonymi kontaktami:
 - przy kilku sekcjach pasek kategorii ma ikonę sylwetki; nagłówek „Kontakty" stoi nad grupą;
 - pisanie z dużą książką adresową nie zwalnia (brak opóźnienia przy każdym znaku).
 
+## Etap 12 — odpowiedzi w pasku (`B3`, `B4`, `B5`, `B7`)
+
+Nowa sekcja **Odpowiedź** (ikona „="), zawsze najbliżej pola. Wszystko działa bez sieci
+i bez nowych uprawnień.
+
+- `2+2*3` → **= 8**; `(2+2)*3` → 12; `0,1+0,2` → 0,3; `1920/16*9` → 1080;
+- `15% z 200` → 30, `200+10%` → 220; `1.5`, `2026` i niedokończone `2+` nie dają odpowiedzi;
+- dotknięcie i klawisz wyszukiwania kopiują wynik (bez odstępów w tysiącach), a tekst zostaje
+  w polu; Android 13+ sam potwierdza kopiowanie, na Androidzie 12 jest napis „Skopiowano";
+- `100-200` pokazuje odpowiedź **i** „Zadzwoń pod…"; `600-100-200` tylko numer;
+  `=600-100-200` tylko odpowiedź; `24/12/2026` nie jest liczone;
+- `20 km na mile`, `180 F na C`, `5 kg w lb`, `1 GB na MB`, `120 m na h` i `120 m na km`;
+- `która godzina w Tokio`, `godzina w Nowym Jorku`, `czas londyn` → godzina, a w drugiej linii
+  miasto i „jutro"/„wczoraj", gdy data jest inna; sprawdź kilka miast z polską nazwą;
+- `pogoda` → wiersz Pogoda ma drugą linię „3°C, Deszcz, Kraków" zgodną z widgetem i otwiera
+  ekran pogody; bez danych pogodowych wiersz nie ma drugiej linii;
+- przy czcionce 200% wiersze z drugą linią nie są ucięte.
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.
