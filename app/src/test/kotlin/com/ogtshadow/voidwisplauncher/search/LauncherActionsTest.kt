@@ -81,6 +81,6 @@ class LauncherActionsTest {
         val results = registry.search(SearchQuery.of("launcher"))
 
         assertTrue(results.size <= defaultSectionLimits.getValue(SearchSection.LAUNCHER))
-        assertEquals(results, results.launcherActionsOnly())
+        assertTrue(results.all { it.section == SearchSection.LAUNCHER })
     }
 }

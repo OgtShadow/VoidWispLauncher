@@ -94,8 +94,8 @@ import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.search.appsOnly
-import com.ogtshadow.voidwisplauncher.search.launcherActionsOnly
 import com.ogtshadow.voidwisplauncher.search.searchActionsFor
+import com.ogtshadow.voidwisplauncher.search.searchListEntries
 import com.ogtshadow.voidwisplauncher.search.shouldShowSectionHeaders
 import com.ogtshadow.voidwisplauncher.settings.LauncherBackgroundPattern
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsScreen
@@ -315,12 +315,15 @@ private fun HomeContent(
     val searchResultsAreFresh = searchUiState.query == appsUiState.searchQuery
     val searchApps = remember(searchUiState.results) { searchUiState.results.appsOnly() }
     val filteredApps = if (appsUiState.searchQuery.isBlank()) appsUiState.apps else searchApps
-    val searchLauncherActions = remember(searchUiState.results) {
-        searchUiState.results.launcherActionsOnly()
+    // Jedna lista elementów dla wyników i dla paska kategorii — patrz searchListEntries.
+    val computedSearchEntries = remember(searchUiState.results) {
+        searchListEntries(
+            results = searchUiState.results,
+            showHeaders = shouldShowSectionHeaders(searchUiState.results, SearchResult::section)
+        )
     }
-    val showSearchSectionHeaders = remember(searchUiState.results) {
-        shouldShowSectionHeaders(searchUiState.results, SearchResult::section)
-    }
+    val searchEntries =
+        if (appsUiState.searchQuery.isBlank()) emptyList() else computedSearchEntries
     // Akcje liczone tu, a nie w przepływie: funkcja jest czysta, więc pasek akcji pojawia się
     // razem z pierwszym znakiem, bez czekania na wyniki.
     val searchActions = remember(appsUiState.searchQuery) {
@@ -605,12 +608,7 @@ private fun HomeContent(
                             onSetAppGroup = onSetAppGroup,
                             appTags = appsUiState.appTags,
                             onSetAppTags = onSetAppTags,
-                            launcherActions = if (appsUiState.searchQuery.isBlank()) {
-                                emptyList()
-                            } else {
-                                searchLauncherActions
-                            },
-                            showSectionHeaders = showSearchSectionHeaders,
+                            searchEntries = searchEntries,
                             onRunLauncherAction = { action ->
                                 keyboardController?.hide()
                                 onRunLauncherAction(action)

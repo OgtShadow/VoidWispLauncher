@@ -41,8 +41,9 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
-import com.ogtshadow.voidwisplauncher.search.SearchResult
+import com.ogtshadow.voidwisplauncher.search.SearchListEntry
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
+import com.ogtshadow.voidwisplauncher.search.labelResource
 
 @Composable
 fun LauncherAppsList(
@@ -61,12 +62,12 @@ fun LauncherAppsList(
     onSetAppGroup: (LauncherApp, AppGroupOverride) -> Unit,
     appTags: Map<String, List<String>>,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
-    launcherActions: List<SearchResult> = emptyList(),
-    showSectionHeaders: Boolean = false,
+    searchEntries: List<SearchListEntry> = emptyList(),
     onRunLauncherAction: (LauncherActionId) -> Unit = {}
 ) {
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
     var editingTagsText by remember { mutableStateOf("") }
+    val isSearching = searchQuery.isNotBlank()
     Box(modifier = Modifier.fillMaxSize()) {
         when {
             apps.isEmpty() && isLoading -> CircularProgressIndicator(
@@ -74,7 +75,7 @@ fun LauncherAppsList(
                 color = MaterialTheme.colorScheme.secondary
             )
 
-            apps.isEmpty() && launcherActions.isEmpty() -> Text(
+            (if (isSearching) searchEntries.isEmpty() else apps.isEmpty()) -> Text(
                 text = emptyMessage,
                 modifier = Modifier.align(Alignment.Center),
                 color = MaterialTheme.colorScheme.onBackground,
@@ -137,38 +138,40 @@ fun LauncherAppsList(
                         }
                     }
                 } else {
-                    // Lista wyników jest odwrócona (pierwszy wynik przy polu wyszukiwania), więc
-                    // nagłówek sekcji idzie za jej wierszami, żeby na ekranie stał nad nimi.
-                    items(apps, key = LauncherApp::stableKey) { app ->
-                        LauncherAppRow(
-                            app,
-                            onLaunchApp,
-                            onAddToDock,
-                            onShowAppDetails,
-                            onSetAppGroup,
-                            onEditTags = { selected ->
-                                editingTagsApp = selected
-                                editingTagsText = appTags[selected.stableKey].orEmpty().joinToString(", ")
+                    // Kolejność i nagłówki wyznacza searchListEntries — z tej samej listy pasek
+                    // kategorii liczy pozycje sekcji.
+                    items(
+                        searchEntries,
+                        key = SearchListEntry::key,
+                        contentType = { entry ->
+                            when (entry) {
+                                is SearchListEntry.Header -> "header"
+                                is SearchListEntry.Result -> entry.result.section
                             }
-                        )
-                    }
-                    if (showSectionHeaders && apps.isNotEmpty()) {
-                        item(key = "section-apps") {
-                            SearchSectionHeader(stringResource(R.string.search_section_apps))
                         }
-                    }
-                    items(launcherActions, key = SearchResult::id) { result ->
-                        val actionId = (result.payload as? SearchResultPayload.LauncherAction)?.id
-                        if (actionId != null) {
-                            LauncherActionRow(
-                                title = result.title,
-                                onClick = { onRunLauncherAction(actionId) }
-                            )
-                        }
-                    }
-                    if (showSectionHeaders && launcherActions.isNotEmpty()) {
-                        item(key = "section-launcher") {
-                            SearchSectionHeader(stringResource(R.string.search_section_launcher))
+                    ) { entry ->
+                        when (entry) {
+                            is SearchListEntry.Header ->
+                                SearchSectionHeader(stringResource(entry.section.labelResource))
+
+                            is SearchListEntry.Result -> when (val payload = entry.result.payload) {
+                                is SearchResultPayload.App -> LauncherAppRow(
+                                    payload.app,
+                                    onLaunchApp,
+                                    onAddToDock,
+                                    onShowAppDetails,
+                                    onSetAppGroup,
+                                    onEditTags = { selected ->
+                                        editingTagsApp = selected
+                                        editingTagsText = appTags[selected.stableKey].orEmpty().joinToString(", ")
+                                    }
+                                )
+
+                                is SearchResultPayload.LauncherAction -> LauncherActionRow(
+                                    title = entry.result.title,
+                                    onClick = { onRunLauncherAction(payload.id) }
+                                )
+                            }
                         }
                     }
                 }

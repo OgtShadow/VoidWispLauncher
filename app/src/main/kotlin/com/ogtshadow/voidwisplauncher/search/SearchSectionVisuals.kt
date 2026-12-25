@@ -1,0 +1,16 @@
+package com.ogtshadow.voidwisplauncher.search
+
+import androidx.annotation.StringRes
+import com.ogtshadow.voidwisplauncher.R
+
+/**
+ * Jak sekcja wygląda na ekranie. Osobno od [SearchSection], żeby model wyników nie zależał od
+ * zasobów; `when` bez `else` wymusza opisanie każdej nowej sekcji.
+ */
+@get:StringRes
+val SearchSection.labelResource: Int
+    get() = when (this) {
+        SearchSection.APPS -> R.string.search_section_apps
+        SearchSection.LAUNCHER -> R.string.search_section_launcher
+        SearchSection.ACTIONS -> R.string.search_section_actions
+    }

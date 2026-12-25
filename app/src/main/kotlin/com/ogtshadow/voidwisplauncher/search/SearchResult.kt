@@ -41,7 +41,3 @@ data class SearchResult(
 /** Wyciąga aplikacje z wyników, zachowując ich kolejność. */
 fun List<SearchResult>.appsOnly(): List<LauncherApp> =
     mapNotNull { (it.payload as? SearchResultPayload.App)?.app }
-
-/** Wyniki z sekcji akcji launchera, w kolejności dostawcy. */
-fun List<SearchResult>.launcherActionsOnly(): List<SearchResult> =
-    filter { it.payload is SearchResultPayload.LauncherAction }
