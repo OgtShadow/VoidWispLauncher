@@ -47,17 +47,6 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 
-private enum class SettingsPage {
-    MAIN,
-    APPS,
-    APP_DEFAULTS,
-    APP_TAGS,
-    APP_HIDDEN,
-    APP_USAGE,
-    HOME,
-    APPEARANCE
-}
-
 @Composable
 fun LauncherSettingsScreen(
     settings: LauncherSettingsUiState,
@@ -97,19 +86,12 @@ fun LauncherSettingsScreen(
         apps.firstOrNull { it.stableKey == selectedKey }
     }
 
-    BackHandler {
-        if (settingsPage == SettingsPage.MAIN) {
-            onBack()
-        } else {
-            settingsPage = when (settingsPage) {
-                SettingsPage.APP_DEFAULTS,
-                SettingsPage.APP_TAGS,
-                SettingsPage.APP_HIDDEN,
-                SettingsPage.APP_USAGE -> SettingsPage.APPS
-                else -> SettingsPage.MAIN
-            }
-        }
+    fun navigateBack() {
+        val parent = settingsPage.parent()
+        if (parent == null) onBack() else settingsPage = parent
     }
+
+    BackHandler(onBack = ::navigateBack)
     LaunchedEffect(settings.errorMessage) {
         val message = settings.errorMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
@@ -138,19 +120,7 @@ fun LauncherSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
-                    onClick = {
-                        if (settingsPage == SettingsPage.MAIN) {
-                            onBack()
-                        } else {
-                            settingsPage = when (settingsPage) {
-                                SettingsPage.APP_DEFAULTS,
-                                SettingsPage.APP_TAGS,
-                                SettingsPage.APP_HIDDEN,
-                                SettingsPage.APP_USAGE -> SettingsPage.APPS
-                                else -> SettingsPage.MAIN
-                            }
-                        }
-                    },
+                    onClick = ::navigateBack,
                     contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
                 ) {
                     Text(stringResource(R.string.settings_back))
@@ -460,15 +430,6 @@ fun LauncherSettingsScreen(
             }
         )
     }
-}
-
-@Composable
-private fun SettingsSectionTitle(title: String) {
-    Text(
-        text = title,
-        color = MaterialTheme.colorScheme.onBackground,
-        style = LauncherTypography.title
-    )
 }
 
 @Composable
