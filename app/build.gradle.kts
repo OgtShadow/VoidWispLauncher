@@ -24,6 +24,14 @@ android {
         compose = true
     }
 
+    lint {
+        // Lint jest bramką jakości: każde nowe ostrzeżenie przerywa `lintDebug`.
+        warningsAsErrors = true
+        // Nowe wersje zależności to informacja do przeglądu, nie błąd — inaczej build psułby się
+        // sam przy każdym wydaniu biblioteki.
+        informational += setOf("NewerVersionAvailable", "GradleDependency", "AndroidGradlePluginVersion")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
