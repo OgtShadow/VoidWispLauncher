@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -356,20 +357,20 @@ private fun HomeContent(
             }
 
             override fun onPreScroll(
-                available: androidx.compose.ui.geometry.Offset,
+                available: Offset,
                 source: NestedScrollSource
-            ): androidx.compose.ui.geometry.Offset {
-                return androidx.compose.ui.geometry.Offset(
+            ): Offset {
+                return Offset(
                     x = 0f,
                     y = consumeScroll(available.y)
                 )
             }
 
             override fun onPostScroll(
-                consumed: androidx.compose.ui.geometry.Offset,
-                available: androidx.compose.ui.geometry.Offset,
+                consumed: Offset,
+                available: Offset,
                 source: NestedScrollSource
-            ): androidx.compose.ui.geometry.Offset {
+            ): Offset {
                 val consumedY = consumeScroll(available.y)
                 if (available.y > 0f && windowExpansionPx == 0f && !listState.canScrollBackward) {
                     pullDownDistancePx += available.y - consumedY
@@ -378,7 +379,7 @@ private fun HomeContent(
                         searchFocusRequest++
                     }
                 }
-                return androidx.compose.ui.geometry.Offset(0f, consumedY)
+                return Offset(0f, consumedY)
             }
 
             override suspend fun onPostFling(
