@@ -482,6 +482,7 @@ private fun PatternChoice(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = LauncherDimensions.minimumTouchTarget)
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
