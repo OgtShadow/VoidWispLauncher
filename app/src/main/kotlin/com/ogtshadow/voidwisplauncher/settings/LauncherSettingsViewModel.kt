@@ -66,7 +66,7 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
                             contactsSearchEnabled = stored.contactsSearchEnabled,
                             searchLearningEnabled = stored.searchLearningEnabled,
                             searchHistoryEnabled = stored.searchHistoryEnabled,
-                            searchEngines = SearchEngineSettings(defaultKey = stored.searchEngineKey),
+                            searchEngines = stored.searchEngines,
                             isLoading = false
                         )
                     }
@@ -104,6 +104,14 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
 
     fun setSearchEngine(engine: SearchEngine) {
         saveSetting { repository.setSearchEngine(engine.key) }
+    }
+
+    fun saveCustomSearchEngine(engine: SearchEngine, replacedKey: String?) {
+        saveSetting { repository.saveCustomSearchEngine(engine, replacedKey) }
+    }
+
+    fun removeCustomSearchEngine(engine: SearchEngine) {
+        saveSetting { repository.removeCustomSearchEngine(engine.key) }
     }
 
     /** Stan zgody sprawdzany przy każdym powrocie do launchera — zgodę można odebrać w systemie. */

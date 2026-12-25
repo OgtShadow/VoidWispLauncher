@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="pl">
     <string name="app_name">VoidWispLauncher</string>
     <string name="home_role_active">Domyślny ekran główny</string>
     <string name="home_role_unavailable">Rola launchera nie jest dostępna na tym urządzeniu.</string>
@@ -83,6 +83,17 @@
     <string name="settings_search_summary">Co pokazuje pasek wyszukiwania</string>
     <string name="settings_search_engines">Wyszukiwarki</string>
     <string name="settings_search_engine_prefix">Skrót: !%1$s</string>
+    <string name="settings_search_engine_add">Dodaj wyszukiwarkę</string>
+    <string name="settings_search_engine_edit">Edytuj wyszukiwarkę</string>
+    <string name="settings_search_engine_remove">Usuń wyszukiwarkę</string>
+    <string name="settings_search_engine_name">Nazwa</string>
+    <string name="settings_search_engine_key">Skrót po znaku !</string>
+    <string name="settings_search_engine_template">Adres</string>
+    <string name="settings_search_engine_template_hint" formatted="false">Wpisz %s w adresie tam, gdzie ma trafić szukany tekst.</string>
+    <string name="settings_search_engine_error_name">Podaj nazwę.</string>
+    <string name="settings_search_engine_error_key">Skrót to 1–10 cyfr lub liter bez polskich znaków.</string>
+    <string name="settings_search_engine_error_key_taken">Ten skrót jest już zajęty.</string>
+    <string name="settings_search_engine_error_template" formatted="false">Adres musi zaczynać się od https:// i mieć jedno %s.</string>
     <string name="settings_contacts_search">Kontakty w wynikach</string>
     <string name="settings_contacts_search_summary">Szukaj kontaktów po nazwie i numerze. Dane nie opuszczają telefonu.</string>
     <string name="settings_on">Włączone</string>

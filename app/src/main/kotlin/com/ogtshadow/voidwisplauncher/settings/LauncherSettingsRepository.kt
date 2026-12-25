@@ -5,6 +5,10 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ogtshadow.voidwisplauncher.search.SearchEngine
+import com.ogtshadow.voidwisplauncher.search.SearchEngineSettings
+import com.ogtshadow.voidwisplauncher.search.decodeSearchEngines
+import com.ogtshadow.voidwisplauncher.search.encodeSearchEngines
 import kotlinx.coroutines.flow.map
 
 private val Context.launcherSettingsDataStore by preferencesDataStore(
@@ -18,7 +22,7 @@ data class StoredLauncherSettings(
     val contactsSearchEnabled: Boolean,
     val searchLearningEnabled: Boolean,
     val searchHistoryEnabled: Boolean,
-    val searchEngineKey: String?
+    val searchEngines: SearchEngineSettings
 )
 
 class LauncherSettingsRepository(context: Context) {
@@ -32,7 +36,10 @@ class LauncherSettingsRepository(context: Context) {
             contactsSearchEnabled = preferences[CONTACTS_SEARCH_ENABLED] ?: false,
             searchLearningEnabled = preferences[SEARCH_LEARNING_ENABLED] ?: true,
             searchHistoryEnabled = preferences[SEARCH_HISTORY_ENABLED] ?: true,
-            searchEngineKey = preferences[SEARCH_ENGINE_KEY]
+            searchEngines = SearchEngineSettings(
+                custom = decodeSearchEngines(preferences[CUSTOM_SEARCH_ENGINES]),
+                defaultKey = preferences[SEARCH_ENGINE_KEY]
+            )
         )
     }
 
@@ -72,6 +79,30 @@ class LauncherSettingsRepository(context: Context) {
         setString(SEARCH_ENGINE_KEY, key)
     }
 
+    /** @param replacedKey skrót edytowanej wyszukiwarki; `null`, gdy dodajemy nową. */
+    suspend fun saveCustomSearchEngine(engine: SearchEngine, replacedKey: String?) {
+        dataStore.edit { preferences ->
+            val engines = decodeSearchEngines(preferences[CUSTOM_SEARCH_ENGINES])
+            val index = engines.indexOfFirst { it.key == replacedKey }
+            preferences[CUSTOM_SEARCH_ENGINES] = encodeSearchEngines(
+                if (index < 0) engines + engine else engines.toMutableList().also { it[index] = engine }
+            )
+            // Zmiana skrótu nie może po cichu zmienić domyślnej wyszukiwarki.
+            if (replacedKey != null && preferences[SEARCH_ENGINE_KEY] == replacedKey) {
+                preferences[SEARCH_ENGINE_KEY] = engine.key
+            }
+        }
+    }
+
+    suspend fun removeCustomSearchEngine(key: String) {
+        dataStore.edit { preferences ->
+            preferences[CUSTOM_SEARCH_ENGINES] = encodeSearchEngines(
+                decodeSearchEngines(preferences[CUSTOM_SEARCH_ENGINES]).filterNot { it.key == key }
+            )
+            if (preferences[SEARCH_ENGINE_KEY] == key) preferences.remove(SEARCH_ENGINE_KEY)
+        }
+    }
+
     private suspend fun setString(key: androidx.datastore.preferences.core.Preferences.Key<String>, value: String?) {
         dataStore.edit { preferences ->
             if (value == null) {
@@ -90,5 +121,6 @@ class LauncherSettingsRepository(context: Context) {
         val SEARCH_LEARNING_ENABLED = booleanPreferencesKey("search_learning_enabled")
         val SEARCH_HISTORY_ENABLED = booleanPreferencesKey("search_history_enabled")
         val SEARCH_ENGINE_KEY = stringPreferencesKey("search_engine")
+        val CUSTOM_SEARCH_ENGINES = stringPreferencesKey("custom_search_engines")
     }
 }

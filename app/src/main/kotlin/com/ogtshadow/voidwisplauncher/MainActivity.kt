@@ -201,6 +201,8 @@ class MainActivity : ComponentActivity() {
                 onSetSearchHistoryEnabled = settingsViewModel::setSearchHistoryEnabled,
                 onClearSearchMemory = appsViewModel::clearSearchMemory,
                 onSetSearchEngine = settingsViewModel::setSearchEngine,
+                onSaveSearchEngine = settingsViewModel::saveCustomSearchEngine,
+                onRemoveSearchEngine = settingsViewModel::removeCustomSearchEngine,
                 onDismissError = appsViewModel::dismissError,
                 onDismissHomeError = homeViewModel::dismissError,
                 onDismissDockError = dockViewModel::dismissError,

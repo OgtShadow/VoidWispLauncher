@@ -73,6 +73,8 @@ fun LauncherSettingsScreen(
     onSetSearchHistoryEnabled: (Boolean) -> Unit,
     onClearSearchMemory: () -> Unit,
     onSetSearchEngine: (SearchEngine) -> Unit,
+    onSaveSearchEngine: (engine: SearchEngine, replacedKey: String?) -> Unit,
+    onRemoveSearchEngine: (SearchEngine) -> Unit,
     onRestoreHiddenApp: (LauncherApp) -> Unit,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
     onDismissError: () -> Unit,
@@ -82,6 +84,8 @@ fun LauncherSettingsScreen(
     var selectingWeatherApp by remember { mutableStateOf(false) }
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
     var editingTagsText by remember { mutableStateOf("") }
+    var addingSearchEngine by remember { mutableStateOf(false) }
+    var editingSearchEngine by remember { mutableStateOf<SearchEngine?>(null) }
     var settingsPage by remember { mutableStateOf(initialPage) }
     val snackbarHostState = remember { SnackbarHostState() }
     val defaultAiApp = apps.firstOrNull {
@@ -464,8 +468,21 @@ fun LauncherSettingsScreen(
                                 SearchEngineRow(
                                     engine = engine,
                                     isDefault = engine == settings.searchEngines.defaultEngine,
-                                    onSelect = { onSetSearchEngine(engine) }
+                                    onSelect = { onSetSearchEngine(engine) },
+                                    onEdit = if (engine in settings.searchEngines.custom) {
+                                        { editingSearchEngine = engine }
+                                    } else {
+                                        null
+                                    }
                                 )
+                            }
+                            item(key = "add-engine") {
+                                TextButton(
+                                    onClick = { addingSearchEngine = true },
+                                    contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
+                                ) {
+                                    Text(stringResource(R.string.settings_search_engine_add))
+                                }
                             }
                         }
                     }
@@ -480,6 +497,27 @@ fun LauncherSettingsScreen(
         )
     }
 
+    if (addingSearchEngine || editingSearchEngine != null) {
+        val edited = editingSearchEngine
+        fun close() {
+            addingSearchEngine = false
+            editingSearchEngine = null
+        }
+        SearchEngineDialog(
+            edited = edited,
+            takenKeys = settings.searchEngines.engines.map(SearchEngine::key).toSet() -
+                setOfNotNull(edited?.key),
+            onSave = { engine ->
+                onSaveSearchEngine(engine, edited?.key)
+                close()
+            },
+            onRemove = {
+                edited?.let(onRemoveSearchEngine)
+                close()
+            },
+            onDismiss = ::close
+        )
+    }
     if (selectingAiApp) {
         AppSelectionDialog(
             title = stringResource(R.string.settings_ai_app),

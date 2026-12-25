@@ -463,6 +463,23 @@ i bez nowych uprawnień.
 Pomiar wydajności: benchmark `searchTypingMatch` / `searchTypingTypo` (Etap 7) na commicie
 `bedeb2f` („przed") i na końcu etapu („po").
 
+## Etap 14 — wyszukiwarki i prefiksy (`C1`–`C3`, `D1`)
+
+- `!w kraków` → **Wikipedia: kraków**; dotknięcie i klawisz wyszukiwania otwierają wyniki; tak
+  samo `!g`, `!d`, `!yt`, `!gh`, `!m`; polskie znaki, `&` i `+` w tekście docierają bez zmian;
+- samo `!` → lista wyszukiwarek; dotknięcie wpisuje prefiks i klawiatura zostaje;
+- `!xyz kot` szuka zwyczajnie, bez błędu;
+- `? jak ugotować ryż` → **Zapytaj AI: …** wysyła tekst do wybranej aplikacji AI;
+- `@jan` pokazuje tylko kontakty; przy wyłączonych kontaktach jest zdanie „Wyszukiwanie kontaktów
+  jest wyłączone."; `>` pokazuje wszystkie akcje launchera; `=600-100-200` tylko wynik działania;
+- klawisz wyszukiwania przy „Brak wyników." otwiera domyślną wyszukiwarkę;
+- Ustawienia → Wyszukiwanie → Wyszukiwarki: wybór domyślnej zmienia nazwę przycisku pod polem;
+- **Dodaj wyszukiwarkę**: nazwa `Allegro`, skrót `al`, adres
+  `https://allegro.pl/listing?string=%s` → `!al klawiatura` działa; `http://`, brak `%s` albo
+  zajęty skrót pokazują zdanie z powodem; edycja i usunięcie działają, a po usunięciu domyślnej
+  wraca Google;
+- formularz mieści się nad klawiaturą, także przy czcionce 200%.
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.

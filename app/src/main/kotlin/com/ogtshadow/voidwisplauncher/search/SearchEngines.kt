@@ -1,7 +1,12 @@
 package com.ogtshadow.voidwisplauncher.search
 
+import java.net.URI
+import java.net.URISyntaxException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
  * Wyszukiwarka dostępna po prefiksie `!skrót` (`S1`).
@@ -35,12 +40,72 @@ fun SearchEngine.urlFor(text: String): String = template.replace(
 
 /** Wszystkie dostępne wyszukiwarki i ta, której używa przycisk pod polem (`S4`). */
 data class SearchEngineSettings(
-    val engines: List<SearchEngine> = builtInSearchEngines,
+    val custom: List<SearchEngine> = emptyList(),
     val defaultKey: String? = null
 ) {
+    val engines: List<SearchEngine> = builtInSearchEngines + custom
+
     /** Usunięta albo nieznana domyślna wraca do pierwszej na liście. */
     val defaultEngine: SearchEngine
         get() = engines.firstOrNull { it.key == defaultKey } ?: engines.first()
 
     fun find(key: String): SearchEngine? = engines.firstOrNull { it.key == key }
+}
+
+/** Dlaczego własnej wyszukiwarki nie da się zapisać (`S3`). */
+enum class SearchEngineError { NAME, KEY, KEY_TAKEN, TEMPLATE }
+
+private val engineKeyPattern = Regex("[a-z0-9]{1,10}")
+
+/** Ujednolica to, co wpisano w formularzu: skrót bez `!` i małymi literami. */
+fun searchEngineFromInput(name: String, key: String, template: String) = SearchEngine(
+    key = key.trim().removePrefix("!").lowercase(),
+    name = name.trim(),
+    template = template.trim()
+)
+
+/** @param takenKeys skróty innych wyszukiwarek, także wbudowanych. */
+fun validateSearchEngine(engine: SearchEngine, takenKeys: Set<String>): SearchEngineError? = when {
+    engine.name.isEmpty() -> SearchEngineError.NAME
+    !engineKeyPattern.matches(engine.key) -> SearchEngineError.KEY
+    engine.key in takenKeys -> SearchEngineError.KEY_TAKEN
+    !isValidTemplate(engine.template) -> SearchEngineError.TEMPLATE
+    else -> null
+}
+
+/** Tylko `https`, jedno `%s` i to poza nazwą serwera — inaczej tekst wybierałby stronę. */
+private fun isValidTemplate(template: String): Boolean {
+    if (!template.startsWith("https://")) return false
+    if (template.split(QUERY_PLACEHOLDER).size != 2) return false
+    fun hostWith(text: String): String? = try {
+        URI(template.replace(QUERY_PLACEHOLDER, text)).host
+    } catch (_: URISyntaxException) {
+        null
+    }
+    val host = hostWith("a")
+    return host != null && '.' in host && host == hostWith("b")
+}
+
+fun encodeSearchEngines(engines: List<SearchEngine>): String {
+    val array = JSONArray()
+    engines.forEach { engine ->
+        array.put(
+            JSONObject()
+                .put("key", engine.key)
+                .put("name", engine.name)
+                .put("template", engine.template)
+        )
+    }
+    return array.toString()
+}
+
+/** Uszkodzony zapis to brak własnych wyszukiwarek; wbudowane działają zawsze. */
+fun decodeSearchEngines(json: String?): List<SearchEngine> = try {
+    val array = JSONArray(json ?: "[]")
+    List(array.length()) { index ->
+        val entry = array.getJSONObject(index)
+        SearchEngine(entry.getString("key"), entry.getString("name"), entry.getString("template"))
+    }
+} catch (_: JSONException) {
+    emptyList()
 }
