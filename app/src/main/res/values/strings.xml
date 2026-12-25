@@ -136,7 +136,6 @@
     <string name="weather_no_daily_forecast">Brak prognozy na kolejne dni.</string>
     <string name="weather_daily_temperatures">%1$d° / %2$d°</string>
     <string name="weather_attribution_source">Pogoda: Open-Meteo</string>
-    <string name="weather_attribution_widget">Open-Meteo</string>
     <string name="weather_attribution_license">CC BY 4.0</string>
     <string name="weather_attribution_geocoding">Lokalizacje: GeoNames / Open-Meteo</string>
     <string name="weather_attribution_geocoding_license">CC BY-NC 4.0</string>

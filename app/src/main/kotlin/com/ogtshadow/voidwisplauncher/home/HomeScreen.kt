@@ -673,11 +673,14 @@ private fun LauncherHeader(
             .padding(LauncherSpacing.s)
     ) {
         val textMeasurer = rememberTextMeasurer()
-        val measuredWidth = textMeasurer.measure(
-            text = homeUiState.timeText,
-            style = LauncherTypography.clock,
-            maxLines = 1
-        ).size.width
+        // Pomiar tylko przy zmianie godziny, nie przy każdej rekompozycji nagłówka.
+        val measuredWidth = remember(textMeasurer, homeUiState.timeText) {
+            textMeasurer.measure(
+                text = homeUiState.timeText,
+                style = LauncherTypography.clock,
+                maxLines = 1
+            ).size.width
+        }
         val availableWidth = with(LocalDensity.current) { maxWidth.toPx() }
         val clockScale = if (measuredWidth > 0) {
             (availableWidth / measuredWidth).coerceAtMost(1f)
@@ -765,7 +768,11 @@ private fun LauncherHeader(
                                     weather.forecast.isDay,
                                     LauncherDimensions.weatherWidgetIconSize
                                 )
-                                val precipitation = weather.forecast.widgetPrecipitation(java.time.Instant.now())
+                                // Bieżąca godzina prognozy zmienia się najwyżej co minutę — razem z
+                                // tekstem zegara — więc tylko wtedy liczymy ją od nowa.
+                                val precipitation = remember(weather.forecast, homeUiState.timeText) {
+                                    weather.forecast.widgetPrecipitation(java.time.Instant.now())
+                                }
                                 Text(
                                     if (precipitation != null) {
                                         stringResource(
@@ -783,8 +790,6 @@ private fun LauncherHeader(
                                     style = LauncherTypography.label.copy(fontFeatureSettings = "tnum")
                                 )
                             }
-                            val attribution = stringResource(R.string.weather_attribution_widget)
-                            val attributionColor = MaterialTheme.colorScheme.onSurfaceVariant
                             Box(
                                 modifier = Modifier.heightIn(min = LauncherSpacing.xs)
                             )
