@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ikona aplikacji (poza Compose): te same wartości co LauncherColors.background i textPrimary. -->
+    <color name="launcher_icon_background">#000000</color>
+    <color name="launcher_icon_foreground">#EAEAEA</color>
+</resources>
