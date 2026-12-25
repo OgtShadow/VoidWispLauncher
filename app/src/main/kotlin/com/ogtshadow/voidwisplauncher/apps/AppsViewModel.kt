@@ -17,6 +17,8 @@ import com.ogtshadow.voidwisplauncher.search.SearchProviderRegistry
 import com.ogtshadow.voidwisplauncher.search.SearchQuery
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.search.appsOnly
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +44,8 @@ data class AppsUiState(
     val hiddenApps: List<LauncherApp> = emptyList(),
     val appTags: Map<String, List<String>> = emptyMap(),
     val usageAccessGranted: Boolean = false,
+    /** Rośnie przy każdej zmianie pakietu zgłoszonej przez system — sygnał, że ikony mogły się zmienić. */
+    val packagesRevision: Int = 0,
     val isLoading: Boolean = true,
     val searchQuery: String = "",
     val errorMessage: String? = null
@@ -64,6 +68,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(AppsUiState())
     val uiState = _uiState.asStateFlow()
     private var refreshJob: Job? = null
+    private var lastRefreshDay: Long? = null
 
     private val searchRegistry = SearchProviderRegistry(
         providers = listOf(
@@ -91,23 +96,26 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         )
 
     private val callback = object : LauncherApps.Callback() {
-        override fun onPackageAdded(packageName: String, user: android.os.UserHandle) = refreshApps()
+        override fun onPackageAdded(packageName: String, user: android.os.UserHandle) =
+            onPackagesChanged()
 
-        override fun onPackageChanged(packageName: String, user: android.os.UserHandle) = refreshApps()
+        override fun onPackageChanged(packageName: String, user: android.os.UserHandle) =
+            onPackagesChanged()
 
-        override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) = refreshApps()
+        override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) =
+            onPackagesChanged()
 
         override fun onPackagesAvailable(
             packageNames: Array<out String>,
             user: android.os.UserHandle,
             replacing: Boolean
-        ) = refreshApps()
+        ) = onPackagesChanged()
 
         override fun onPackagesUnavailable(
             packageNames: Array<out String>,
             user: android.os.UserHandle,
             replacing: Boolean
-        ) = refreshApps()
+        ) = onPackagesChanged()
     }
 
     init {
@@ -143,6 +151,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                         isLoading = false
                     )
                 }
+                lastRefreshDay = utcEpochDay()
             } catch (exception: SecurityException) {
                 Log.e(TAG, "Unable to read launcher activities", exception)
                 showError(R.string.apps_load_error)
@@ -163,9 +172,29 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Wołane przy powrocie na ekran główny. Pełne przeładowanie tylko wtedy, gdy mogło się zmienić
+     * coś, czego nie zgłasza `LauncherApps.Callback` — patrz [shouldRefreshAppsOnResume].
+     */
     fun refreshUsageAccess() {
+        val state = _uiState.value
+        val shouldRefresh = shouldRefreshAppsOnResume(
+            isLoading = state.isLoading,
+            knownUsageAccess = state.usageAccessGranted,
+            currentUsageAccess = repository.hasUsageStatsAccess(),
+            lastRefreshDay = lastRefreshDay,
+            today = utcEpochDay()
+        )
+        if (shouldRefresh) refreshApps()
+    }
+
+    private fun onPackagesChanged() {
+        _uiState.update { it.copy(packagesRevision = it.packagesRevision + 1) }
         refreshApps()
     }
+
+    private fun utcEpochDay(): Long =
+        Instant.now().atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
 
     fun setAppTags(app: LauncherApp, tags: List<String>) {
         viewModelScope.launch {
