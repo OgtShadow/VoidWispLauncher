@@ -76,6 +76,15 @@
     <string name="settings_pattern_minimal">Czysta czerń</string>
     <string name="settings_pattern_grid">Cienka siatka</string>
     <string name="settings_pattern_orbits">Orbity</string>
+    <string name="settings_search_heading">Wyszukiwanie</string>
+    <string name="settings_search_summary">Co pokazuje pasek wyszukiwania</string>
+    <string name="settings_contacts_search">Kontakty w wynikach</string>
+    <string name="settings_contacts_search_summary">Szukaj kontaktów po nazwie i numerze. Dane nie opuszczają telefonu.</string>
+    <string name="settings_contacts_on">Włączone</string>
+    <string name="settings_contacts_off">Wyłączone</string>
+    <string name="settings_contacts_no_permission">Brak zgody</string>
+    <string name="settings_contacts_denied">Brak zgody na dostęp do kontaktów.</string>
+    <string name="settings_open_app_settings">Otwórz ustawienia aplikacji</string>
     <string name="settings_storage_error">Nie udało się odczytać ani zapisać ustawień.</string>
     <string name="search_with_ai">AI</string>
     <string name="search_google">Google</string>
@@ -98,6 +107,7 @@
     <string name="launcher_action_app_tags">Tagi aplikacji</string>
     <string name="launcher_action_background_pattern">Wzór tła</string>
     <string name="launcher_action_default_launcher">Domyślny launcher</string>
+    <string name="launcher_action_search_settings">Ustawienia wyszukiwania</string>
     <string name="wallpaper_picker_unavailable">Nie można otworzyć wyboru tapety.</string>
     <string name="share_text_title">Udostępnij tekst</string>
     <string name="ai_unavailable">Nie znaleziono aplikacji do wysłania tekstu.</string>

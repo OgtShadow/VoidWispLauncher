@@ -40,6 +40,10 @@ enum class LauncherActionId(val labelResource: Int, val keywords: List<String>) 
     DEFAULT_LAUNCHER(
         R.string.launcher_action_default_launcher,
         listOf("domyslny launcher", "ekran glowny", "home")
+    ),
+    SEARCH_SETTINGS(
+        R.string.launcher_action_search_settings,
+        listOf("ustawienia wyszukiwania", "wyszukiwanie", "kontakty", "search")
     )
 }
 

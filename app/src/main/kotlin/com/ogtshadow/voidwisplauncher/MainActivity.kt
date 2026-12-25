@@ -2,13 +2,17 @@ package com.ogtshadow.voidwisplauncher
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -22,6 +26,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import com.ogtshadow.voidwisplauncher.apps.AppsViewModel
+import com.ogtshadow.voidwisplauncher.contacts.ContactsToggleAction
+import com.ogtshadow.voidwisplauncher.contacts.contactsToggleAction
 import com.ogtshadow.voidwisplauncher.dock.DockViewModel
 import com.ogtshadow.voidwisplauncher.home.HomeScreen
 import com.ogtshadow.voidwisplauncher.home.HomeViewModel
@@ -53,6 +59,25 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) {
         updateHomeRoleState()
+    }
+
+    private val contactsPermissionRequest = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        settingsViewModel.onContactsPermissionResult(
+            granted = granted,
+            shouldShowRationale = shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)
+        )
+    }
+
+    // Ustawienia aplikacji otwierane są tylko z przełącznika kontaktów: zgoda udzielona tam włącza
+    // wyszukiwanie kontaktów, tak jak zgoda z okna systemowego.
+    private val contactsAppSettingsRequest = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val granted = hasContactsPermission()
+        settingsViewModel.updateContactsPermission(granted)
+        if (granted) settingsViewModel.setContactsSearchEnabled(true)
     }
 
     private val usageAccessRequest = registerForActivityResult(
@@ -143,6 +168,8 @@ class MainActivity : ComponentActivity() {
                 onSetAiApp = settingsViewModel::setAiApp,
                 onSetWeatherApp = settingsViewModel::setWeatherApp,
                 onSetBackgroundPattern = settingsViewModel::setBackgroundPattern,
+                onToggleContactsSearch = ::toggleContactsSearch,
+                onOpenAppSettings = ::openContactsAppSettings,
                 onDismissError = appsViewModel::dismissError,
                 onDismissHomeError = homeViewModel::dismissError,
                 onDismissDockError = dockViewModel::dismissError,
@@ -166,6 +193,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         weatherViewModel.refreshCurrent()
         appsViewModel.refreshUsageAccess()
+        settingsViewModel.updateContactsPermission(hasContactsPermission())
     }
 
     override fun onStop() {
@@ -180,6 +208,39 @@ class MainActivity : ComponentActivity() {
         homeViewModel.onHomeIntent()
         appsViewModel.clearSearchQuery()
         updateHomeRoleState()
+    }
+
+    private fun hasContactsPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun toggleContactsSearch() {
+        val settings = settingsViewModel.uiState.value
+        when (
+            contactsToggleAction(
+                enabled = settings.contactsSearchEnabled,
+                permissionGranted = hasContactsPermission(),
+                denial = settings.contactsPermissionDenial
+            )
+        ) {
+            ContactsToggleAction.DISABLE -> settingsViewModel.setContactsSearchEnabled(false)
+            ContactsToggleAction.ENABLE -> settingsViewModel.setContactsSearchEnabled(true)
+            ContactsToggleAction.REQUEST_PERMISSION ->
+                contactsPermissionRequest.launch(Manifest.permission.READ_CONTACTS)
+            ContactsToggleAction.OPEN_APP_SETTINGS -> openContactsAppSettings()
+        }
+    }
+
+    private fun openContactsAppSettings() {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", packageName, null)
+        )
+        try {
+            contactsAppSettingsRequest.launch(intent)
+        } catch (exception: ActivityNotFoundException) {
+            Log.w(TAG, "App details settings unavailable", exception)
+        }
     }
 
     private fun requestHomeRole() {
@@ -202,5 +263,9 @@ class MainActivity : ComponentActivity() {
         val isAvailable = roleManager?.isRoleAvailable(RoleManager.ROLE_HOME) == true
         val isHeld = isAvailable && roleManager.isRoleHeld(RoleManager.ROLE_HOME)
         homeViewModel.updateHomeRole(isAvailable = isAvailable, isHeld = isHeld)
+    }
+
+    private companion object {
+        const val TAG = "MainActivity"
     }
 }

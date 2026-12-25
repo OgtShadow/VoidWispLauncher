@@ -177,6 +177,8 @@ fun HomeScreen(
     onSetWeatherApp: (LauncherApp?) -> Unit,
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
     onOpenUsageAccess: () -> Unit,
+    onToggleContactsSearch: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onDismissError: () -> Unit,
     onDismissHomeError: () -> Unit,
     onDismissDockError: () -> Unit,
@@ -218,6 +220,7 @@ fun HomeScreen(
             LauncherActionId.APP_TAGS -> openSettings(SettingsPage.APP_TAGS)
             LauncherActionId.BACKGROUND_PATTERN -> openSettings(SettingsPage.APPEARANCE)
             LauncherActionId.DEFAULT_LAUNCHER -> openSettings(SettingsPage.HOME)
+            LauncherActionId.SEARCH_SETTINGS -> openSettings(SettingsPage.SEARCH)
         }
     }
 
@@ -237,6 +240,8 @@ fun HomeScreen(
                     onSetWeatherApp = onSetWeatherApp,
                     onSetBackgroundPattern = onSetBackgroundPattern,
                     onOpenUsageAccess = onOpenUsageAccess,
+                    onToggleContactsSearch = onToggleContactsSearch,
+                    onOpenAppSettings = onOpenAppSettings,
                     onRestoreHiddenApp = { app -> onSetAppGroup(app, AppGroupOverride.AUTO) },
                     appTags = appsUiState.appTags,
                     onSetAppTags = onSetAppTags,

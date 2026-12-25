@@ -12,7 +12,7 @@ class SettingsPageTest {
 
     @Test
     fun sectionsReturnToMainPage() {
-        listOf(SettingsPage.APPS, SettingsPage.HOME, SettingsPage.APPEARANCE).forEach {
+        listOf(SettingsPage.APPS, SettingsPage.HOME, SettingsPage.APPEARANCE, SettingsPage.SEARCH).forEach {
             assertEquals(SettingsPage.MAIN, it.parent())
         }
     }

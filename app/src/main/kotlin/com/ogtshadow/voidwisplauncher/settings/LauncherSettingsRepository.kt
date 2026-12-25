@@ -1,6 +1,7 @@
 package com.ogtshadow.voidwisplauncher.settings
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -13,7 +14,8 @@ private val Context.launcherSettingsDataStore by preferencesDataStore(
 data class StoredLauncherSettings(
     val aiAppKey: String?,
     val weatherAppKey: String?,
-    val backgroundPatternId: String?
+    val backgroundPatternId: String?,
+    val contactsSearchEnabled: Boolean
 )
 
 class LauncherSettingsRepository(context: Context) {
@@ -23,7 +25,8 @@ class LauncherSettingsRepository(context: Context) {
         StoredLauncherSettings(
             aiAppKey = preferences[AI_APP_KEY],
             weatherAppKey = preferences[WEATHER_APP_KEY],
-            backgroundPatternId = preferences[BACKGROUND_PATTERN]
+            backgroundPatternId = preferences[BACKGROUND_PATTERN],
+            contactsSearchEnabled = preferences[CONTACTS_SEARCH_ENABLED] ?: false
         )
     }
 
@@ -41,6 +44,12 @@ class LauncherSettingsRepository(context: Context) {
         }
     }
 
+    suspend fun setContactsSearchEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[CONTACTS_SEARCH_ENABLED] = enabled
+        }
+    }
+
     private suspend fun setString(key: androidx.datastore.preferences.core.Preferences.Key<String>, value: String?) {
         dataStore.edit { preferences ->
             if (value == null) {
@@ -55,5 +64,6 @@ class LauncherSettingsRepository(context: Context) {
         val AI_APP_KEY = stringPreferencesKey("ai_app")
         val WEATHER_APP_KEY = stringPreferencesKey("weather_app")
         val BACKGROUND_PATTERN = stringPreferencesKey("background_pattern")
+        val CONTACTS_SEARCH_ENABLED = booleanPreferencesKey("contacts_search_enabled")
     }
 }

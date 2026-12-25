@@ -12,7 +12,8 @@ enum class SettingsPage {
     APP_HIDDEN,
     APP_USAGE,
     HOME,
-    APPEARANCE
+    APPEARANCE,
+    SEARCH
 }
 
 /** Strona, na którą prowadzi „wstecz”; `null` na stronie głównej oznacza wyjście z ustawień. */
@@ -24,5 +25,6 @@ internal fun SettingsPage.parent(): SettingsPage? = when (this) {
     SettingsPage.APP_USAGE -> SettingsPage.APPS
     SettingsPage.APPS,
     SettingsPage.HOME,
-    SettingsPage.APPEARANCE -> SettingsPage.MAIN
+    SettingsPage.APPEARANCE,
+    SettingsPage.SEARCH -> SettingsPage.MAIN
 }

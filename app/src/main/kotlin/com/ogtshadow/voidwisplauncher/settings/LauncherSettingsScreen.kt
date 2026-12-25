@@ -40,6 +40,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
+import com.ogtshadow.voidwisplauncher.contacts.ContactsPermissionDenial
+import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherBackground
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
@@ -62,6 +64,8 @@ fun LauncherSettingsScreen(
     onSetWeatherApp: (LauncherApp?) -> Unit,
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
     onOpenUsageAccess: () -> Unit,
+    onToggleContactsSearch: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onRestoreHiddenApp: (LauncherApp) -> Unit,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
     onDismissError: () -> Unit,
@@ -137,6 +141,7 @@ fun LauncherSettingsScreen(
                             SettingsPage.APP_USAGE -> R.string.settings_usage_access
                             SettingsPage.HOME -> R.string.settings_home_heading
                             SettingsPage.APPEARANCE -> R.string.settings_appearance_heading
+                            SettingsPage.SEARCH -> R.string.settings_search_heading
                         }
                     ),
                     modifier = Modifier.padding(start = LauncherSpacing.s),
@@ -171,6 +176,14 @@ fun LauncherSettingsScreen(
                                     summary = stringResource(R.string.settings_apps_summary),
                                     action = stringResource(R.string.settings_open),
                                     onClick = { settingsPage = SettingsPage.APPS }
+                                )
+                            }
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_search_heading),
+                                    summary = stringResource(R.string.settings_search_summary),
+                                    action = stringResource(R.string.settings_open),
+                                    onClick = { settingsPage = SettingsPage.SEARCH }
                                 )
                             }
                             item {
@@ -353,6 +366,53 @@ fun LauncherSettingsScreen(
                                     selected = settings.backgroundPattern == pattern,
                                     onClick = { onSetBackgroundPattern(pattern) }
                                 )
+                            }
+                        }
+                        SettingsPage.SEARCH -> {
+                            val contactsState = settings.contactsSearchState
+                            val withoutPermission = !settings.contactsPermissionGranted
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_contacts_search),
+                                    summary = stringResource(R.string.settings_contacts_search_summary),
+                                    action = stringResource(
+                                        when (contactsState) {
+                                            ContactsSearchState.ACTIVE -> R.string.settings_contacts_on
+                                            ContactsSearchState.OFF -> R.string.settings_contacts_off
+                                            ContactsSearchState.NEEDS_PERMISSION ->
+                                                R.string.settings_contacts_no_permission
+                                        }
+                                    ),
+                                    onClick = onToggleContactsSearch
+                                )
+                            }
+                            if (withoutPermission && (
+                                    settings.contactsSearchEnabled ||
+                                        settings.contactsPermissionDenial != ContactsPermissionDenial.NONE
+                                    )
+                            ) {
+                                item {
+                                    Text(
+                                        stringResource(R.string.settings_contacts_denied),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = LauncherTypography.label
+                                    )
+                                }
+                            }
+                            if (withoutPermission && (
+                                    settings.contactsSearchEnabled ||
+                                        settings.contactsPermissionDenial ==
+                                        ContactsPermissionDenial.PERMANENTLY_DENIED
+                                    )
+                            ) {
+                                item {
+                                    TextButton(
+                                        onClick = onOpenAppSettings,
+                                        contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
+                                    ) {
+                                        Text(stringResource(R.string.settings_open_app_settings))
+                                    }
+                                }
                             }
                         }
                     }

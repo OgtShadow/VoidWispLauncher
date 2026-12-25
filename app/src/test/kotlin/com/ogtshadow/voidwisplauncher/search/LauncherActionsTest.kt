@@ -22,6 +22,8 @@ class LauncherActionsTest {
     fun matchesAnyWordOfAKeyword() {
         assertEquals(listOf(LauncherActionId.BACKGROUND_PATTERN), matching("tła"))
         assertEquals(listOf(LauncherActionId.DEFAULT_LAUNCHER), matching("główny"))
+        assertEquals(listOf(LauncherActionId.SEARCH_SETTINGS), matching("kontakty"))
+        assertEquals(listOf(LauncherActionId.SEARCH_SETTINGS), matching("wyszuk"))
     }
 
     @Test

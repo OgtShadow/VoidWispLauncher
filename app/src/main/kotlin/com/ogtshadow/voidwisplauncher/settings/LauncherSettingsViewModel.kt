@@ -6,6 +6,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
+import com.ogtshadow.voidwisplauncher.contacts.ContactsPermissionDenial
+import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
+import com.ogtshadow.voidwisplauncher.contacts.contactsPermissionDenialAfterRequest
+import com.ogtshadow.voidwisplauncher.contacts.contactsSearchState
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,9 +32,15 @@ data class LauncherSettingsUiState(
     val aiAppKey: String? = null,
     val weatherAppKey: String? = null,
     val backgroundPattern: LauncherBackgroundPattern = LauncherBackgroundPattern.MINIMAL,
+    val contactsSearchEnabled: Boolean = false,
+    val contactsPermissionGranted: Boolean = false,
+    val contactsPermissionDenial: ContactsPermissionDenial = ContactsPermissionDenial.NONE,
     val isLoading: Boolean = true,
     val errorMessage: String? = null
-)
+) {
+    val contactsSearchState: ContactsSearchState
+        get() = contactsSearchState(contactsSearchEnabled, contactsPermissionGranted)
+}
 
 class LauncherSettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LauncherSettingsRepository(application)
@@ -48,6 +58,7 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
                             backgroundPattern = LauncherBackgroundPattern.fromStorageId(
                                 stored.backgroundPatternId
                             ),
+                            contactsSearchEnabled = stored.contactsSearchEnabled,
                             isLoading = false
                         )
                     }
@@ -69,6 +80,38 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
 
     fun setBackgroundPattern(pattern: LauncherBackgroundPattern) {
         saveSetting { repository.setBackgroundPattern(pattern.storageId) }
+    }
+
+    fun setContactsSearchEnabled(enabled: Boolean) {
+        saveSetting { repository.setContactsSearchEnabled(enabled) }
+    }
+
+    /** Stan zgody sprawdzany przy każdym powrocie do launchera — zgodę można odebrać w systemie. */
+    fun updateContactsPermission(granted: Boolean) {
+        _uiState.update {
+            it.copy(
+                contactsPermissionGranted = granted,
+                contactsPermissionDenial = if (granted) {
+                    ContactsPermissionDenial.NONE
+                } else {
+                    it.contactsPermissionDenial
+                }
+            )
+        }
+    }
+
+    /** Odpowiedź na prośbę z przełącznika: zgoda włącza wyszukiwanie, odmowa zostawia je wyłączone. */
+    fun onContactsPermissionResult(granted: Boolean, shouldShowRationale: Boolean) {
+        _uiState.update {
+            it.copy(
+                contactsPermissionGranted = granted,
+                contactsPermissionDenial = contactsPermissionDenialAfterRequest(
+                    granted,
+                    shouldShowRationale
+                )
+            )
+        }
+        if (granted) setContactsSearchEnabled(true)
     }
 
     fun dismissError() {
