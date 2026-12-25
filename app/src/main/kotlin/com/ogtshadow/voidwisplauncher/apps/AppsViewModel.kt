@@ -82,7 +82,13 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             ContactSearchProvider(
                 texts = ContactSearchTexts(
                     dialNumber = { number -> application.getString(R.string.number_dial, number) },
-                    addContact = { application.getString(R.string.number_add_contact) }
+                    addContact = { name ->
+                        if (name == null) {
+                            application.getString(R.string.number_add_contact)
+                        } else {
+                            application.getString(R.string.add_contact_named, name)
+                        }
+                    }
                 )
             ),
             LauncherActionSearchProvider(

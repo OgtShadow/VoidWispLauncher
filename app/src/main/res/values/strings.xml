@@ -87,6 +87,7 @@
     <string name="search_section_contacts">Kontakty</string>
     <string name="number_dial">Zadzwoń pod %1$s</string>
     <string name="number_add_contact">Dodaj kontakt</string>
+    <string name="add_contact_named">Dodaj kontakt: %1$s</string>
     <string name="dialer_unavailable">Nie można otworzyć aplikacji telefonu.</string>
     <string name="contacts_app_unavailable">Nie można otworzyć aplikacji kontaktów.</string>
     <string name="search_section_jump">Przejdź do: %1$s</string>

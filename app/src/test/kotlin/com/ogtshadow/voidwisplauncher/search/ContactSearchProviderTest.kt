@@ -10,9 +10,22 @@ class ContactSearchProviderTest {
     private val provider = ContactSearchProvider(
         texts = ContactSearchTexts(
             dialNumber = { number -> "dial $number" },
-            addContact = { "add" }
+            addContact = { name -> if (name == null) "add" else "add $name" }
         )
     )
+
+    @Test
+    fun addContactPhraseOffersNamedAddContact() {
+        val results = search("dodaj kontakt Jan Kowalski")
+
+        assertEquals(listOf("contact:add"), results.map(SearchResult::id))
+        assertEquals("add Jan Kowalski", results.single().title)
+        assertEquals(
+            SearchResultPayload.AddContact(number = null, name = "Jan Kowalski"),
+            results.single().payload
+        )
+        assertEquals("add", search("nowy kon").single().title)
+    }
 
     private fun search(raw: String) = runBlocking { provider.search(SearchQuery.of(raw)) }
 
@@ -28,7 +41,7 @@ class ContactSearchProviderTest {
     }
 
     @Test
-    fun nonNumberQueriesGiveNothingYet() {
+    fun otherQueriesGiveNothingWithoutContacts() {
         assertTrue(search("jan").isEmpty())
         assertTrue(search("2+2").isEmpty())
         assertTrue(search("60").isEmpty())
