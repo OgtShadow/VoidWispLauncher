@@ -58,6 +58,9 @@ object LauncherDimensions {
     val iconStroke = 1.5.dp
     val iconSize = 24.dp
     val weatherWidgetIconSize = 12.dp
+    // Same deliberate exception as the widget weather icon: tiny icons in the search category rail.
+    val categoryRailIconSize = 12.dp
+    val categoryRailActiveMarkerWidth = 2.dp
     val minimumTouchTarget = 48.dp
     const val headerWindowWidthFraction = 0.6f
     const val headerWindowCenterHeightFraction = 0.15f

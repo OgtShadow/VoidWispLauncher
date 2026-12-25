@@ -84,6 +84,7 @@
     <string name="search_section_apps">Aplikacje</string>
     <string name="search_section_launcher">Launcher</string>
     <string name="search_section_actions">Akcje</string>
+    <string name="search_section_jump">Przejdź do: %1$s</string>
     <string name="launcher_action_settings">Ustawienia launchera</string>
     <string name="launcher_action_weather">Pogoda</string>
     <string name="launcher_action_wallpaper">Zmień tapetę</string>

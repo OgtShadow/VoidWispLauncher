@@ -87,6 +87,7 @@ import com.ogtshadow.voidwisplauncher.apps.isOwnLauncherPackage
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
 import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
+import com.ogtshadow.voidwisplauncher.apps.SearchCategoryRail
 import com.ogtshadow.voidwisplauncher.apps.SearchUiState
 import com.ogtshadow.voidwisplauncher.dock.DockPager
 import com.ogtshadow.voidwisplauncher.dock.DockUiState
@@ -96,6 +97,7 @@ import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.search.appsOnly
 import com.ogtshadow.voidwisplauncher.search.searchActionsFor
 import com.ogtshadow.voidwisplauncher.search.searchListEntries
+import com.ogtshadow.voidwisplauncher.search.searchSectionPositions
 import com.ogtshadow.voidwisplauncher.search.shouldShowSectionHeaders
 import com.ogtshadow.voidwisplauncher.settings.LauncherBackgroundPattern
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsScreen
@@ -324,6 +326,7 @@ private fun HomeContent(
     }
     val searchEntries =
         if (appsUiState.searchQuery.isBlank()) emptyList() else computedSearchEntries
+    val sectionPositions = remember(searchEntries) { searchSectionPositions(searchEntries) }
     // Akcje liczone tu, a nie w przepływie: funkcja jest czysta, więc pasek akcji pojawia się
     // razem z pierwszym znakiem, bez czekania na wyniki.
     val searchActions = remember(appsUiState.searchQuery) {
@@ -620,6 +623,13 @@ private fun HomeContent(
                                 frequentApps = appsUiState.frequentApps,
                                 otherApps = appsUiState.otherApps,
                                 otherExpanded = remainingExpanded,
+                                listState = listState,
+                                modifier = Modifier.align(Alignment.CenterStart)
+                            )
+                        } else if (sectionPositions.size >= 2) {
+                            // Jedna sekcja nie ma czego indeksować — pas zostaje pusty.
+                            SearchCategoryRail(
+                                positions = sectionPositions,
                                 listState = listState,
                                 modifier = Modifier.align(Alignment.CenterStart)
                             )

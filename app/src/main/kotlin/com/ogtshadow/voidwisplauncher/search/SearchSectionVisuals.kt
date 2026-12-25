@@ -1,5 +1,6 @@
 package com.ogtshadow.voidwisplauncher.search
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.ogtshadow.voidwisplauncher.R
 
@@ -13,4 +14,13 @@ val SearchSection.labelResource: Int
         SearchSection.APPS -> R.string.search_section_apps
         SearchSection.LAUNCHER -> R.string.search_section_launcher
         SearchSection.ACTIONS -> R.string.search_section_actions
+    }
+
+/** Ikona sekcji w pasku kategorii — liniowa, z tego samego zestawu co ikony pogody. */
+@get:DrawableRes
+val SearchSection.iconResource: Int
+    get() = when (this) {
+        SearchSection.APPS -> R.drawable.search_section_apps
+        SearchSection.LAUNCHER -> R.drawable.search_section_launcher
+        SearchSection.ACTIONS -> R.drawable.search_section_actions
     }
