@@ -12,6 +12,7 @@ import com.ogtshadow.voidwisplauncher.R
 val SearchSection.labelResource: Int
     get() = when (this) {
         SearchSection.APPS -> R.string.search_section_apps
+        SearchSection.CONTACTS -> R.string.search_section_contacts
         SearchSection.LAUNCHER -> R.string.search_section_launcher
         SearchSection.ACTIONS -> R.string.search_section_actions
     }
@@ -21,6 +22,7 @@ val SearchSection.labelResource: Int
 val SearchSection.iconResource: Int
     get() = when (this) {
         SearchSection.APPS -> R.drawable.search_section_apps
+        SearchSection.CONTACTS -> R.drawable.search_section_contacts
         SearchSection.LAUNCHER -> R.drawable.search_section_launcher
         SearchSection.ACTIONS -> R.drawable.search_section_actions
     }

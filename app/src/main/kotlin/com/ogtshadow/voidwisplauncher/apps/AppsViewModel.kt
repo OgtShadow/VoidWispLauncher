@@ -9,7 +9,10 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
+import com.ogtshadow.voidwisplauncher.contacts.ContactActionsRepository
 import com.ogtshadow.voidwisplauncher.search.AppSearchData
+import com.ogtshadow.voidwisplauncher.search.ContactSearchProvider
+import com.ogtshadow.voidwisplauncher.search.ContactSearchTexts
 import com.ogtshadow.voidwisplauncher.search.AppSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
@@ -67,6 +70,7 @@ data class SearchUiState(
 class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LauncherAppsRepository.get(application)
     private val searchActionsRepository = SearchActionsRepository(application)
+    private val contactActionsRepository = ContactActionsRepository(application)
     private val _uiState = MutableStateFlow(AppsUiState())
     val uiState = _uiState.asStateFlow()
     private var refreshJob: Job? = null
@@ -75,6 +79,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val searchRegistry = SearchProviderRegistry(
         providers = listOf(
             AppSearchProvider(dataSource = ::currentAppSearchData),
+            ContactSearchProvider(
+                texts = ContactSearchTexts(
+                    dialNumber = { number -> application.getString(R.string.number_dial, number) },
+                    addContact = { application.getString(R.string.number_add_contact) }
+                )
+            ),
             LauncherActionSearchProvider(
                 titleOf = { action -> application.getString(action.labelResource) }
             )
@@ -227,11 +237,27 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val query = _uiState.value.searchQuery
             if (query.isBlank()) return@launch
-            when (val payload = buildSearchUiState(query).results.firstOrNull()?.payload) {
-                is SearchResultPayload.App -> launchApp(payload.app)
-                is SearchResultPayload.LauncherAction -> onLauncherAction(payload.id)
-                null -> Unit
+            val payload = buildSearchUiState(query).results.firstOrNull()?.payload ?: return@launch
+            runSearchResult(payload, onLauncherAction)
+        }
+    }
+
+    /**
+     * Uruchamia wynik paska dowolnego typu — z dotknięcia wiersza i z klawisza Enter.
+     *
+     * @param onLauncherAction akcje launchera wykonuje ekran (przełącza ustawienia i pogodę).
+     */
+    fun runSearchResult(payload: SearchResultPayload, onLauncherAction: (LauncherActionId) -> Unit) {
+        when (payload) {
+            is SearchResultPayload.App -> launchApp(payload.app)
+            is SearchResultPayload.LauncherAction -> onLauncherAction(payload.id)
+            is SearchResultPayload.DialNumber -> performSearchAction(R.string.dialer_unavailable) {
+                contactActionsRepository.dial(payload.number)
             }
+            is SearchResultPayload.AddContact ->
+                performSearchAction(R.string.contacts_app_unavailable) {
+                    contactActionsRepository.addContact(payload.number, payload.name)
+                }
         }
     }
 

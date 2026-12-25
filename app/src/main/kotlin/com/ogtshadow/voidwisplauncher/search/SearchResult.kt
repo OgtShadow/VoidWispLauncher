@@ -8,6 +8,7 @@ import com.ogtshadow.voidwisplauncher.apps.LauncherApp
  */
 enum class SearchSection {
     APPS,
+    CONTACTS,
     LAUNCHER,
     ACTIONS
 }
@@ -22,6 +23,12 @@ sealed interface SearchResultPayload {
 
     /** Funkcja samego launchera (ustawienia, pogoda, tapeta…) — patrz [LauncherActionId]. */
     data class LauncherAction(val id: LauncherActionId) : SearchResultPayload
+
+    /** Wybieranie wpisanego numeru (`K11`) — otwiera aplikację telefonu, samo nie dzwoni. */
+    data class DialNumber(val number: String) : SearchResultPayload
+
+    /** Okno nowego kontaktu z wypełnionym numerem albo imieniem (`K11`, `K12`). */
+    data class AddContact(val number: String?, val name: String?) : SearchResultPayload
 }
 
 /**

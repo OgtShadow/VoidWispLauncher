@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                     appsViewModel.runSearchAction(actionId, aiAppPackage)
                 },
                 onSubmitSearch = appsViewModel::submitSearch,
+                onRunSearchResult = appsViewModel::runSearchResult,
                 onShowAlarms = homeViewModel::showAlarms,
                 onOpenCalendar = homeViewModel::openCalendar,
                 onOpenWeatherApp = {

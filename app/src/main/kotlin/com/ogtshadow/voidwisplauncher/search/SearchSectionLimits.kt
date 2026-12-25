@@ -1,5 +1,8 @@
 package com.ogtshadow.voidwisplauncher.search
 
+import com.ogtshadow.voidwisplauncher.contacts.CONTACT_RESULT_LIMIT
+import com.ogtshadow.voidwisplauncher.contacts.NumberActionId
+
 /**
  * Ile wyników z danej sekcji trafia na listę. Brak wpisu znaczy „bez limitu".
  *
@@ -7,6 +10,9 @@ package com.ogtshadow.voidwisplauncher.search
  * zabrałoby funkcję, którą dziś spełnia. Limity mają sens dopiero dla sekcji pomocniczych.
  */
 val defaultSectionLimits: Map<SearchSection, Int> = mapOf(
+    // Dostawca sam ogranicza kontakty do CONTACT_RESULT_LIMIT; dwa dodatkowe miejsca to wiersze
+    // „Zadzwoń pod…" i „Dodaj kontakt", które mają się zmieścić zawsze.
+    SearchSection.CONTACTS to CONTACT_RESULT_LIMIT + NumberActionId.entries.size,
     SearchSection.LAUNCHER to 3,
     SearchSection.ACTIONS to 4
 )

@@ -40,7 +40,6 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import com.ogtshadow.voidwisplauncher.R
-import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.SearchListEntry
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import com.ogtshadow.voidwisplauncher.search.labelResource
@@ -63,7 +62,7 @@ fun LauncherAppsList(
     appTags: Map<String, List<String>>,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
     searchEntries: List<SearchListEntry> = emptyList(),
-    onRunLauncherAction: (LauncherActionId) -> Unit = {}
+    onRunResult: (SearchResultPayload) -> Unit = {}
 ) {
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
     var editingTagsText by remember { mutableStateOf("") }
@@ -167,9 +166,11 @@ fun LauncherAppsList(
                                     }
                                 )
 
-                                is SearchResultPayload.LauncherAction -> LauncherActionRow(
+                                is SearchResultPayload.LauncherAction,
+                                is SearchResultPayload.DialNumber,
+                                is SearchResultPayload.AddContact -> SearchResultRow(
                                     title = entry.result.title,
-                                    onClick = { onRunLauncherAction(payload.id) }
+                                    onClick = { onRunResult(payload) }
                                 )
                             }
                         }
@@ -222,9 +223,12 @@ private fun SearchSectionHeader(text: String) {
     )
 }
 
-/** Wiersz akcji launchera: wygląda jak wiersz aplikacji (zwarta wysokość listy), ale bez menu. */
+/**
+ * Wiersz wyniku bez menu przytrzymania (akcja launchera, „Zadzwoń pod…", „Dodaj kontakt"):
+ * wygląda jak wiersz aplikacji (zwarta wysokość listy).
+ */
 @Composable
-private fun LauncherActionRow(title: String, onClick: () -> Unit) {
+private fun SearchResultRow(title: String, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     Text(

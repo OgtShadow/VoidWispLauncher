@@ -97,6 +97,7 @@ import com.ogtshadow.voidwisplauncher.dock.DockUiState
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchResult
+import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import com.ogtshadow.voidwisplauncher.search.appsOnly
 import com.ogtshadow.voidwisplauncher.search.searchActionsFor
 import com.ogtshadow.voidwisplauncher.search.searchListEntries
@@ -157,6 +158,10 @@ fun HomeScreen(
     onSearchQueryChange: (String) -> Unit,
     onRunSearchAction: (SearchActionId) -> Unit,
     onSubmitSearch: (onLauncherAction: (LauncherActionId) -> Unit) -> Unit,
+    onRunSearchResult: (
+        payload: SearchResultPayload,
+        onLauncherAction: (LauncherActionId) -> Unit
+    ) -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenWeatherApp: () -> Unit,
@@ -267,7 +272,7 @@ fun HomeScreen(
                     onRemoveAppFromDock = onRemoveAppFromDock,
                     onSearchQueryChange = onSearchQueryChange,
                     onRunSearchAction = onRunSearchAction,
-                    onRunLauncherAction = runLauncherAction,
+                    onRunSearchResult = { payload -> onRunSearchResult(payload, runLauncherAction) },
                     onSubmitSearch = { onSubmitSearch(runLauncherAction) },
                     onShowAlarms = onShowAlarms,
                     onOpenCalendar = onOpenCalendar,
@@ -306,7 +311,7 @@ private fun HomeContent(
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onRunSearchAction: (SearchActionId) -> Unit,
-    onRunLauncherAction: (LauncherActionId) -> Unit,
+    onRunSearchResult: (SearchResultPayload) -> Unit,
     onSubmitSearch: () -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
@@ -618,9 +623,9 @@ private fun HomeContent(
                             appTags = appsUiState.appTags,
                             onSetAppTags = onSetAppTags,
                             searchEntries = searchEntries,
-                            onRunLauncherAction = { action ->
+                            onRunResult = { payload ->
                                 keyboardController?.hide()
-                                onRunLauncherAction(action)
+                                onRunSearchResult(payload)
                             }
                         )
 
