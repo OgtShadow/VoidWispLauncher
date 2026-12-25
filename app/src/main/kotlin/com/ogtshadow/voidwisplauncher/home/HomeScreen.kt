@@ -97,6 +97,7 @@ import com.ogtshadow.voidwisplauncher.dock.DockPager
 import com.ogtshadow.voidwisplauncher.dock.DockUiState
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
+import com.ogtshadow.voidwisplauncher.search.SearchMemory
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
 import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
@@ -184,6 +185,9 @@ fun HomeScreen(
     onOpenUsageAccess: () -> Unit,
     onToggleContactsSearch: () -> Unit,
     onOpenAppSettings: () -> Unit,
+    searchMemory: SearchMemory,
+    onSetSearchLearningEnabled: (Boolean) -> Unit,
+    onClearSearchMemory: () -> Unit,
     onDismissError: () -> Unit,
     onDismissHomeError: () -> Unit,
     onDismissDockError: () -> Unit,
@@ -247,6 +251,9 @@ fun HomeScreen(
                     onOpenUsageAccess = onOpenUsageAccess,
                     onToggleContactsSearch = onToggleContactsSearch,
                     onOpenAppSettings = onOpenAppSettings,
+                    searchMemoryIsEmpty = searchMemory.isEmpty,
+                    onSetSearchLearningEnabled = onSetSearchLearningEnabled,
+                    onClearSearchMemory = onClearSearchMemory,
                     onRestoreHiddenApp = { app -> onSetAppGroup(app, AppGroupOverride.AUTO) },
                     appTags = appsUiState.appTags,
                     onSetAppTags = onSetAppTags,

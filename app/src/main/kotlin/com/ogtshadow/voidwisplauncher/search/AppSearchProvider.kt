@@ -7,18 +7,23 @@ import com.ogtshadow.voidwisplauncher.apps.LauncherApp
  * Dostawca wyników „aplikacje". Samo dopasowanie jest w [AppSearchIndex].
  *
  * Indeks bierze przez [index] zamiast przez konstruktor, bo lista aplikacji zmienia się w czasie
- * życia dostawcy (instalacja, odinstalowanie, edycja tagów).
+ * życia dostawcy (instalacja, odinstalowanie, edycja tagów). [learnedChoices] to nauka wyborów:
+ * zmienia tylko kolejność trafień (`U1`, `U2`).
  */
 class AppSearchProvider(
-    private val index: () -> AppSearchIndex<LauncherApp>
+    private val index: () -> AppSearchIndex<LauncherApp>,
+    private val learnedChoices: () -> List<LearnedChoice> = { emptyList() }
 ) : SearchProvider {
     override val section = SearchSection.APPS
 
     override suspend fun search(query: SearchQuery): List<SearchResult> {
         val index = index()
         val matches = index.search(query.normalized)
-        if (matches.isNotEmpty()) return matches.map { toSearchResult(it, isGuess = false) }
-        return index.searchWithTypos(query.normalized).map { toSearchResult(it, isGuess = true) }
+        val isGuess = matches.isEmpty()
+        val found = if (isGuess) index.searchWithTypos(query.normalized) else matches
+        return found
+            .promoted(learnedChoices().preferredApps(query.normalized), LauncherApp::stableKey)
+            .map { toSearchResult(it, isGuess) }
     }
 
     private fun toSearchResult(app: LauncherApp, isGuess: Boolean) = SearchResult(

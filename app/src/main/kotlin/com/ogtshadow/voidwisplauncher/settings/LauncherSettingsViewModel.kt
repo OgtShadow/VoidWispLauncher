@@ -33,6 +33,7 @@ data class LauncherSettingsUiState(
     val weatherAppKey: String? = null,
     val backgroundPattern: LauncherBackgroundPattern = LauncherBackgroundPattern.MINIMAL,
     val contactsSearchEnabled: Boolean = false,
+    val searchLearningEnabled: Boolean = true,
     val contactsPermissionGranted: Boolean = false,
     val contactsPermissionDenial: ContactsPermissionDenial = ContactsPermissionDenial.NONE,
     val isLoading: Boolean = true,
@@ -59,6 +60,7 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
                                 stored.backgroundPatternId
                             ),
                             contactsSearchEnabled = stored.contactsSearchEnabled,
+                            searchLearningEnabled = stored.searchLearningEnabled,
                             isLoading = false
                         )
                     }
@@ -84,6 +86,10 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
 
     fun setContactsSearchEnabled(enabled: Boolean) {
         saveSetting { repository.setContactsSearchEnabled(enabled) }
+    }
+
+    fun setSearchLearningEnabled(enabled: Boolean) {
+        saveSetting { repository.setSearchLearningEnabled(enabled) }
     }
 
     /** Stan zgody sprawdzany przy każdym powrocie do launchera — zgodę można odebrać w systemie. */

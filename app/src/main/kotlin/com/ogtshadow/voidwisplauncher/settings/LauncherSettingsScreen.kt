@@ -67,6 +67,9 @@ fun LauncherSettingsScreen(
     onOpenUsageAccess: () -> Unit,
     onToggleContactsSearch: () -> Unit,
     onOpenAppSettings: () -> Unit,
+    searchMemoryIsEmpty: Boolean,
+    onSetSearchLearningEnabled: (Boolean) -> Unit,
+    onClearSearchMemory: () -> Unit,
     onRestoreHiddenApp: (LauncherApp) -> Unit,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
     onDismissError: () -> Unit,
@@ -378,8 +381,8 @@ fun LauncherSettingsScreen(
                                     summary = stringResource(R.string.settings_contacts_search_summary),
                                     action = stringResource(
                                         when (contactsState) {
-                                            ContactsSearchState.ACTIVE -> R.string.settings_contacts_on
-                                            ContactsSearchState.OFF -> R.string.settings_contacts_off
+                                            ContactsSearchState.ACTIVE -> R.string.settings_on
+                                            ContactsSearchState.OFF -> R.string.settings_off
                                             ContactsSearchState.NEEDS_PERMISSION ->
                                                 R.string.settings_contacts_no_permission
                                         }
@@ -414,6 +417,26 @@ fun LauncherSettingsScreen(
                                         Text(stringResource(R.string.settings_open_app_settings))
                                     }
                                 }
+                            }
+                            item {
+                                SettingsToggle(
+                                    title = stringResource(R.string.settings_search_learning),
+                                    summary = stringResource(R.string.settings_search_learning_summary),
+                                    enabled = settings.searchLearningEnabled,
+                                    onSetEnabled = onSetSearchLearningEnabled
+                                )
+                            }
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_search_memory_clear),
+                                    summary = stringResource(R.string.settings_search_memory_clear_summary),
+                                    action = stringResource(
+                                        if (searchMemoryIsEmpty) R.string.settings_search_memory_empty
+                                        else R.string.settings_clear
+                                    ),
+                                    onClick = onClearSearchMemory,
+                                    enabled = !searchMemoryIsEmpty
+                                )
                             }
                         }
                     }
@@ -528,6 +551,21 @@ private fun SettingsChoice(
             style = LauncherTypography.label
         )
     }
+}
+
+@Composable
+private fun SettingsToggle(
+    title: String,
+    summary: String,
+    enabled: Boolean,
+    onSetEnabled: (Boolean) -> Unit
+) {
+    SettingsChoice(
+        title = title,
+        summary = summary,
+        action = stringResource(if (enabled) R.string.settings_on else R.string.settings_off),
+        onClick = { onSetEnabled(!enabled) }
+    )
 }
 
 @Composable

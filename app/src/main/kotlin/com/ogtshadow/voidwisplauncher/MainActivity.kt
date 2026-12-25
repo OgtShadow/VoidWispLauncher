@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
             val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
             val weatherUiState by weatherViewModel.state.collectAsStateWithLifecycle()
             val searchUiState by appsViewModel.searchUiState.collectAsStateWithLifecycle()
+            val searchMemory by appsViewModel.searchMemory.collectAsStateWithLifecycle()
             val aiAppPackage = if (settingsUiState.aiAppKey == null) {
                 appsUiState.apps.firstOrNull {
                     it.componentName.packageName == SearchActionsRepository.DEFAULT_AI_PACKAGE
@@ -116,6 +117,12 @@ class MainActivity : ComponentActivity() {
             }
             val weatherSummary = weatherSearchSummary(weatherUiState.widget)
             LaunchedEffect(weatherSummary) { appsViewModel.setWeatherSummary(weatherSummary) }
+            LaunchedEffect(settingsUiState.isLoading, settingsUiState.searchLearningEnabled) {
+                // Przed wczytaniem ustawień nie wiadomo, czy wolno się uczyć — ani czy kasować.
+                if (!settingsUiState.isLoading) {
+                    appsViewModel.setSearchLearningEnabled(settingsUiState.searchLearningEnabled)
+                }
+            }
             LaunchedEffect(settingsUiState.contactsSearchState) {
                 appsViewModel.setContactsSearchState(settingsUiState.contactsSearchState)
             }
@@ -178,6 +185,9 @@ class MainActivity : ComponentActivity() {
                 onSetBackgroundPattern = settingsViewModel::setBackgroundPattern,
                 onToggleContactsSearch = ::toggleContactsSearch,
                 onOpenAppSettings = ::openContactsAppSettings,
+                searchMemory = searchMemory,
+                onSetSearchLearningEnabled = settingsViewModel::setSearchLearningEnabled,
+                onClearSearchMemory = appsViewModel::clearSearchMemory,
                 onDismissError = appsViewModel::dismissError,
                 onDismissHomeError = homeViewModel::dismissError,
                 onDismissDockError = dockViewModel::dismissError,

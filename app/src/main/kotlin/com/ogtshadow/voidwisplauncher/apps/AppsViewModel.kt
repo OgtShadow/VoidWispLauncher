@@ -22,6 +22,7 @@ import com.ogtshadow.voidwisplauncher.search.ContactSearchTexts
 import com.ogtshadow.voidwisplauncher.search.AppSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
+import com.ogtshadow.voidwisplauncher.search.SearchMemoryRepository
 import com.ogtshadow.voidwisplauncher.search.SearchProviderRegistry
 import com.ogtshadow.voidwisplauncher.search.SearchQuery
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
@@ -84,6 +85,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val searchActionsRepository = SearchActionsRepository(application)
     private val contactActionsRepository = ContactActionsRepository(application)
     private val contactsRepository = ContactsRepository(application)
+    private val searchMemoryRepository = SearchMemoryRepository(application)
+    val searchMemory = searchMemoryRepository.memory
     private val zoneCityRepository = ZoneCityRepository()
     private val _uiState = MutableStateFlow(AppsUiState())
     val uiState = _uiState.asStateFlow()
@@ -106,7 +109,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             ),
-            AppSearchProvider(index = { _uiState.value.searchIndex }),
+            AppSearchProvider(
+                index = { _uiState.value.searchIndex },
+                learnedChoices = { searchMemoryRepository.memory.value.choices }
+            ),
             ContactSearchProvider(
                 texts = ContactSearchTexts(
                     dialNumber = { number -> application.getString(R.string.number_dial, number) },
@@ -136,6 +142,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val searchSources: List<Flow<Any?>> = listOf(
         _uiState.map { it.searchIndex }.distinctUntilChanged(),
         contactsRepository.contacts,
+        searchMemoryRepository.memory,
         weatherSummary
     )
 
@@ -199,6 +206,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     fun setContactsSearchState(state: ContactsSearchState) {
         contactsRepository.setActive(state == ContactsSearchState.ACTIVE)
     }
+
+    fun setSearchLearningEnabled(enabled: Boolean) = searchMemoryRepository.setEnabled(enabled)
+
+    fun clearSearchMemory() = searchMemoryRepository.clear()
 
     /** Podsumowanie widgetu pogody dla wiersza „Pogoda" w wynikach. */
     fun setWeatherSummary(summary: String?) {
@@ -404,6 +415,11 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     fun launchApp(app: LauncherApp) {
         try {
             repository.launchApp(app)
+            // Z docka i widgetów zapytanie jest puste, więc uczą tylko wybory z wyników.
+            searchMemoryRepository.recordChoice(
+                normalizedQuery = SearchQuery.of(_uiState.value.searchQuery).normalized,
+                appKey = app.stableKey
+            )
             _uiState.update { it.copy(searchQuery = "") }
         } catch (exception: ActivityNotFoundException) {
             Log.e(TAG, "Launcher activity is no longer available: ${app.stableKey}", exception)
