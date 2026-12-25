@@ -6,12 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import com.ogtshadow.voidwisplauncher.R
 import java.util.Date
@@ -102,13 +102,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_CONFIGURATION_CHANGED)
         }
-        val application = getApplication<Application>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            application.registerReceiver(clockReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            application.registerReceiver(clockReceiver, filter)
-        }
+        ContextCompat.registerReceiver(
+            getApplication(),
+            clockReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
     }
 
     private fun updateClock() {
