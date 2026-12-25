@@ -34,6 +34,7 @@ data class LauncherSettingsUiState(
     val backgroundPattern: LauncherBackgroundPattern = LauncherBackgroundPattern.MINIMAL,
     val contactsSearchEnabled: Boolean = false,
     val searchLearningEnabled: Boolean = true,
+    val searchHistoryEnabled: Boolean = true,
     val contactsPermissionGranted: Boolean = false,
     val contactsPermissionDenial: ContactsPermissionDenial = ContactsPermissionDenial.NONE,
     val isLoading: Boolean = true,
@@ -61,6 +62,7 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
                             ),
                             contactsSearchEnabled = stored.contactsSearchEnabled,
                             searchLearningEnabled = stored.searchLearningEnabled,
+                            searchHistoryEnabled = stored.searchHistoryEnabled,
                             isLoading = false
                         )
                     }
@@ -90,6 +92,10 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
 
     fun setSearchLearningEnabled(enabled: Boolean) {
         saveSetting { repository.setSearchLearningEnabled(enabled) }
+    }
+
+    fun setSearchHistoryEnabled(enabled: Boolean) {
+        saveSetting { repository.setSearchHistoryEnabled(enabled) }
     }
 
     /** Stan zgody sprawdzany przy każdym powrocie do launchera — zgodę można odebrać w systemie. */

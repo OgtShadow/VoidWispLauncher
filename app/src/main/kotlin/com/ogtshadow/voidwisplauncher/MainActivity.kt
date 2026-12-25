@@ -117,10 +117,17 @@ class MainActivity : ComponentActivity() {
             }
             val weatherSummary = weatherSearchSummary(weatherUiState.widget)
             LaunchedEffect(weatherSummary) { appsViewModel.setWeatherSummary(weatherSummary) }
-            LaunchedEffect(settingsUiState.isLoading, settingsUiState.searchLearningEnabled) {
+            LaunchedEffect(
+                settingsUiState.isLoading,
+                settingsUiState.searchLearningEnabled,
+                settingsUiState.searchHistoryEnabled
+            ) {
                 // Przed wczytaniem ustawień nie wiadomo, czy wolno się uczyć — ani czy kasować.
                 if (!settingsUiState.isLoading) {
-                    appsViewModel.setSearchLearningEnabled(settingsUiState.searchLearningEnabled)
+                    appsViewModel.setSearchMemoryEnabled(
+                        learning = settingsUiState.searchLearningEnabled,
+                        history = settingsUiState.searchHistoryEnabled
+                    )
                 }
             }
             LaunchedEffect(settingsUiState.contactsSearchState) {
@@ -187,6 +194,7 @@ class MainActivity : ComponentActivity() {
                 onOpenAppSettings = ::openContactsAppSettings,
                 searchMemory = searchMemory,
                 onSetSearchLearningEnabled = settingsViewModel::setSearchLearningEnabled,
+                onSetSearchHistoryEnabled = settingsViewModel::setSearchHistoryEnabled,
                 onClearSearchMemory = appsViewModel::clearSearchMemory,
                 onDismissError = appsViewModel::dismissError,
                 onDismissHomeError = homeViewModel::dismissError,

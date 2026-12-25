@@ -89,8 +89,10 @@
     <string name="settings_open_app_settings">Otwórz ustawienia aplikacji</string>
     <string name="settings_search_learning">Ucz się moich wyborów</string>
     <string name="settings_search_learning_summary">Aplikacja wybrana dwa razy po tym samym zapytaniu jest pierwsza. Dane nie opuszczają telefonu.</string>
+    <string name="settings_search_history">Ostatnie wyszukiwania</string>
+    <string name="settings_search_history_summary">Pod pustym polem widać teksty wysłane do AI, wyszukiwarki lub Sklepu Play</string>
     <string name="settings_search_memory_clear">Pamięć paska</string>
-    <string name="settings_search_memory_clear_summary">Zapomnij wszystko, czego pasek się nauczył</string>
+    <string name="settings_search_memory_clear_summary">Zapomnij wybory i ostatnie wyszukiwania</string>
     <string name="settings_search_memory_empty">Pusta</string>
     <string name="settings_clear">Wyczyść</string>
     <string name="settings_storage_error">Nie udało się odczytać ani zapisać ustawień.</string>

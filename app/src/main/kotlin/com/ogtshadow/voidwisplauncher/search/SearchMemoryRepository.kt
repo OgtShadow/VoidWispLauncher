@@ -20,9 +20,11 @@ private val Context.searchMemoryDataStore by preferencesDataStore(name = "search
 
 /** Czego pasek nauczył się o użytkowniku. */
 data class SearchMemory(
-    val choices: List<LearnedChoice> = emptyList()
+    val choices: List<LearnedChoice> = emptyList(),
+    /** Teksty wysłane do AI, wyszukiwarki albo Sklepu Play, od najnowszego. */
+    val history: List<String> = emptyList()
 ) {
-    val isEmpty: Boolean get() = choices.isEmpty()
+    val isEmpty: Boolean get() = choices.isEmpty() && history.isEmpty()
 }
 
 /**
@@ -41,20 +43,34 @@ class SearchMemoryRepository(context: Context) {
     @Volatile
     private var isLearningEnabled = false
 
+    @Volatile
+    private var isHistoryEnabled = false
+
     init {
         change { it }
     }
 
     /** Wyłączenie od razu kasuje zapamiętane dane (`U8`). */
-    fun setEnabled(learning: Boolean) {
+    fun setEnabled(learning: Boolean, history: Boolean) {
         isLearningEnabled = learning
-        change { memory -> if (learning) memory else memory.copy(choices = emptyList()) }
+        isHistoryEnabled = history
+        change { memory ->
+            SearchMemory(
+                choices = if (learning) memory.choices else emptyList(),
+                history = if (history) memory.history else emptyList()
+            )
+        }
     }
 
     fun recordChoice(normalizedQuery: String, appKey: String) {
         if (!isLearningEnabled) return
         val now = System.currentTimeMillis()
         change { it.copy(choices = it.choices.withChoice(normalizedQuery, appKey, now)) }
+    }
+
+    fun recordSearch(text: String) {
+        if (!isHistoryEnabled) return
+        change { it.copy(history = it.history.withHistoryEntry(text)) }
     }
 
     fun clear() = change { SearchMemory() }
@@ -66,7 +82,8 @@ class SearchMemoryRepository(context: Context) {
                     if (!isLoaded) {
                         val preferences = dataStore.data.first()
                         _memory.value = SearchMemory(
-                            choices = decodeLearnedChoices(preferences[CHOICES])
+                            choices = decodeLearnedChoices(preferences[CHOICES]),
+                            history = decodeSearchHistory(preferences[HISTORY])
                         )
                         isLoaded = true
                     }
@@ -74,11 +91,8 @@ class SearchMemoryRepository(context: Context) {
                     if (updated == _memory.value) return@withLock
                     _memory.value = updated
                     dataStore.edit { preferences ->
-                        if (updated.choices.isEmpty()) {
-                            preferences.remove(CHOICES)
-                        } else {
-                            preferences[CHOICES] = encodeLearnedChoices(updated.choices)
-                        }
+                        preferences[CHOICES] = encodeLearnedChoices(updated.choices)
+                        preferences[HISTORY] = encodeSearchHistory(updated.history)
                     }
                 } catch (exception: IOException) {
                     // Pamięć paska to dodatek: bez niej wyniki są po prostu alfabetyczne.
@@ -91,5 +105,6 @@ class SearchMemoryRepository(context: Context) {
     private companion object {
         const val TAG = "SearchMemory"
         val CHOICES = stringPreferencesKey("learned_choices")
+        val HISTORY = stringPreferencesKey("search_history")
     }
 }

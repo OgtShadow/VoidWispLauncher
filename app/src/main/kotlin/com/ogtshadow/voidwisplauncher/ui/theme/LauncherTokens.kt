@@ -55,6 +55,8 @@ object LauncherDimensions {
     val searchUnderline = 1.dp
     val searchUnderlineFocused = 2.dp
     val dividerThickness = 1.dp
+    // Keeps one long past query from filling the whole suggestions row.
+    val searchSuggestionMaxWidth = 160.dp
     val iconStroke = 1.5.dp
     val iconSize = 24.dp
     val weatherWidgetIconSize = 12.dp

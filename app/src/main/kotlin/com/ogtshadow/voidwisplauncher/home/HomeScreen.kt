@@ -69,7 +69,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -102,6 +104,7 @@ import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
 import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
+import com.ogtshadow.voidwisplauncher.search.VISIBLE_HISTORY_SIZE
 import com.ogtshadow.voidwisplauncher.search.appsOnly
 import com.ogtshadow.voidwisplauncher.search.searchActionsFor
 import com.ogtshadow.voidwisplauncher.search.searchListEntries
@@ -187,6 +190,7 @@ fun HomeScreen(
     onOpenAppSettings: () -> Unit,
     searchMemory: SearchMemory,
     onSetSearchLearningEnabled: (Boolean) -> Unit,
+    onSetSearchHistoryEnabled: (Boolean) -> Unit,
     onClearSearchMemory: () -> Unit,
     onDismissError: () -> Unit,
     onDismissHomeError: () -> Unit,
@@ -253,6 +257,7 @@ fun HomeScreen(
                     onOpenAppSettings = onOpenAppSettings,
                     searchMemoryIsEmpty = searchMemory.isEmpty,
                     onSetSearchLearningEnabled = onSetSearchLearningEnabled,
+                    onSetSearchHistoryEnabled = onSetSearchHistoryEnabled,
                     onClearSearchMemory = onClearSearchMemory,
                     onRestoreHiddenApp = { app -> onSetAppGroup(app, AppGroupOverride.AUTO) },
                     appTags = appsUiState.appTags,
@@ -279,6 +284,7 @@ fun HomeScreen(
                     appsUiState = appsUiState,
                     dockUiState = dockUiState,
                     searchUiState = searchUiState,
+                    searchHistory = searchMemory.history,
                     weather = weatherUiState.widget,
                     backgroundPattern = settingsUiState.backgroundPattern,
                     onLaunchApp = onLaunchApp,
@@ -320,6 +326,7 @@ private fun HomeContent(
     appsUiState: AppsUiState,
     dockUiState: DockUiState,
     searchUiState: SearchUiState,
+    searchHistory: List<String>,
     weather: WeatherResult,
     backgroundPattern: LauncherBackgroundPattern,
     onLaunchApp: (LauncherApp) -> Unit,
@@ -709,6 +716,15 @@ private fun HomeContent(
                         },
                         focusRequester = focusRequester
                     )
+                    if (
+                        appsUiState.searchQuery.isEmpty() && isKeyboardVisible &&
+                        searchHistory.isNotEmpty()
+                    ) {
+                        SearchSuggestionsRow(
+                            history = searchHistory.take(VISIBLE_HISTORY_SIZE),
+                            onSelect = onSearchQueryChange
+                        )
+                    }
                     if (searchActions.isNotEmpty()) {
                         Row(
                             modifier = Modifier
@@ -944,9 +960,19 @@ private fun SearchField(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
+    // Tekst wstawiony spoza klawiatury (ostatnie wyszukiwanie, prefiks) ma kursor na końcu;
+    // samo pole z `String` zostawiłoby go na początku.
+    var fieldValue by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    if (fieldValue.text != query) {
+        fieldValue = TextFieldValue(query, TextRange(query.length))
+    }
+
     TextField(
-        value = query,
-        onValueChange = onQueryChange,
+        value = fieldValue,
+        onValueChange = { changed ->
+            fieldValue = changed
+            if (changed.text != query) onQueryChange(changed.text)
+        },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = LauncherSpacing.l, vertical = LauncherSpacing.s)

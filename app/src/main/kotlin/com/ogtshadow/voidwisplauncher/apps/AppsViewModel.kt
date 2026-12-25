@@ -207,7 +207,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         contactsRepository.setActive(state == ContactsSearchState.ACTIVE)
     }
 
-    fun setSearchLearningEnabled(enabled: Boolean) = searchMemoryRepository.setEnabled(enabled)
+    fun setSearchMemoryEnabled(learning: Boolean, history: Boolean) =
+        searchMemoryRepository.setEnabled(learning, history)
 
     fun clearSearchMemory() = searchMemoryRepository.clear()
 
@@ -378,37 +379,29 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Wykonuje akcję paska wskazaną jej identyfikatorem (patrz `searchActionsFor`). */
+    /**
+     * Wykonuje na tekście akcję paska wskazaną jej identyfikatorem (patrz `searchActionsFor`).
+     * Do ostatnich wyszukiwań trafia tylko to, co ktoś świadomie wysłał poza launcher (`U6`).
+     */
     fun runSearchAction(actionId: SearchActionId, aiTargetPackage: String?) {
+        val text = _uiState.value.searchQuery.trim()
+        if (text.isEmpty()) return
         when (actionId) {
-            SearchActionId.AI -> searchWithAi(aiTargetPackage)
-            SearchActionId.GOOGLE -> searchGoogle()
-            SearchActionId.PLAY_STORE -> searchPlayStore()
-            SearchActionId.SHARE -> shareSearchQuery()
-        }
-    }
-
-    fun searchWithAi(targetPackage: String?) {
-        performSearchAction(R.string.ai_unavailable) { query ->
-            searchActionsRepository.searchWithAi(query, targetPackage)
-        }
-    }
-
-    fun shareSearchQuery() {
-        performSearchAction(R.string.share_unavailable) { query ->
-            searchActionsRepository.shareText(query)
-        }
-    }
-
-    fun searchGoogle() {
-        performSearchAction(R.string.google_unavailable) { query ->
-            searchActionsRepository.searchGoogle(query)
-        }
-    }
-
-    fun searchPlayStore() {
-        performSearchAction(R.string.play_store_unavailable) { query ->
-            searchActionsRepository.searchPlayStore(query)
+            SearchActionId.AI -> performSearchAction(R.string.ai_unavailable) {
+                searchActionsRepository.searchWithAi(text, aiTargetPackage)
+                searchMemoryRepository.recordSearch(text)
+            }
+            SearchActionId.GOOGLE -> performSearchAction(R.string.google_unavailable) {
+                searchActionsRepository.searchGoogle(text)
+                searchMemoryRepository.recordSearch(text)
+            }
+            SearchActionId.PLAY_STORE -> performSearchAction(R.string.play_store_unavailable) {
+                searchActionsRepository.searchPlayStore(text)
+                searchMemoryRepository.recordSearch(text)
+            }
+            SearchActionId.SHARE -> performSearchAction(R.string.share_unavailable) {
+                searchActionsRepository.shareText(text)
+            }
         }
     }
 
@@ -477,15 +470,13 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Uruchamia coś poza launcherem; po udanym starcie czyści pole, a błąd zamienia na komunikat. */
     private inline fun performSearchAction(
         errorMessageResource: Int,
-        action: (String) -> Unit
+        action: () -> Unit
     ) {
-        val query = _uiState.value.searchQuery
-        if (query.isBlank()) return
-
         try {
-            action(query)
+            action()
             clearSearchQuery()
         } catch (exception: ActivityNotFoundException) {
             Log.e(TAG, "No activity available for search action", exception)

@@ -69,6 +69,7 @@ fun LauncherSettingsScreen(
     onOpenAppSettings: () -> Unit,
     searchMemoryIsEmpty: Boolean,
     onSetSearchLearningEnabled: (Boolean) -> Unit,
+    onSetSearchHistoryEnabled: (Boolean) -> Unit,
     onClearSearchMemory: () -> Unit,
     onRestoreHiddenApp: (LauncherApp) -> Unit,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
@@ -424,6 +425,14 @@ fun LauncherSettingsScreen(
                                     summary = stringResource(R.string.settings_search_learning_summary),
                                     enabled = settings.searchLearningEnabled,
                                     onSetEnabled = onSetSearchLearningEnabled
+                                )
+                            }
+                            item {
+                                SettingsToggle(
+                                    title = stringResource(R.string.settings_search_history),
+                                    summary = stringResource(R.string.settings_search_history_summary),
+                                    enabled = settings.searchHistoryEnabled,
+                                    onSetEnabled = onSetSearchHistoryEnabled
                                 )
                             }
                             item {

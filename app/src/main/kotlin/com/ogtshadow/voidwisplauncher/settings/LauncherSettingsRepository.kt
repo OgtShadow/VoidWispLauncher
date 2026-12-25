@@ -16,7 +16,8 @@ data class StoredLauncherSettings(
     val weatherAppKey: String?,
     val backgroundPatternId: String?,
     val contactsSearchEnabled: Boolean,
-    val searchLearningEnabled: Boolean
+    val searchLearningEnabled: Boolean,
+    val searchHistoryEnabled: Boolean
 )
 
 class LauncherSettingsRepository(context: Context) {
@@ -28,7 +29,8 @@ class LauncherSettingsRepository(context: Context) {
             weatherAppKey = preferences[WEATHER_APP_KEY],
             backgroundPatternId = preferences[BACKGROUND_PATTERN],
             contactsSearchEnabled = preferences[CONTACTS_SEARCH_ENABLED] ?: false,
-            searchLearningEnabled = preferences[SEARCH_LEARNING_ENABLED] ?: true
+            searchLearningEnabled = preferences[SEARCH_LEARNING_ENABLED] ?: true,
+            searchHistoryEnabled = preferences[SEARCH_HISTORY_ENABLED] ?: true
         )
     }
 
@@ -58,6 +60,12 @@ class LauncherSettingsRepository(context: Context) {
         }
     }
 
+    suspend fun setSearchHistoryEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[SEARCH_HISTORY_ENABLED] = enabled
+        }
+    }
+
     private suspend fun setString(key: androidx.datastore.preferences.core.Preferences.Key<String>, value: String?) {
         dataStore.edit { preferences ->
             if (value == null) {
@@ -74,5 +82,6 @@ class LauncherSettingsRepository(context: Context) {
         val BACKGROUND_PATTERN = stringPreferencesKey("background_pattern")
         val CONTACTS_SEARCH_ENABLED = booleanPreferencesKey("contacts_search_enabled")
         val SEARCH_LEARNING_ENABLED = booleanPreferencesKey("search_learning_enabled")
+        val SEARCH_HISTORY_ENABLED = booleanPreferencesKey("search_history_enabled")
     }
 }
