@@ -238,7 +238,7 @@ private fun DockSlot(
             )
         } else if (placingApp != null) {
             Text(
-                text = "+",
+                text = stringResource(R.string.dock_empty_slot_marker),
                 color = MaterialTheme.colorScheme.onBackground,
                 style = LauncherTypography.title
             )

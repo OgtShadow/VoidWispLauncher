@@ -148,4 +148,6 @@
     <string name="weather_snow">Śnieg</string>
     <string name="weather_storm">Burza</string>
     <string name="weather_unknown">Nieznana pogoda</string>
+    <!-- Znak pustego slotu w trybie dodawania; opis dla czytnika ekranu to dock_add_to_slot. -->
+    <string name="dock_empty_slot_marker" translatable="false">+</string>
 </resources>
