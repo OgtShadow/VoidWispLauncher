@@ -41,20 +41,20 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherMotion
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 
-private data class LetterPosition(
-    val letter: String,
-    val appIndex: Int
-)
-
 @Composable
 fun LauncherLetterIndex(
-    apps: List<LauncherApp>,
+    frequentApps: List<LauncherApp>,
+    otherApps: List<LauncherApp>,
+    otherExpanded: Boolean,
     listState: LazyListState,
     modifier: Modifier = Modifier
 ) {
-    val positions = remember(apps) {
-        apps.mapIndexed { index, app -> LetterPosition(app.sectionLetter, index) }
-            .distinctBy { it.letter }
+    val positions = remember(frequentApps, otherApps, otherExpanded) {
+        letterIndexPositions(
+            frequentLetters = frequentApps.map(LauncherApp::sectionLetter),
+            otherLetters = otherApps.map(LauncherApp::sectionLetter),
+            otherExpanded = otherExpanded
+        )
     }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -96,11 +96,11 @@ fun LauncherLetterIndex(
                     activeLetter = selected.letter
                     activeY = boundedY
 
-                    if (selected.appIndex != lastAppIndex) {
-                        lastAppIndex = selected.appIndex
+                    if (selected.itemIndex != lastAppIndex) {
+                        lastAppIndex = selected.itemIndex
                         scrollJob?.cancel()
                         scrollJob = scope.launch {
-                            listState.scrollToItem(selected.appIndex)
+                            listState.scrollToItem(selected.itemIndex)
                         }
                     }
                 }

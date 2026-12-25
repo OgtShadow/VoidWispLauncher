@@ -563,12 +563,9 @@ private fun HomeContent(
 
                         if (appsUiState.searchQuery.isBlank() && filteredApps.isNotEmpty()) {
                             LauncherLetterIndex(
-                                apps = if (appsUiState.searchQuery.isBlank()) {
-                                    appsUiState.frequentApps +
-                                        if (remainingExpanded) appsUiState.otherApps else emptyList()
-                                } else {
-                                    filteredApps
-                                },
+                                frequentApps = appsUiState.frequentApps,
+                                otherApps = appsUiState.otherApps,
+                                otherExpanded = remainingExpanded,
                                 listState = listState,
                                 modifier = Modifier.align(Alignment.CenterStart)
                             )
