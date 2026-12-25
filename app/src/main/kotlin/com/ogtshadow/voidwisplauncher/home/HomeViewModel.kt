@@ -46,8 +46,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var clockUpdatesRegistered = false
+
     init {
-        registerClockUpdates()
         getApplication<Application>().contentResolver.registerContentObserver(
             Settings.System.getUriFor(Settings.System.TIME_12_24),
             false,
@@ -57,7 +58,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        getApplication<Application>().unregisterReceiver(clockReceiver)
+        stopClockUpdates()
         getApplication<Application>().contentResolver.unregisterContentObserver(timeFormatObserver)
     }
 
@@ -93,6 +94,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onHomeIntent() {
         _uiState.update { it.copy(homeIntentId = it.homeIntentId + 1) }
+    }
+
+    /**
+     * Zegar tyka tylko wtedy, gdy launcher jest widoczny (wołane z `MainActivity.onStart`).
+     * Po powrocie od razu odświeża godzinę, więc pominięte w tle minuty nie są widoczne.
+     */
+    fun startClockUpdates() {
+        if (clockUpdatesRegistered) return
+        clockUpdatesRegistered = true
+        registerClockUpdates()
+        updateClock()
+    }
+
+    /** Wołane z `MainActivity.onStop` — w tle nie ma po co budzić procesu co minutę. */
+    fun stopClockUpdates() {
+        if (!clockUpdatesRegistered) return
+        clockUpdatesRegistered = false
+        getApplication<Application>().unregisterReceiver(clockReceiver)
     }
 
     private fun registerClockUpdates() {

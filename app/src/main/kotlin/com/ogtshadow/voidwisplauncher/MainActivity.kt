@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        homeViewModel.startClockUpdates()
         ContextCompat.registerReceiver(
             this,
             screenOnReceiver,
@@ -167,6 +168,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         unregisterReceiver(screenOnReceiver)
+        homeViewModel.stopClockUpdates()
         super.onStop()
     }
 
