@@ -122,11 +122,15 @@ internal class WeatherStorageException(cause: Exception) : IOException("Unable t
 internal class WeatherRepository(context: Context) {
     private val dataStore = context.applicationContext.weatherDataStore
 
-    suspend fun load(): StoredWeather {
+    /**
+     * Odczyt i parsowanie wszystkich zapisanych prognoz (godzinowe dane na 8 dni dla każdej
+     * lokalizacji) — na [Dispatchers.Default], bo wołające ViewModele są na wątku głównym.
+     */
+    suspend fun load(): StoredWeather = withContext(Dispatchers.Default) {
         val preferences = dataStore.data.first()
         val locations = JSONArray(preferences[LOCATIONS] ?: "[]")
         val forecasts = JSONObject(preferences[FORECASTS] ?: "{}")
-        return StoredWeather(
+        StoredWeather(
             locations = (0 until locations.length()).map { index ->
                 val location = locations.getJSONObject(index)
                 WeatherLocation(
