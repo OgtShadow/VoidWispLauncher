@@ -8,12 +8,18 @@ class AnswerSearchProvider : SearchProvider {
     override val section = SearchSection.ANSWERS
 
     override suspend fun search(query: SearchQuery): List<SearchResult> =
-        listOfNotNull(calculatorAnswer(query))
+        listOfNotNull(calculatorAnswer(query) ?: conversionAnswer(query))
 
     private fun calculatorAnswer(query: SearchQuery): SearchResult? =
         calculate(query.raw)?.let { value ->
             val number = formatNumber(value)
             answer(title = "= ${number.display}", copyText = number.copy)
+        }
+
+    private fun conversionAnswer(query: SearchQuery): SearchResult? =
+        convertUnits(query.normalized)?.let { converted ->
+            val number = formatNumber(converted.value, CONVERSION_SIGNIFICANT_DIGITS)
+            answer(title = "= ${number.display} ${converted.unitSymbol}", copyText = number.copy)
         }
 
     private fun answer(title: String, copyText: String, subtitle: String? = null) = SearchResult(
