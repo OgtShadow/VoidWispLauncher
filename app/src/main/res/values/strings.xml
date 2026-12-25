@@ -92,6 +92,8 @@
     <string name="share_search_text">Udostępnij</string>
     <string name="search_section_answers">Odpowiedź</string>
     <string name="answer_copied">Skopiowano</string>
+    <string name="day_tomorrow">jutro</string>
+    <string name="day_yesterday">wczoraj</string>
     <string name="search_section_apps">Aplikacje</string>
     <string name="search_section_launcher">Launcher</string>
     <string name="search_section_actions">Akcje</string>

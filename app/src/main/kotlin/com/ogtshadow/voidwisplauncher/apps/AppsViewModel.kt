@@ -28,6 +28,7 @@ import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.LauncherActionSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
+import com.ogtshadow.voidwisplauncher.search.ZoneCityRepository
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.CancellationException
@@ -80,6 +81,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val searchActionsRepository = SearchActionsRepository(application)
     private val contactActionsRepository = ContactActionsRepository(application)
     private val contactsRepository = ContactsRepository(application)
+    private val zoneCityRepository = ZoneCityRepository()
     private val _uiState = MutableStateFlow(AppsUiState())
     val uiState = _uiState.asStateFlow()
     private var refreshJob: Job? = null
@@ -90,7 +92,16 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val searchRegistry = SearchProviderRegistry(
         providers = listOf(
-            AnswerSearchProvider(),
+            AnswerSearchProvider(
+                cities = { zoneCityRepository.cities },
+                dayLabel = { dayOffset ->
+                    when {
+                        dayOffset > 0 -> application.getString(R.string.day_tomorrow)
+                        dayOffset < 0 -> application.getString(R.string.day_yesterday)
+                        else -> null
+                    }
+                }
+            ),
             AppSearchProvider(dataSource = ::currentAppSearchData),
             ContactSearchProvider(
                 texts = ContactSearchTexts(
