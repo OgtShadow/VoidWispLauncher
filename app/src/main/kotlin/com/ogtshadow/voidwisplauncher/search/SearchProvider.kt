@@ -1,0 +1,82 @@
+package com.ogtshadow.voidwisplauncher.search
+
+import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+
+/**
+ * Zapytanie w postaci gotowej dla dostawców: [raw] tak, jak je wpisano (akcje przekazują dalej
+ * dokładnie ten tekst), [normalized] bez polskich znaków i wielkości liter (dopasowania).
+ */
+data class SearchQuery(
+    val raw: String,
+    val normalized: String
+) {
+    val isBlank: Boolean get() = normalized.isEmpty()
+
+    companion object {
+        fun of(raw: String) = SearchQuery(
+            raw = raw,
+            normalized = normalizeAppSearchText(raw.trim())
+        )
+    }
+}
+
+/**
+ * Źródło wyników paska. Jeden dostawca obsługuje jedną sekcję.
+ *
+ * Dostawca sam trzyma swoje źródło danych (migawkę aplikacji, `ContentResolver`, cokolwiek) —
+ * rejestr nic o nim nie wie. Dzięki temu dołożenie nowego typu wyników to nowy plik, bez zmian
+ * w rejestrze i w ekranie.
+ *
+ * Implementacja musi być bezpieczna do wywołania na [kotlinx.coroutines.Dispatchers.IO] i musi
+ * reagować na anulowanie — rejestr przerywa wyszukiwanie, gdy zapytanie się zmieni.
+ */
+interface SearchProvider {
+    val section: SearchSection
+
+    /**
+     * Czy dostawca sięga po wolne źródło: sieć, dysk, `ContentResolver`.
+     *
+     * Decyduje o tym, czy pasek wygasza zapytanie przed odpytaniem dostawców. Dopóki wszystkie
+     * źródła są w pamięci, wygaszanie tylko dokłada opóźnienia do pisania, więc jest wyłączone.
+     */
+    val isSlow: Boolean get() = false
+
+    suspend fun search(query: SearchQuery): List<SearchResult>
+}
+
+/**
+ * Odpytuje wszystkich dostawców równolegle i scala ich wyniki w jedną listę z limitami sekcji.
+ *
+ * Błędy celowo nie są tu tłumione: rejestr ma pozostać czysty i testowalny, a o zamianie wyjątku
+ * na komunikat decyduje warstwa, która zna zasoby tekstowe.
+ */
+class SearchProviderRegistry(
+    private val providers: List<SearchProvider>,
+    private val limits: Map<SearchSection, Int> = defaultSectionLimits
+) {
+    /**
+     * Ile czekać od ostatniego znaku przed odpytaniem dostawców. Zero, dopóki wszyscy dostawcy
+     * czytają z pamięci — wygaszanie włącza się samo, gdy dojdzie pierwszy wolny dostawca.
+     */
+    val debounceMillis: Long =
+        if (providers.any(SearchProvider::isSlow)) SLOW_PROVIDER_DEBOUNCE_MILLIS else 0L
+
+    suspend fun search(query: SearchQuery): List<SearchResult> {
+        if (query.isBlank) return emptyList()
+
+        val collected = coroutineScope {
+            providers
+                .map { provider -> async { provider.search(query) } }
+                .awaitAll()
+                .flatten()
+        }
+        return limitResultsPerSection(collected, SearchResult::section, limits)
+    }
+
+    companion object {
+        const val SLOW_PROVIDER_DEBOUNCE_MILLIS = 180L
+    }
+}

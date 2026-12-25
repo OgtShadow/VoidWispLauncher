@@ -9,11 +9,28 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
+import com.ogtshadow.voidwisplauncher.search.AppSearchData
+import com.ogtshadow.voidwisplauncher.search.AppSearchProvider
+import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
+import com.ogtshadow.voidwisplauncher.search.SearchProviderRegistry
+import com.ogtshadow.voidwisplauncher.search.SearchQuery
+import com.ogtshadow.voidwisplauncher.search.SearchResult
+import com.ogtshadow.voidwisplauncher.search.appsOnly
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,12 +47,48 @@ data class AppsUiState(
     val errorMessage: String? = null
 )
 
+/**
+ * Wyniki paska wyszukiwania.
+ *
+ * [query] mówi, dla jakiego tekstu policzono [results]. Ekran porównuje je z aktualnym zapytaniem,
+ * żeby nie pokazać komunikatu „brak dopasowań" dla wyników, które jeszcze nie dotarły.
+ */
+data class SearchUiState(
+    val query: String = "",
+    val results: List<SearchResult> = emptyList()
+)
+
 class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LauncherAppsRepository(application)
     private val searchActionsRepository = SearchActionsRepository(application)
     private val _uiState = MutableStateFlow(AppsUiState())
     val uiState = _uiState.asStateFlow()
     private var refreshJob: Job? = null
+
+    private val searchRegistry = SearchProviderRegistry(
+        providers = listOf(
+            AppSearchProvider(dataSource = ::currentAppSearchData)
+        )
+    )
+
+    /**
+     * Wyszukiwanie policzone poza kompozycją: każde nowe zapytanie anuluje poprzednie
+     * ([mapLatest]), a praca dostawców idzie na [Dispatchers.IO].
+     *
+     * Migawka danych aplikacji jest częścią klucza, więc wyniki odświeżają się także po instalacji,
+     * odinstalowaniu i po edycji tagów — nie tylko po zmianie tekstu.
+     */
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    val searchUiState: StateFlow<SearchUiState> = _uiState
+        .map { state -> state.searchQuery to appSearchDataOf(state) }
+        .distinctUntilChanged()
+        .debounce { searchRegistry.debounceMillis }
+        .mapLatest { (query, _) -> buildSearchUiState(query) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(SEARCH_SUBSCRIPTION_TIMEOUT_MILLIS),
+            initialValue = SearchUiState()
+        )
 
     private val callback = object : LauncherApps.Callback() {
         override fun onPackageAdded(packageName: String, user: android.os.UserHandle) = refreshApps()
@@ -127,6 +180,31 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         setSearchQuery("")
     }
 
+    /**
+     * Zatwierdzenie zapytania z klawiatury: uruchamia pierwszy wynik.
+     *
+     * Wyniki są liczone od nowa zamiast czytane z [searchUiState], bo ten przepływ może jeszcze nie
+     * nadążyć za ostatnim naciśniętym znakiem — uruchomienie aplikacji dopasowanej do krótszego
+     * zapytania byłoby otwarciem czegoś innego, niż użytkownik widzi.
+     */
+    fun submitSearch() {
+        viewModelScope.launch {
+            val query = _uiState.value.searchQuery
+            if (query.isBlank()) return@launch
+            buildSearchUiState(query).results.appsOnly().firstOrNull()?.let(::launchApp)
+        }
+    }
+
+    /** Wykonuje akcję paska wskazaną jej identyfikatorem (patrz `searchActionsFor`). */
+    fun runSearchAction(actionId: SearchActionId, aiTargetPackage: String?) {
+        when (actionId) {
+            SearchActionId.AI -> searchWithAi(aiTargetPackage)
+            SearchActionId.GOOGLE -> searchGoogle()
+            SearchActionId.PLAY_STORE -> searchPlayStore()
+            SearchActionId.SHARE -> shareSearchQuery()
+        }
+    }
+
     fun searchWithAi(targetPackage: String?) {
         performSearchAction(R.string.ai_unavailable) { query ->
             searchActionsRepository.searchWithAi(query, targetPackage)
@@ -180,6 +258,31 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(errorMessage = null) }
     }
 
+    private fun currentAppSearchData(): AppSearchData = appSearchDataOf(_uiState.value)
+
+    private fun appSearchDataOf(state: AppsUiState) = AppSearchData(
+        apps = state.apps,
+        hiddenApps = state.hiddenApps,
+        appTags = state.appTags
+    )
+
+    private suspend fun buildSearchUiState(query: String): SearchUiState {
+        val searchQuery = SearchQuery.of(query)
+        val results = if (searchQuery.isBlank) {
+            emptyList()
+        } else {
+            try {
+                withContext(Dispatchers.IO) { searchRegistry.search(searchQuery) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (exception: Exception) {
+                Log.e(TAG, "Search provider failed for query of length ${query.length}", exception)
+                emptyList()
+            }
+        }
+        return SearchUiState(query = query, results = results)
+    }
+
     private fun showError(messageResource: Int) {
         _uiState.update {
             it.copy(
@@ -210,5 +313,6 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val TAG = "AppsViewModel"
+        const val SEARCH_SUBSCRIPTION_TIMEOUT_MILLIS = 5_000L
     }
 }

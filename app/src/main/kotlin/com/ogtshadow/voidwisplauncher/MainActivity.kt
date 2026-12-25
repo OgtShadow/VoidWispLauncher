@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
             val dockUiState by dockViewModel.uiState.collectAsStateWithLifecycle()
             val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
             val weatherUiState by weatherViewModel.state.collectAsStateWithLifecycle()
+            val searchUiState by appsViewModel.searchUiState.collectAsStateWithLifecycle()
             val aiAppPackage = if (settingsUiState.aiAppKey == null) {
                 appsUiState.apps.firstOrNull {
                     it.componentName.packageName == SearchActionsRepository.DEFAULT_AI_PACKAGE
@@ -97,6 +98,7 @@ class MainActivity : ComponentActivity() {
                 dockUiState = dockUiState,
                 settingsUiState = settingsUiState,
                 weatherUiState = weatherUiState,
+                searchUiState = searchUiState,
                 onRequestHomeRole = ::requestHomeRole,
                 onLaunchApp = appsViewModel::launchApp,
                 onShowAppDetails = appsViewModel::showAppDetails,
@@ -105,10 +107,10 @@ class MainActivity : ComponentActivity() {
                 onPlaceAppInDock = dockViewModel::placeApp,
                 onRemoveAppFromDock = dockViewModel::removeApp,
                 onSearchQueryChange = appsViewModel::setSearchQuery,
-                onSearchWithAi = { appsViewModel.searchWithAi(aiAppPackage) },
-                onSearchGoogle = appsViewModel::searchGoogle,
-                onSearchPlayStore = appsViewModel::searchPlayStore,
-                onShareSearchQuery = appsViewModel::shareSearchQuery,
+                onRunSearchAction = { actionId ->
+                    appsViewModel.runSearchAction(actionId, aiAppPackage)
+                },
+                onSubmitSearch = appsViewModel::submitSearch,
                 onShowAlarms = homeViewModel::showAlarms,
                 onOpenCalendar = homeViewModel::openCalendar,
                 onOpenWeatherApp = {

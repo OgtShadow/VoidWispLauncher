@@ -1,0 +1,40 @@
+package com.ogtshadow.voidwisplauncher.search
+
+/**
+ * Ile wyników z danej sekcji trafia na listę. Brak wpisu znaczy „bez limitu".
+ *
+ * Aplikacje celowo nie mają limitu — pasek zastępuje pełną listę aplikacji, więc obcinanie jej
+ * zabrałoby funkcję, którą dziś spełnia. Limity mają sens dopiero dla sekcji pomocniczych.
+ */
+val defaultSectionLimits: Map<SearchSection, Int> = mapOf(
+    SearchSection.ACTIONS to 4
+)
+
+/**
+ * Porządkuje wyniki według kolejności sekcji i obcina każdą sekcję do jej limitu.
+ * Kolejność wyników wewnątrz sekcji jest zachowana — o niej decyduje dostawca.
+ *
+ * Funkcja jest ogólna, żeby dało się ją przetestować bez typów Androida.
+ */
+fun <T> limitResultsPerSection(
+    results: List<T>,
+    sectionOf: (T) -> SearchSection,
+    limits: Map<SearchSection, Int> = defaultSectionLimits
+): List<T> {
+    if (results.isEmpty()) return results
+    // Enum porównuje się po kolejności deklaracji, więc sortowanie kluczy daje kolejność sekcji.
+    return results
+        .groupBy(sectionOf)
+        .toSortedMap()
+        .flatMap { (section, sectionResults) ->
+            val limit = limits[section] ?: sectionResults.size
+            if (limit <= 0) emptyList() else sectionResults.take(limit)
+        }
+}
+
+/**
+ * Nagłówki sekcji mają sens tylko wtedy, gdy jest co rozróżniać. Przy jednej sekcji są czystą
+ * dekoracją, a zasady stylu każą ją usuwać.
+ */
+fun <T> shouldShowSectionHeaders(results: List<T>, sectionOf: (T) -> SearchSection): Boolean =
+    results.mapTo(mutableSetOf(), sectionOf).size > 1

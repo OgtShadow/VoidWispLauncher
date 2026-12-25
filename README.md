@@ -184,7 +184,7 @@ GeoNames/Open-Meteo,
 Temperatury są zaokrąglane do pełnych stopni. Ikony pochodzą z
 [Feather](https://feathericons.com/) i zostały dostosowane do stylu launchera;
 ich licencja MIT znajduje się w `app/src/main/assets/feather-icons-license.txt`.
-Szczegóły integracji i wyniki testów opisuje [raport pogody](WEATHER_REPORT.md).
+Szczegóły integracji i wyniki testów opisuje [raport pogody](docs/WEATHER_REPORT.md).
 
 ### Etap 5 — ręczny test strefy kciuka
 
@@ -294,6 +294,41 @@ produkcyjnego. Po jego instalacji sprawdź też:
 - gesty systemowe Home i Wstecz;
 - dużą czcionkę w ustawieniach Androida;
 - działanie podstawowego launchera bez połączenia z siecią.
+
+## Etap 9 — fundament inteligentnego paska wyszukiwania
+
+Pasek dostał warstwę dostawców wyników: zamiast jednego, zaszytego na stałe filtra aplikacji ma
+wspólny model wyniku, rejestr dostawców, limity sekcji i akcje opisane danymi. Zakres i kolejność
+kolejnych etapów opisuje [plan paska wyszukiwania](docs/SEARCH_PLAN.md).
+
+Kod warstwy leży w `app/src/main/kotlin/com/ogtshadow/voidwisplauncher/search/`:
+
+- `SearchResult.kt` — model wyniku i sekcje,
+- `SearchProvider.kt` — interfejs dostawcy, zapytanie i rejestr odpytujący dostawców równolegle,
+- `SearchSectionLimits.kt` — kolejność sekcji i limity (czysta logika, testy JVM),
+- `AppSearchProvider.kt` — dostawca „aplikacje", opakowuje dotychczasowe dopasowanie,
+- `SearchActions.kt` — akcje paska jako lista danych.
+
+Zmiana, którą widać: **klawisz wyszukiwania na klawiaturze uruchamia pierwszy wynik**. Reszta ma
+wyglądać i działać dokładnie tak, jak przed etapem — to była przebudowa fundamentu, nie wyglądu.
+
+Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
+
+- lista aplikacji bez wpisanego tekstu wygląda i zachowuje się jak wcześniej: grupa częstych,
+  nagłówek z liczbą pozostałych, rozwijanie, indeks liter, przewijanie i rozszerzanie okna;
+- wpisanie tekstu filtruje listę tak jak dotąd, z polskimi znakami (`lodz` dopasowuje `Łódź`)
+  i z dopasowaniem po tagach; ukryte aplikacje nadal wchodzą do wyników od dwóch znaków;
+- **klawisz wyszukiwania na klawiaturze uruchamia pierwszy wynik z listy** (ten najbliżej pola);
+  przy braku dopasowań nie dzieje się nic i launcher nie znika;
+- akcje **AI**, **Google**, **Sklep Play**, **Udostępnij** pojawiają się razem z pierwszym znakiem,
+  są w tej samej kolejności co dotąd i każda robi to samo co wcześniej;
+- przy dużej czcionce (200%) rząd akcji nadal da się przewinąć poziomo;
+- podczas szybkiego pisania lista nie miga komunikatem „Brak pasujących aplikacji" — przy
+  nienadążających wynikach pole pozostaje puste, a komunikat pojawia się dopiero dla aktualnego
+  zapytania;
+- po uruchomieniu aplikacji z wyników pole jest czyszczone, a klawiatura znika;
+- instalacja i odinstalowanie aplikacji przy wpisanym tekście odświeża wyniki bez restartu;
+- przewijanie listy przy wpisanym tekście pozostaje płynne (porównaj z `connectedBenchmark`).
 
 ## Podstawowe ustalenia
 

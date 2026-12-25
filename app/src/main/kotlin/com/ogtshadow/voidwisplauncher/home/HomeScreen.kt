@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -84,9 +85,12 @@ import com.ogtshadow.voidwisplauncher.apps.isOwnLauncherPackage
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
 import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
-import com.ogtshadow.voidwisplauncher.apps.filterLauncherAppSearch
+import com.ogtshadow.voidwisplauncher.apps.SearchUiState
 import com.ogtshadow.voidwisplauncher.dock.DockPager
 import com.ogtshadow.voidwisplauncher.dock.DockUiState
+import com.ogtshadow.voidwisplauncher.search.SearchActionId
+import com.ogtshadow.voidwisplauncher.search.appsOnly
+import com.ogtshadow.voidwisplauncher.search.searchActionsFor
 import com.ogtshadow.voidwisplauncher.settings.LauncherBackgroundPattern
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsScreen
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsUiState
@@ -127,6 +131,7 @@ fun HomeScreen(
     dockUiState: DockUiState,
     settingsUiState: LauncherSettingsUiState,
     weatherUiState: WeatherUiState,
+    searchUiState: SearchUiState,
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
@@ -135,10 +140,8 @@ fun HomeScreen(
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onSearchWithAi: () -> Unit,
-    onSearchGoogle: () -> Unit,
-    onSearchPlayStore: () -> Unit,
-    onShareSearchQuery: () -> Unit,
+    onRunSearchAction: (SearchActionId) -> Unit,
+    onSubmitSearch: () -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenWeatherApp: () -> Unit,
@@ -215,6 +218,7 @@ fun HomeScreen(
                     homeUiState = uiState,
                     appsUiState = appsUiState,
                     dockUiState = dockUiState,
+                    searchUiState = searchUiState,
                     weather = weatherUiState.widget,
                     backgroundPattern = settingsUiState.backgroundPattern,
                     onLaunchApp = onLaunchApp,
@@ -224,10 +228,8 @@ fun HomeScreen(
                     onPlaceAppInDock = onPlaceAppInDock,
                     onRemoveAppFromDock = onRemoveAppFromDock,
                     onSearchQueryChange = onSearchQueryChange,
-                    onSearchWithAi = onSearchWithAi,
-                    onSearchGoogle = onSearchGoogle,
-                    onSearchPlayStore = onSearchPlayStore,
-                    onShareSearchQuery = onShareSearchQuery,
+                    onRunSearchAction = onRunSearchAction,
+                    onSubmitSearch = onSubmitSearch,
                     onShowAlarms = onShowAlarms,
                     onOpenCalendar = onOpenCalendar,
                     onOpenWeatherApp = {
@@ -254,6 +256,7 @@ private fun HomeContent(
     homeUiState: HomeUiState,
     appsUiState: AppsUiState,
     dockUiState: DockUiState,
+    searchUiState: SearchUiState,
     weather: WeatherResult,
     backgroundPattern: LauncherBackgroundPattern,
     onLaunchApp: (LauncherApp) -> Unit,
@@ -263,10 +266,8 @@ private fun HomeContent(
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
-    onSearchWithAi: () -> Unit,
-    onSearchGoogle: () -> Unit,
-    onSearchPlayStore: () -> Unit,
-    onShareSearchQuery: () -> Unit,
+    onRunSearchAction: (SearchActionId) -> Unit,
+    onSubmitSearch: () -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenWeatherApp: () -> Unit,
@@ -277,17 +278,15 @@ private fun HomeContent(
     oledPixelOffset: IntOffset
 ) {
     val listState = rememberLazyListState()
-    val filteredApps = remember(appsUiState.apps, appsUiState.hiddenApps, appsUiState.searchQuery) {
-        if (appsUiState.searchQuery.isBlank()) {
-            appsUiState.apps
-        } else {
-            filterLauncherAppSearch(
-                appsUiState.apps,
-                appsUiState.hiddenApps,
-                appsUiState.searchQuery,
-                appsUiState.appTags
-            )
-        }
+    // Wyniki pochodzą z przepływu w AppsViewModel, nie z kompozycji. Mogą być o klatkę do tyłu
+    // za wpisanym tekstem, więc ekran sprawdza, czy policzono je dla aktualnego zapytania.
+    val searchResultsAreFresh = searchUiState.query == appsUiState.searchQuery
+    val searchApps = remember(searchUiState.results) { searchUiState.results.appsOnly() }
+    val filteredApps = if (appsUiState.searchQuery.isBlank()) appsUiState.apps else searchApps
+    // Akcje liczone tu, a nie w przepływie: funkcja jest czysta, więc pasek akcji pojawia się
+    // razem z pierwszym znakiem, bez czekania na wyniki.
+    val searchActions = remember(appsUiState.searchQuery) {
+        searchActionsFor(appsUiState.searchQuery)
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val focusRequester = remember { FocusRequester() }
@@ -531,13 +530,14 @@ private fun HomeContent(
                             remainingExpanded = remainingExpanded,
                             onToggleRemaining = { remainingExpanded = !remainingExpanded },
                             isLoading = appsUiState.isLoading,
-                            emptyMessage = stringResource(
-                                if (appsUiState.searchQuery.isBlank()) {
-                                    R.string.no_launcher_apps
-                                } else {
-                                    R.string.no_matching_apps
-                                }
-                            ),
+                            // Dopóki wyniki nie dogonią zapytania, nie twierdzimy, że ich nie ma.
+                            emptyMessage = when {
+                                appsUiState.searchQuery.isBlank() ->
+                                    stringResource(R.string.no_launcher_apps)
+                                searchResultsAreFresh ->
+                                    stringResource(R.string.no_matching_apps)
+                                else -> ""
+                            },
                             listState = listState,
                             onLaunchApp = { app ->
                                 if (isOwnLauncherPackage(
@@ -578,9 +578,13 @@ private fun HomeContent(
                     SearchField(
                         query = appsUiState.searchQuery,
                         onQueryChange = onSearchQueryChange,
+                        onSubmit = {
+                            onSubmitSearch()
+                            keyboardController?.hide()
+                        },
                         focusRequester = focusRequester
                     )
-                    if (appsUiState.searchQuery.isNotBlank()) {
+                    if (searchActions.isNotEmpty()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -588,41 +592,23 @@ private fun HomeContent(
                                 .padding(horizontal = LauncherSpacing.s),
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            TextButton(
-                                onClick = {
-                                    onSearchWithAi()
-                                    keyboardController?.hide()
-                                },
-                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
-                            ) {
-                                Text(stringResource(R.string.search_with_ai), maxLines = 1)
-                            }
-                            TextButton(
-                                onClick = {
-                                    onSearchGoogle()
-                                    keyboardController?.hide()
-                                },
-                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
-                            ) {
-                                Text(stringResource(R.string.search_google), maxLines = 1)
-                            }
-                            TextButton(
-                                onClick = {
-                                    onSearchPlayStore()
-                                    keyboardController?.hide()
-                                },
-                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
-                            ) {
-                                Text(stringResource(R.string.search_play_store), maxLines = 1)
-                            }
-                            TextButton(
-                                onClick = {
-                                    onShareSearchQuery()
-                                    keyboardController?.hide()
-                                },
-                                contentPadding = PaddingValues(horizontal = LauncherSpacing.xs)
-                            ) {
-                                Text(stringResource(R.string.share_search_text), maxLines = 1)
+                            searchActions.forEach { action ->
+                                key(action.id) {
+                                    TextButton(
+                                        onClick = {
+                                            onRunSearchAction(action.id)
+                                            keyboardController?.hide()
+                                        },
+                                        contentPadding = PaddingValues(
+                                            horizontal = LauncherSpacing.xs
+                                        )
+                                    ) {
+                                        Text(
+                                            text = stringResource(action.labelResource),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -820,6 +806,7 @@ private fun LauncherHeader(
 private fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
     focusRequester: FocusRequester
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -842,6 +829,7 @@ private fun SearchField(
         textStyle = LauncherTypography.body.copy(color = MaterialTheme.colorScheme.onBackground),
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
         shape = MaterialTheme.shapes.small,
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.onBackground,
