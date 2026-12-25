@@ -56,11 +56,8 @@
     <string name="settings_ai_app">Aplikacja AI</string>
     <string name="settings_weather_app">Aplikacja pogody</string>
     <string name="settings_ai_fallback">Domyślnie: Gemini lub wybór systemowy</string>
-    <string name="settings_ai_default_action">Przywróć domyślne AI</string>
     <string name="settings_app_unavailable">Wybrana aplikacja jest niedostępna.</string>
     <string name="settings_change">Zmień</string>
-    <string name="settings_not_selected">Nie wybrano aplikacji.</string>
-    <string name="settings_clear_weather_app">Nie wybieraj aplikacji pogody</string>
     <string name="settings_no_apps">Brak dostępnych aplikacji.</string>
     <string name="settings_usage_access">Dostęp do danych o użyciu</string>
     <string name="settings_usage_access_summary">Pozwala grupować częste i pozostałe aplikacje. Dane pozostają na urządzeniu.</string>
