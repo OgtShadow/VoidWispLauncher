@@ -375,4 +375,16 @@ class WeatherTest {
                     .put("temperature_2m_min", minima)
             )
     }
+
+    @Test
+    fun storageErrorsFromDataStoreAndJsonAreHandledAlike() {
+        assertEquals("io", handleStorageErrors(onError = { "io" }) { throw java.io.IOException() })
+        assertEquals("json", handleStorageErrors(onError = { "json" }) { throw JSONException("bad") })
+        assertEquals("value", handleStorageErrors(onError = { "error" }) { "value" })
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun otherExceptionsAreNotSwallowedAsStorageErrors() {
+        handleStorageErrors(onError = { Unit }) { throw IllegalStateException() }
+    }
 }

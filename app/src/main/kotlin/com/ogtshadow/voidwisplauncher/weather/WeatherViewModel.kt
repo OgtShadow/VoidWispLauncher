@@ -120,6 +120,19 @@ internal fun weatherWithRefreshError(
     error: WeatherError
 ): WeatherResult = previous?.copy(cached = true, refreshError = error) ?: WeatherResult.Error(error)
 
+/**
+ * Wspólna obsługa błędów magazynu pogody: DataStore rzuca [IOException], a zapisany JSON —
+ * [JSONException]. Obie oznaczają to samo dla UI (błąd zapisu/odczytu), więc trafiają do [onError].
+ */
+internal inline fun <T> handleStorageErrors(onError: () -> T, block: () -> T): T =
+    try {
+        block()
+    } catch (exception: IOException) {
+        onError()
+    } catch (exception: JSONException) {
+        onError()
+    }
+
 internal fun isRecentLocation(locationElapsedNanos: Long, nowElapsedNanos: Long): Boolean {
     val age = nowElapsedNanos - locationElapsedNanos
     return locationElapsedNanos > 0 && age >= 0 && age <= 5 * 60 * 1_000_000_000L
@@ -147,15 +160,12 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                     } else it.screen
                 )
             }
-            val stored = try {
-                repository.load()
-            } catch (exception: IOException) {
-                publishCurrent(WeatherResult.Error(WeatherError.STORAGE_ERROR))
-                return@launch
-            } catch (exception: JSONException) {
-                publishCurrent(WeatherResult.Error(WeatherError.STORAGE_ERROR))
-                return@launch
-            }
+            val stored = handleStorageErrors(
+                onError = {
+                    publishCurrent(WeatherResult.Error(WeatherError.STORAGE_ERROR))
+                    return@launch
+                }
+            ) { repository.load() }
             _state.update {
                 it.copy(
                     favorites = stored.locations,
@@ -201,12 +211,8 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                                 it.copy(locationNameError = nameJob != null && name == null)
                             }
                             if (name != null) {
-                                try {
+                                handleStorageErrors(onError = ::showStorageError) {
                                     repository.updateCurrentLocationName(name, forecast.updatedAtMillis)
-                                } catch (exception: IOException) {
-                                    _state.update { it.copy(storageError = true) }
-                                } catch (exception: JSONException) {
-                                    _state.update { it.copy(storageError = true) }
                                 }
                             }
                             available.copy(locationName = name)
@@ -246,23 +252,16 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             it.copy(selectedLocationId = location.id, screen = WeatherResult.Loading)
         }
         screenJob = viewModelScope.launch {
-            val stored = try {
-                repository.load()
-            } catch (exception: IOException) {
-                _state.update { current ->
-                    if (current.selectedLocationId == location.id) {
-                        current.copy(screen = WeatherResult.Error(WeatherError.STORAGE_ERROR))
-                    } else current
+            val stored = handleStorageErrors(
+                onError = {
+                    _state.update { current ->
+                        if (current.selectedLocationId == location.id) {
+                            current.copy(screen = WeatherResult.Error(WeatherError.STORAGE_ERROR))
+                        } else current
+                    }
+                    return@launch
                 }
-                return@launch
-            } catch (exception: JSONException) {
-                _state.update { current ->
-                    if (current.selectedLocationId == location.id) {
-                        current.copy(screen = WeatherResult.Error(WeatherError.STORAGE_ERROR))
-                    } else current
-                }
-                return@launch
-            }
+            ) { repository.load() }
             val cached = stored.cachedForecasts[location.id]?.let {
                 WeatherResult.Available(location.name, it, cached = true)
             }
@@ -304,29 +303,27 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         }
         searchJob = viewModelScope.launch {
             _state.update { it.copy(searchLoading = true, searchError = false) }
-            try {
+            handleStorageErrors(
+                onError = {
+                    _state.update {
+                        it.copy(searchResults = emptyList(), searchLoading = false, searchError = true)
+                    }
+                }
+            ) {
                 val results = repository.searchLocations(query.trim())
                 _state.update { it.copy(searchResults = results, searchLoading = false) }
-            } catch (exception: IOException) {
-                _state.update { it.copy(searchResults = emptyList(), searchLoading = false, searchError = true) }
-            } catch (exception: JSONException) {
-                _state.update { it.copy(searchResults = emptyList(), searchLoading = false, searchError = true) }
             }
         }
     }
 
     fun addFavorite(location: WeatherLocation) {
         viewModelScope.launch {
-            try {
+            handleStorageErrors(onError = ::showStorageError) {
                 repository.addLocation(location)
                 val favorites = repository.load().locations
                 _state.update { it.copy(favorites = favorites, storageError = false) }
                 selectFavorite(location)
                 refreshCurrent(force = true)
-            } catch (exception: IOException) {
-                _state.update { it.copy(storageError = true) }
-            } catch (exception: JSONException) {
-                _state.update { it.copy(storageError = true) }
             }
         }
     }
@@ -334,7 +331,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     fun removeFavorite(location: WeatherLocation) {
         if (_state.value.selectedLocationId == location.id) screenJob?.cancel()
         viewModelScope.launch {
-            try {
+            handleStorageErrors(onError = ::showStorageError) {
                 repository.removeLocation(location.id)
                 val favorites = repository.load().locations
                 _state.update { it.copy(favorites = favorites, storageError = false) }
@@ -343,28 +340,24 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 } else {
                     refreshCurrent(force = true)
                 }
-            } catch (exception: IOException) {
-                _state.update { it.copy(storageError = true) }
-            } catch (exception: JSONException) {
-                _state.update { it.copy(storageError = true) }
             }
         }
     }
 
     fun setLocationNameEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            try {
+            handleStorageErrors(onError = ::showStorageError) {
                 repository.setLocationNameEnabled(enabled)
                 _state.update {
                     it.copy(locationNameEnabled = enabled, locationNameError = false, storageError = false)
                 }
                 refreshCurrent(force = true)
-            } catch (exception: IOException) {
-                _state.update { it.copy(storageError = true) }
-            } catch (exception: JSONException) {
-                _state.update { it.copy(storageError = true) }
             }
         }
+    }
+
+    private fun showStorageError() {
+        _state.update { it.copy(storageError = true) }
     }
 
     private fun hasInternet(): Boolean {
