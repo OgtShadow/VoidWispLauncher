@@ -7,6 +7,7 @@ import com.ogtshadow.voidwisplauncher.apps.LauncherApp
  * więc nowe sekcje dopisuj w miejscu, w którym mają się pojawić, a nie na końcu.
  */
 enum class SearchSection {
+    ANSWERS,
     APPS,
     CONTACTS,
     LAUNCHER,
@@ -33,6 +34,9 @@ sealed interface SearchResultPayload {
         val lookupKey: String,
         val hasPhoneNumber: Boolean
     ) : SearchResultPayload
+
+    /** Gotowa odpowiedź (działanie, przeliczenie, godzina); wybranie kopiuje [copyText]. */
+    data class Answer(val copyText: String) : SearchResultPayload
 
     /** Wybieranie wpisanego numeru (`K11`) — otwiera aplikację telefonu, samo nie dzwoni. */
     data class DialNumber(val number: String) : SearchResultPayload

@@ -1,5 +1,7 @@
 package com.ogtshadow.voidwisplauncher.search
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -7,6 +9,11 @@ import com.ogtshadow.voidwisplauncher.R
 
 class SearchActionsRepository(context: Context) {
     private val applicationContext = context.applicationContext
+
+    fun copyText(text: String) {
+        val clipboard = applicationContext.getSystemService(ClipboardManager::class.java) ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText(null, text))
+    }
 
     fun searchWithAi(query: String, targetPackage: String?) {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {

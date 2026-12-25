@@ -3,6 +3,7 @@ package com.ogtshadow.voidwisplauncher.apps
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.pm.LauncherApps
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -14,6 +15,7 @@ import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
 import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
 import com.ogtshadow.voidwisplauncher.contacts.ContactsRepository
 import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
+import com.ogtshadow.voidwisplauncher.search.AnswerSearchProvider
 import com.ogtshadow.voidwisplauncher.search.AppSearchData
 import com.ogtshadow.voidwisplauncher.search.ContactSearchProvider
 import com.ogtshadow.voidwisplauncher.search.ContactSearchTexts
@@ -88,6 +90,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val searchRegistry = SearchProviderRegistry(
         providers = listOf(
+            AnswerSearchProvider(),
             AppSearchProvider(dataSource = ::currentAppSearchData),
             ContactSearchProvider(
                 texts = ContactSearchTexts(
@@ -295,6 +298,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     fun runSearchResult(payload: SearchResultPayload, onLauncherAction: (LauncherActionId) -> Unit) {
         when (payload) {
             is SearchResultPayload.App -> launchApp(payload.app)
+            is SearchResultPayload.Answer -> copyAnswer(payload.copyText)
             is SearchResultPayload.LauncherAction -> onLauncherAction(payload.id)
             is SearchResultPayload.Contact -> performSearchAction(R.string.contacts_app_unavailable) {
                 contactActionsRepository.openContact(payload.id, payload.lookupKey)
@@ -306,6 +310,17 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 performSearchAction(R.string.contacts_app_unavailable) {
                     contactActionsRepository.addContact(payload.number, payload.name)
                 }
+        }
+    }
+
+    /** Kopiuje odpowiedź i zostawia tekst w polu, żeby dało się poprawić działanie (`R3`). */
+    private fun copyAnswer(text: String) {
+        searchActionsRepository.copyText(text)
+        // Od Androida 13 kopiowanie potwierdza sam system.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            _uiState.update {
+                it.copy(errorMessage = getApplication<Application>().getString(R.string.answer_copied))
+            }
         }
     }
 

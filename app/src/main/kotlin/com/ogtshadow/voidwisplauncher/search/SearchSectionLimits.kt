@@ -10,6 +10,7 @@ import com.ogtshadow.voidwisplauncher.contacts.NumberActionId
  * zabrałoby funkcję, którą dziś spełnia. Limity mają sens dopiero dla sekcji pomocniczych.
  */
 val defaultSectionLimits: Map<SearchSection, Int> = mapOf(
+    SearchSection.ANSWERS to 1,
     // Dostawca sam ogranicza kontakty do CONTACT_RESULT_LIMIT; dwa dodatkowe miejsca to wiersze
     // „Zadzwoń pod…" i „Dodaj kontakt", które mają się zmieścić zawsze.
     SearchSection.CONTACTS to CONTACT_RESULT_LIMIT + NumberActionId.entries.size,
