@@ -145,6 +145,8 @@ class MainActivity : ComponentActivity() {
                 },
                 onSubmitSearch = appsViewModel::submitSearch,
                 onRunSearchResult = appsViewModel::runSearchResult,
+                loadContactPhones = appsViewModel::contactPhones,
+                onContactAction = appsViewModel::runContactAction,
                 onShowAlarms = homeViewModel::showAlarms,
                 onOpenCalendar = homeViewModel::openCalendar,
                 onOpenWeatherApp = {

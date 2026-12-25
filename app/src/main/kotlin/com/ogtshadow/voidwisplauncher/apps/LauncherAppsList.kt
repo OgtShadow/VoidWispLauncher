@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,12 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import com.ogtshadow.voidwisplauncher.R
+import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
+import com.ogtshadow.voidwisplauncher.contacts.ContactNumberStep
+import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
+import com.ogtshadow.voidwisplauncher.contacts.contactActionsFor
+import com.ogtshadow.voidwisplauncher.contacts.contactNumberStep
+import com.ogtshadow.voidwisplauncher.contacts.orderedContactPhones
 import com.ogtshadow.voidwisplauncher.search.SearchListEntry
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import com.ogtshadow.voidwisplauncher.search.labelResource
@@ -62,7 +69,9 @@ fun LauncherAppsList(
     appTags: Map<String, List<String>>,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
     searchEntries: List<SearchListEntry> = emptyList(),
-    onRunResult: (SearchResultPayload) -> Unit = {}
+    onRunResult: (SearchResultPayload) -> Unit = {},
+    loadContactPhones: suspend (contactId: Long) -> List<ContactPhone> = { emptyList() },
+    onContactAction: (SearchResultPayload.Contact, ContactActionId, String?) -> Unit = { _, _, _ -> }
 ) {
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
     var editingTagsText by remember { mutableStateOf("") }
@@ -166,7 +175,14 @@ fun LauncherAppsList(
                                     }
                                 )
 
-                                is SearchResultPayload.Contact,
+                                is SearchResultPayload.Contact -> ContactResultRow(
+                                    title = entry.result.title,
+                                    contact = payload,
+                                    onOpen = { onRunResult(payload) },
+                                    loadPhones = loadContactPhones,
+                                    onContactAction = onContactAction
+                                )
+
                                 is SearchResultPayload.LauncherAction,
                                 is SearchResultPayload.DialNumber,
                                 is SearchResultPayload.AddContact -> SearchResultRow(
@@ -247,6 +263,114 @@ private fun SearchResultRow(title: String, onClick: () -> Unit) {
         style = LauncherTypography.appName
     )
 }
+
+/**
+ * Wiersz kontaktu (`K4`, `K5`): dotknięcie otwiera kartę, przytrzymanie — menu Zadzwoń / SMS /
+ * Otwórz kontakt. Numery czytane dopiero przy otwarciu menu; przy kilku numerach to samo menu
+ * zamienia się w listę numerów (`D6`).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ContactResultRow(
+    title: String,
+    contact: SearchResultPayload.Contact,
+    onOpen: () -> Unit,
+    loadPhones: suspend (contactId: Long) -> List<ContactPhone>,
+    onContactAction: (SearchResultPayload.Contact, ContactActionId, String?) -> Unit
+) {
+    var menuExpanded by remember { mutableStateOf(false) }
+    var phones by remember { mutableStateOf(emptyList<ContactPhone>()) }
+    var choosingNumberFor by remember { mutableStateOf<ContactActionId?>(null) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    LaunchedEffect(menuExpanded) {
+        if (menuExpanded && contact.hasPhoneNumber) phones = loadPhones(contact.id)
+    }
+
+    fun closeMenu() {
+        menuExpanded = false
+        choosingNumberFor = null
+    }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = LauncherDimensions.appListCompactRowMinHeight)
+                .background(if (isPressed) LauncherColors.surface else LauncherColors.transparent)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onOpen,
+                    onLongClick = {
+                        choosingNumberFor = null
+                        menuExpanded = true
+                    }
+                )
+                .wrapContentHeight(Alignment.CenterVertically)
+                .padding(horizontal = LauncherSpacing.s),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = LauncherTypography.appName
+        )
+
+        DropdownMenu(expanded = menuExpanded, onDismissRequest = ::closeMenu) {
+            val choosingFor = choosingNumberFor
+            if (choosingFor == null) {
+                contactActionsFor(contact.hasPhoneNumber).forEach { action ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(action.labelResource)) },
+                        onClick = {
+                            val step = if (action == ContactActionId.OPEN) {
+                                ContactNumberStep.None
+                            } else {
+                                contactNumberStep(phones)
+                            }
+                            when (step) {
+                                is ContactNumberStep.Choose -> choosingNumberFor = action
+                                is ContactNumberStep.Direct -> {
+                                    closeMenu()
+                                    onContactAction(contact, action, step.phone.number)
+                                }
+                                // Bez numeru (albo jeszcze niewczytanego) zostaje karta kontaktu.
+                                ContactNumberStep.None -> {
+                                    closeMenu()
+                                    onContactAction(contact, ContactActionId.OPEN, null)
+                                }
+                            }
+                        }
+                    )
+                }
+            } else {
+                orderedContactPhones(phones).forEach { phone ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                phone.typeLabel?.let { type ->
+                                    stringResource(R.string.contact_phone_with_type, type, phone.number)
+                                } ?: phone.number
+                            )
+                        },
+                        onClick = {
+                            closeMenu()
+                            onContactAction(contact, choosingFor, phone.number)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val ContactActionId.labelResource: Int
+    get() = when (this) {
+        ContactActionId.CALL -> R.string.contact_call
+        ContactActionId.MESSAGE -> R.string.contact_message
+        ContactActionId.OPEN -> R.string.contact_open
+    }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

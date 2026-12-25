@@ -98,6 +98,11 @@
     <string name="number_add_contact">Dodaj kontakt</string>
     <string name="add_contact_named">Dodaj kontakt: %1$s</string>
     <string name="dialer_unavailable">Nie można otworzyć aplikacji telefonu.</string>
+    <string name="sms_unavailable">Nie można otworzyć aplikacji SMS.</string>
+    <string name="contact_call">Zadzwoń</string>
+    <string name="contact_message">SMS</string>
+    <string name="contact_open">Otwórz kontakt</string>
+    <string name="contact_phone_with_type">%1$s %2$s</string>
     <string name="contacts_app_unavailable">Nie można otworzyć aplikacji kontaktów.</string>
     <string name="search_section_jump">Przejdź do: %1$s</string>
     <string name="launcher_action_settings">Ustawienia launchera</string>

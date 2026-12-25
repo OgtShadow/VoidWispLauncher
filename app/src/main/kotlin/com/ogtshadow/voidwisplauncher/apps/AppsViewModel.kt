@@ -10,6 +10,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionsRepository
+import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
+import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
 import com.ogtshadow.voidwisplauncher.contacts.ContactsRepository
 import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
 import com.ogtshadow.voidwisplauncher.search.AppSearchData
@@ -281,6 +283,30 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 performSearchAction(R.string.contacts_app_unavailable) {
                     contactActionsRepository.addContact(payload.number, payload.name)
                 }
+        }
+    }
+
+    /** Numery kontaktu do menu przytrzymania (`D6`), czytane w chwili otwarcia menu. */
+    suspend fun contactPhones(contactId: Long): List<ContactPhone> =
+        contactsRepository.phoneNumbers(contactId)
+
+    /**
+     * Pozycja menu przytrzymania kontaktu (`K5`).
+     *
+     * @param number wybrany numer dla „Zadzwoń”/„SMS”; `null` — brak numeru, zostaje karta kontaktu.
+     */
+    fun runContactAction(contact: SearchResultPayload.Contact, action: ContactActionId, number: String?) {
+        when {
+            action == ContactActionId.OPEN || number == null ->
+                performSearchAction(R.string.contacts_app_unavailable) {
+                    contactActionsRepository.openContact(contact.id, contact.lookupKey)
+                }
+            action == ContactActionId.CALL -> performSearchAction(R.string.dialer_unavailable) {
+                contactActionsRepository.dial(number)
+            }
+            else -> performSearchAction(R.string.sms_unavailable) {
+                contactActionsRepository.message(number)
+            }
         }
     }
 

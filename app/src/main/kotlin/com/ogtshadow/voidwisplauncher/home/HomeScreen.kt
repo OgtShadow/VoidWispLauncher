@@ -97,6 +97,8 @@ import com.ogtshadow.voidwisplauncher.dock.DockUiState
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchResult
+import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
+import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import com.ogtshadow.voidwisplauncher.search.appsOnly
 import com.ogtshadow.voidwisplauncher.search.searchActionsFor
@@ -162,6 +164,8 @@ fun HomeScreen(
         payload: SearchResultPayload,
         onLauncherAction: (LauncherActionId) -> Unit
     ) -> Unit,
+    loadContactPhones: suspend (contactId: Long) -> List<ContactPhone>,
+    onContactAction: (SearchResultPayload.Contact, ContactActionId, String?) -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenWeatherApp: () -> Unit,
@@ -278,6 +282,8 @@ fun HomeScreen(
                     onSearchQueryChange = onSearchQueryChange,
                     onRunSearchAction = onRunSearchAction,
                     onRunSearchResult = { payload -> onRunSearchResult(payload, runLauncherAction) },
+                    loadContactPhones = loadContactPhones,
+                    onContactAction = onContactAction,
                     onSubmitSearch = { onSubmitSearch(runLauncherAction) },
                     onShowAlarms = onShowAlarms,
                     onOpenCalendar = onOpenCalendar,
@@ -317,6 +323,8 @@ private fun HomeContent(
     onSearchQueryChange: (String) -> Unit,
     onRunSearchAction: (SearchActionId) -> Unit,
     onRunSearchResult: (SearchResultPayload) -> Unit,
+    loadContactPhones: suspend (contactId: Long) -> List<ContactPhone>,
+    onContactAction: (SearchResultPayload.Contact, ContactActionId, String?) -> Unit,
     onSubmitSearch: () -> Unit,
     onShowAlarms: () -> Unit,
     onOpenCalendar: () -> Unit,
@@ -631,6 +639,11 @@ private fun HomeContent(
                             onRunResult = { payload ->
                                 keyboardController?.hide()
                                 onRunSearchResult(payload)
+                            },
+                            loadContactPhones = loadContactPhones,
+                            onContactAction = { contact, action, number ->
+                                keyboardController?.hide()
+                                onContactAction(contact, action, number)
                             }
                         )
 

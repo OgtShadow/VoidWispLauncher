@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Kontakty dla paska wyszukiwania (docs/CONTACTS_PLAN.md, `D1`, `K8`): cała książka adresowa
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
  */
 class ContactsRepository(context: Context) {
     private val contentResolver = context.applicationContext.contentResolver
+    private val resources = context.applicationContext.resources
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _contacts = MutableStateFlow<List<ContactEntry>>(emptyList())
     val contacts: StateFlow<List<ContactEntry>> = _contacts.asStateFlow()
@@ -114,6 +116,52 @@ class ContactsRepository(context: Context) {
         return contacts
     }
 
+    /**
+     * Numery jednego kontaktu z typem — do menu „Zadzwoń”/„SMS” (`D6`), czytane w chwili akcji.
+     * Pusta lista bez zgody albo gdy kontakt zniknął.
+     */
+    suspend fun phoneNumbers(contactId: Long): List<ContactPhone> = withContext(Dispatchers.IO) {
+        val phones = mutableListOf<ContactPhone>()
+        try {
+            contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                PHONE_DETAILS_PROJECTION,
+                "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
+                arrayOf(contactId.toString()),
+                null
+            )?.use { cursor ->
+                val numberColumn = cursor.getColumnIndexOrThrow(
+                    ContactsContract.CommonDataKinds.Phone.NUMBER
+                )
+                val typeColumn = cursor.getColumnIndexOrThrow(
+                    ContactsContract.CommonDataKinds.Phone.TYPE
+                )
+                val labelColumn = cursor.getColumnIndexOrThrow(
+                    ContactsContract.CommonDataKinds.Phone.LABEL
+                )
+                val primaryColumn = cursor.getColumnIndexOrThrow(
+                    ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY
+                )
+                while (cursor.moveToNext()) {
+                    val number = cursor.getString(numberColumn) ?: continue
+                    val typeLabel = ContactsContract.CommonDataKinds.Phone.getTypeLabel(
+                        resources,
+                        cursor.getInt(typeColumn),
+                        cursor.getString(labelColumn)
+                    ).toString().takeIf(String::isNotBlank)
+                    phones += ContactPhone(
+                        number = number,
+                        typeLabel = typeLabel,
+                        superPrimary = cursor.getInt(primaryColumn) != 0
+                    )
+                }
+            }
+        } catch (exception: SecurityException) {
+            Log.w(TAG, "Contacts permission missing while reading numbers", exception)
+        }
+        phones
+    }
+
     private fun loadPhoneNumbers(): Map<Long, List<String>> {
         val phones = mutableMapOf<Long, MutableList<String>>()
         contentResolver.query(
@@ -150,6 +198,12 @@ class ContactsRepository(context: Context) {
         val PHONE_PROJECTION = arrayOf(
             ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
             ContactsContract.CommonDataKinds.Phone.NUMBER
+        )
+        val PHONE_DETAILS_PROJECTION = arrayOf(
+            ContactsContract.CommonDataKinds.Phone.NUMBER,
+            ContactsContract.CommonDataKinds.Phone.TYPE,
+            ContactsContract.CommonDataKinds.Phone.LABEL,
+            ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY
         )
     }
 }

@@ -17,6 +17,11 @@ class ContactActionsRepository(context: Context) {
         launch(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", dialableNumber(number), null)))
     }
 
+    /** `ACTION_SENDTO smsto:` otwiera rozmowę w aplikacji SMS — nic nie wysyła samo. */
+    fun message(number: String) {
+        launch(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", dialableNumber(number), null)))
+    }
+
     /** Systemowa karta kontaktu (`K4`) — `lookupUri` działa w każdej aplikacji kontaktów. */
     fun openContact(id: Long, lookupKey: String) {
         val uri = ContactsContract.Contacts.getLookupUri(id, lookupKey)
