@@ -34,6 +34,7 @@ import com.ogtshadow.voidwisplauncher.home.HomeViewModel
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsViewModel
 import com.ogtshadow.voidwisplauncher.weather.WeatherViewModel
+import com.ogtshadow.voidwisplauncher.weather.weatherSearchSummary
 
 class MainActivity : ComponentActivity() {
     private val appsViewModel: AppsViewModel by viewModels()
@@ -113,6 +114,8 @@ class MainActivity : ComponentActivity() {
             val weatherApp = settingsUiState.weatherAppKey?.let { selectedKey ->
                 appsUiState.apps.firstOrNull { it.stableKey == selectedKey }
             }
+            val weatherSummary = weatherSearchSummary(weatherUiState.widget)
+            LaunchedEffect(weatherSummary) { appsViewModel.setWeatherSummary(weatherSummary) }
             LaunchedEffect(settingsUiState.contactsSearchState) {
                 appsViewModel.setContactsSearchState(settingsUiState.contactsSearchState)
             }

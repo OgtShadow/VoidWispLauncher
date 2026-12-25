@@ -6,6 +6,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -187,6 +188,7 @@ fun LauncherAppsList(
                                 is SearchResultPayload.DialNumber,
                                 is SearchResultPayload.AddContact -> SearchResultRow(
                                     title = entry.result.title,
+                                    subtitle = entry.result.subtitle,
                                     onClick = { onRunResult(payload) }
                                 )
                             }
@@ -242,26 +244,38 @@ private fun SearchSectionHeader(text: String) {
 
 /**
  * Wiersz wyniku bez menu przytrzymania (akcja launchera, „Zadzwoń pod…", „Dodaj kontakt"):
- * wygląda jak wiersz aplikacji (zwarta wysokość listy).
+ * wygląda jak wiersz aplikacji (zwarta wysokość listy). [subtitle] to opcjonalna druga linia.
  */
 @Composable
-private fun SearchResultRow(title: String, onClick: () -> Unit) {
+private fun SearchResultRow(title: String, subtitle: String?, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    Text(
-        text = title,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = LauncherDimensions.appListCompactRowMinHeight)
             .background(if (isPressed) LauncherColors.surface else LauncherColors.transparent)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .wrapContentHeight(Alignment.CenterVertically)
             .padding(horizontal = LauncherSpacing.s),
-        color = MaterialTheme.colorScheme.onBackground,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        style = LauncherTypography.appName
-    )
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = title,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = LauncherTypography.appName
+        )
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = LauncherTypography.label
+            )
+        }
+    }
 }
 
 /**

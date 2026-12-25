@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -81,6 +83,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private var refreshJob: Job? = null
     private var lastRefreshDay: Long? = null
 
+    /** Bieżąca pogoda jednym zdaniem (`O7`); `null`, gdy nie ma czego pokazać. */
+    private val weatherSummary = MutableStateFlow<String?>(null)
+
     private val searchRegistry = SearchProviderRegistry(
         providers = listOf(
             AppSearchProvider(dataSource = ::currentAppSearchData),
@@ -98,9 +103,22 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 contactsSource = { contactsRepository.contacts.value }
             ),
             LauncherActionSearchProvider(
-                titleOf = { action -> application.getString(action.labelResource) }
+                titleOf = { action -> application.getString(action.labelResource) },
+                subtitleOf = { action ->
+                    weatherSummary.value.takeIf { action == LauncherActionId.WEATHER }
+                }
             )
         )
+    )
+
+    /**
+     * Wszystko poza tekstem zapytania, co może zmienić wyniki. Dostawcy czytają te dane sami;
+     * tutaj liczy się tylko to, że nowa wartość przelicza wyniki. Nowe źródło = nowy wpis.
+     */
+    private val searchSources: List<Flow<Any?>> = listOf(
+        _uiState.map(::appSearchDataOf).distinctUntilChanged(),
+        contactsRepository.contacts,
+        weatherSummary
     )
 
     /**
@@ -114,12 +132,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val searchUiState: StateFlow<SearchUiState> = combine(
-        _uiState,
-        contactsRepository.contacts
-    ) { state, contacts -> Triple(state.searchQuery, appSearchDataOf(state), contacts) }
+        _uiState.map { it.searchQuery },
+        combine(searchSources) { snapshots -> snapshots.toList() }
+    ) { query, snapshots -> query to snapshots }
         .distinctUntilChanged()
         .debounce { searchRegistry.debounceMillis }
-        .mapLatest { (query, _, _) -> buildSearchUiState(query) }
+        .mapLatest { (query, _) -> buildSearchUiState(query) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(SEARCH_SUBSCRIPTION_TIMEOUT_MILLIS),
@@ -162,6 +180,11 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     /** Kontakty czytamy tylko w stanie `ACTIVE`; każdy inny stan czyści je z pamięci. */
     fun setContactsSearchState(state: ContactsSearchState) {
         contactsRepository.setActive(state == ContactsSearchState.ACTIVE)
+    }
+
+    /** Podsumowanie widgetu pogody dla wiersza „Pogoda" w wynikach. */
+    fun setWeatherSummary(summary: String?) {
+        weatherSummary.value = summary
     }
 
     fun refreshApps() {

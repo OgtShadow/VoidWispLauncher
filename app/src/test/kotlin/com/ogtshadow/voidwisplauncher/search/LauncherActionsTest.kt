@@ -75,6 +75,17 @@ class LauncherActionsTest {
     }
 
     @Test
+    fun providerAddsSubtitleOnlyWhereGiven() = runBlocking {
+        val provider = LauncherActionSearchProvider(
+            titleOf = { it.name },
+            subtitleOf = { action -> "3°C".takeIf { action == LauncherActionId.WEATHER } }
+        )
+
+        assertEquals("3°C", provider.search(SearchQuery.of("pogoda")).single().subtitle)
+        assertEquals(null, provider.search(SearchQuery.of("tapeta")).single().subtitle)
+    }
+
+    @Test
     fun registryLimitsLauncherSection() = runBlocking {
         val registry = SearchProviderRegistry(
             listOf(LauncherActionSearchProvider(titleOf = { it.name }))
