@@ -120,11 +120,15 @@
     <string name="search_section_answers">Odpowiedź</string>
     <string name="answer_copied">Skopiowano</string>
     <string name="day_tomorrow">jutro</string>
+    <string name="day_today">dziś</string>
+    <string name="day_after_tomorrow">pojutrze</string>
+    <string name="calendar_open_day">Otwórz kalendarz: %1$s</string>
     <string name="day_yesterday">wczoraj</string>
     <string name="search_section_apps">Aplikacje</string>
     <string name="search_section_launcher">Launcher</string>
     <string name="search_section_actions">Akcje</string>
     <string name="search_section_contacts">Kontakty</string>
+    <string name="search_section_calendar">Kalendarz</string>
     <string name="number_dial">Zadzwoń pod %1$s</string>
     <string name="number_add_contact">Dodaj kontakt</string>
     <string name="add_contact_named">Dodaj kontakt: %1$s</string>

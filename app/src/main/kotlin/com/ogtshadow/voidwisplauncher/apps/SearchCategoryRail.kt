@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.search.SearchSectionPosition
 import com.ogtshadow.voidwisplauncher.search.activeSearchSection
+import com.ogtshadow.voidwisplauncher.search.categoryRailIndexAt
 import com.ogtshadow.voidwisplauncher.search.iconResource
 import com.ogtshadow.voidwisplauncher.search.labelResource
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
@@ -70,11 +71,12 @@ fun SearchCategoryRail(
             .padding(vertical = LauncherSpacing.s)
             .pointerInput(positions) {
                 val itemHeightPx = LauncherDimensions.minimumTouchTarget.toPx()
-                // Ikony stoją przy dolnej krawędzi, po jednej na wysokość obszaru dotyku.
+                // Palec nad ostatnią ikoną dalej trzyma ostatnią sekcję.
                 fun positionAt(y: Float): SearchSectionPosition? {
-                    if (positions.isEmpty()) return null
-                    val indexFromBottom = ((size.height - y) / itemHeightPx).toInt()
-                    return positions[indexFromBottom.coerceIn(0, positions.lastIndex)]
+                    val index = categoryRailIndexAt(
+                        y, size.height.toFloat(), positions.size, itemHeightPx
+                    )
+                    return if (index == null) positions.lastOrNull() else positions[index]
                 }
 
                 var lastScrolled: SearchSectionPosition? = null
@@ -100,10 +102,10 @@ fun SearchCategoryRail(
             .pointerInput(positions) {
                 val itemHeightPx = LauncherDimensions.minimumTouchTarget.toPx()
                 detectTapGestures { offset ->
-                    if (positions.isEmpty()) return@detectTapGestures
-                    val indexFromBottom = ((size.height - offset.y) / itemHeightPx).toInt()
                     // Dotknięcie nad ostatnią ikoną nic nie robi — tam nie ma żadnej sekcji.
-                    if (indexFromBottom in positions.indices) scrollTo(positions[indexFromBottom])
+                    categoryRailIndexAt(
+                        offset.y, size.height.toFloat(), positions.size, itemHeightPx
+                    )?.let { index -> scrollTo(positions[index]) }
                 }
             },
         verticalArrangement = Arrangement.Bottom,
@@ -115,7 +117,8 @@ fun SearchCategoryRail(
             CategoryRailItem(
                 position = position,
                 isActive = position.section == activeSection,
-                modifier = Modifier.semantics {
+                // Gdy ikony się nie mieszczą (klawiatura, mały ekran), dzielą wysokość po równo.
+                modifier = Modifier.weight(1f, fill = false).semantics {
                     contentDescription = description
                     role = Role.Button
                     onClick {

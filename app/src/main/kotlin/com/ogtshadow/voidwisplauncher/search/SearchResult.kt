@@ -1,6 +1,7 @@
 package com.ogtshadow.voidwisplauncher.search
 
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
+import java.time.LocalDate
 
 /**
  * Sekcja wyników paska wyszukiwania. Kolejność stałych wyznacza kolejność sekcji na liście,
@@ -10,6 +11,7 @@ enum class SearchSection {
     ANSWERS,
     APPS,
     CONTACTS,
+    CALENDAR,
     LAUNCHER,
     ACTIONS
 }
@@ -49,6 +51,9 @@ sealed interface SearchResultPayload {
 
     /** Wpisuje [text] do pola zamiast cokolwiek otwierać (`S2`). */
     data class FillQuery(val text: String) : SearchResultPayload
+
+    /** Aplikacja kalendarza otwarta na dniu [day] (`T3`). */
+    data class CalendarDay(val day: LocalDate) : SearchResultPayload
 
     /** Okno nowego kontaktu z wypełnionym numerem albo imieniem (`K11`, `K12`). */
     data class AddContact(val number: String?, val name: String?) : SearchResultPayload

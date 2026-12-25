@@ -92,4 +92,19 @@ class SearchListEntriesTest {
         )
         assertEquals(5, positions.last().itemIndex)
     }
+
+    @Test
+    fun railIndexCountsFromTheBottomAndIgnoresEmptySpace() {
+        assertEquals(0, categoryRailIndexAt(y = 390f, railHeight = 400f, itemCount = 3, preferredItemHeight = 48f))
+        assertEquals(2, categoryRailIndexAt(y = 260f, railHeight = 400f, itemCount = 3, preferredItemHeight = 48f))
+        assertEquals(null, categoryRailIndexAt(y = 100f, railHeight = 400f, itemCount = 3, preferredItemHeight = 48f))
+    }
+
+    @Test
+    fun railItemsShareHeightWhenTheyDoNotFit() {
+        // Sześć ikon na 180: po 30 zamiast 48.
+        assertEquals(0, categoryRailIndexAt(y = 175f, railHeight = 180f, itemCount = 6, preferredItemHeight = 48f))
+        assertEquals(1, categoryRailIndexAt(y = 145f, railHeight = 180f, itemCount = 6, preferredItemHeight = 48f))
+        assertEquals(5, categoryRailIndexAt(y = 5f, railHeight = 180f, itemCount = 6, preferredItemHeight = 48f))
+    }
 }

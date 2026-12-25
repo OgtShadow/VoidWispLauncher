@@ -61,3 +61,19 @@ fun activeSearchSection(
 ): SearchSection? =
     positions.lastOrNull { it.itemIndex <= firstVisibleItemIndex }?.section
         ?: positions.firstOrNull()?.section
+
+/**
+ * Która sekcja leży pod palcem na pasku kategorii: indeks od dołu albo `null` nad ostatnią ikoną.
+ *
+ * Ikony mają po [preferredItemHeight], a gdy się nie mieszczą, dzielą wysokość paska po równo.
+ */
+fun categoryRailIndexAt(
+    y: Float,
+    railHeight: Float,
+    itemCount: Int,
+    preferredItemHeight: Float
+): Int? {
+    if (itemCount == 0 || railHeight <= 0f) return null
+    val itemHeight = minOf(preferredItemHeight, railHeight / itemCount)
+    return ((railHeight - y) / itemHeight).toInt().coerceAtLeast(0).takeIf { it < itemCount }
+}

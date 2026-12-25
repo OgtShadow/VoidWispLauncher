@@ -15,7 +15,10 @@ import com.ogtshadow.voidwisplauncher.contacts.ContactActionsRepository
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
 import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
 import com.ogtshadow.voidwisplauncher.contacts.ContactsRepository
+import com.ogtshadow.voidwisplauncher.home.HomeActionsRepository
 import com.ogtshadow.voidwisplauncher.search.AnswerSearchProvider
+import com.ogtshadow.voidwisplauncher.search.CalendarSearchProvider
+import com.ogtshadow.voidwisplauncher.search.CalendarSearchTexts
 import com.ogtshadow.voidwisplauncher.search.ContactSearchProvider
 import com.ogtshadow.voidwisplauncher.search.ContactSearchTexts
 import com.ogtshadow.voidwisplauncher.search.AppSearchProvider
@@ -35,6 +38,8 @@ import com.ogtshadow.voidwisplauncher.search.WebSearchProvider
 import com.ogtshadow.voidwisplauncher.search.WebSearchTexts
 import com.ogtshadow.voidwisplauncher.search.ZoneCityRepository
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
@@ -90,6 +95,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val searchActionsRepository = SearchActionsRepository(application)
     private val contactActionsRepository = ContactActionsRepository(application)
     private val contactsRepository = ContactsRepository(application)
+    private val homeActionsRepository = HomeActionsRepository(application)
     private val searchMemoryRepository = SearchMemoryRepository(application)
     val searchMemory = searchMemoryRepository.memory
     private val zoneCityRepository = ZoneCityRepository()
@@ -134,6 +140,14 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 ),
                 contactsSource = { contactsRepository.contacts.value }
+            ),
+            CalendarSearchProvider(
+                texts = CalendarSearchTexts(
+                    today = application.getString(R.string.day_today),
+                    tomorrow = application.getString(R.string.day_tomorrow),
+                    dayAfterTomorrow = application.getString(R.string.day_after_tomorrow),
+                    openDay = { day -> application.getString(R.string.calendar_open_day, day) }
+                )
             ),
             LauncherActionSearchProvider(
                 titleOf = { action -> application.getString(action.labelResource) },
@@ -376,12 +390,24 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             is SearchResultPayload.DialNumber -> performSearchAction(R.string.dialer_unavailable) {
                 contactActionsRepository.dial(payload.number)
             }
+            is SearchResultPayload.CalendarDay ->
+                performSearchAction(R.string.calendar_app_unavailable) {
+                    homeActionsRepository.openCalendar(calendarTimeMillis(payload.day))
+                }
             is SearchResultPayload.AddContact ->
                 performSearchAction(R.string.contacts_app_unavailable) {
                     contactActionsRepository.addContact(payload.number, payload.name)
                 }
         }
     }
+
+    /** Dziś kalendarz otwiera się na bieżącej godzinie, inne dni na początku dnia. */
+    private fun calendarTimeMillis(day: LocalDate): Long =
+        if (day == LocalDate.now()) {
+            System.currentTimeMillis()
+        } else {
+            day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        }
 
     /** Kopiuje odpowiedź i zostawia tekst w polu, żeby dało się poprawić działanie (`R3`). */
     private fun copyAnswer(text: String) {
