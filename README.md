@@ -300,6 +300,9 @@ produkcyjnego. Po jego instalacji sprawdź też:
 
 ## Etap 9 — fundament inteligentnego paska wyszukiwania
 
+> **Stan: przetestowane na telefonie i działające (2026-12-25)** — dotyczy całego Etapu 9 razem
+> z 9b i 9c oraz poprawek z przeglądu kodu z tego samego dnia.
+
 Pasek dostał warstwę dostawców wyników: zamiast jednego, zaszytego na stałe filtra aplikacji ma
 wspólny model wyniku, rejestr dostawców, limity sekcji i akcje opisane danymi. Zakres i kolejność
 kolejnych etapów opisuje [plan paska wyszukiwania](docs/SEARCH_PLAN.md).
