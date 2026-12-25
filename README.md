@@ -246,7 +246,7 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
   dotknięcie poza listą lub gest wstecz zwijają ją do początkowej wysokości;
 - wyszukiwarka znajduje się wewnątrz okna listy; po otwarciu klawiatury okno
   wykorzystuje dostępną przestrzeń;
-- lista aplikacji jest tekstowa, a wiersze używają zwartego tokenu 32 dp
+- lista aplikacji jest tekstowa, a wiersze używają zwartego tokenu 36 dp
   (skalowanego razem z oknem i celowo poniżej zalecanego minimum obszaru
   dotyku); naciśnięty wiersz
   otrzymuje delikatne tło;
@@ -352,7 +352,7 @@ się sekcja **Launcher** z funkcjami samego launchera (`LauncherActions.kt`).
   **Zmień tapetę** — systemowy wybór tapety; pole się czyści, klawiatura znika;
 - klawisz wyszukiwania przy zapytaniu `tapeta` (bez pasującej aplikacji) otwiera wybór tapety;
   przy zapytaniu, które pasuje i do aplikacji, uruchamia aplikację;
-- wiersze akcji mają tę samą zwartą wysokość (32 dp) co wiersze aplikacji, przy czcionce 200%
+- wiersze akcji mają tę samą zwartą wysokość (36 dp) co wiersze aplikacji, przy czcionce 200%
   nie nachodzą na siebie, a komunikat „Brak aplikacji…" nie
   pojawia się, gdy pasuje tylko akcja launchera.
 
