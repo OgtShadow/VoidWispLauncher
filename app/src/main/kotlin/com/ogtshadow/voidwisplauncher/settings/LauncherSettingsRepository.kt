@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ogtshadow.voidwisplauncher.search.PermissionSource
 import com.ogtshadow.voidwisplauncher.search.SearchEngine
 import com.ogtshadow.voidwisplauncher.search.SearchEngineSettings
 import com.ogtshadow.voidwisplauncher.search.decodeSearchEngines
@@ -19,7 +20,7 @@ data class StoredLauncherSettings(
     val aiAppKey: String?,
     val weatherAppKey: String?,
     val backgroundPatternId: String?,
-    val contactsSearchEnabled: Boolean,
+    val enabledSources: Set<PermissionSource>,
     val searchLearningEnabled: Boolean,
     val searchHistoryEnabled: Boolean,
     val searchEngines: SearchEngineSettings
@@ -33,7 +34,9 @@ class LauncherSettingsRepository(context: Context) {
             aiAppKey = preferences[AI_APP_KEY],
             weatherAppKey = preferences[WEATHER_APP_KEY],
             backgroundPatternId = preferences[BACKGROUND_PATTERN],
-            contactsSearchEnabled = preferences[CONTACTS_SEARCH_ENABLED] ?: false,
+            enabledSources = PermissionSource.entries.filterTo(mutableSetOf()) { source ->
+                preferences[source.preferenceKey] ?: false
+            },
             searchLearningEnabled = preferences[SEARCH_LEARNING_ENABLED] ?: true,
             searchHistoryEnabled = preferences[SEARCH_HISTORY_ENABLED] ?: true,
             searchEngines = SearchEngineSettings(
@@ -57,9 +60,9 @@ class LauncherSettingsRepository(context: Context) {
         }
     }
 
-    suspend fun setContactsSearchEnabled(enabled: Boolean) {
+    suspend fun setSourceEnabled(source: PermissionSource, enabled: Boolean) {
         dataStore.edit { preferences ->
-            preferences[CONTACTS_SEARCH_ENABLED] = enabled
+            preferences[source.preferenceKey] = enabled
         }
     }
 
@@ -113,11 +116,12 @@ class LauncherSettingsRepository(context: Context) {
         }
     }
 
+    private val PermissionSource.preferenceKey get() = booleanPreferencesKey(storageKey)
+
     private companion object {
         val AI_APP_KEY = stringPreferencesKey("ai_app")
         val WEATHER_APP_KEY = stringPreferencesKey("weather_app")
         val BACKGROUND_PATTERN = stringPreferencesKey("background_pattern")
-        val CONTACTS_SEARCH_ENABLED = booleanPreferencesKey("contacts_search_enabled")
         val SEARCH_LEARNING_ENABLED = booleanPreferencesKey("search_learning_enabled")
         val SEARCH_HISTORY_ENABLED = booleanPreferencesKey("search_history_enabled")
         val SEARCH_ENGINE_KEY = stringPreferencesKey("search_engine")

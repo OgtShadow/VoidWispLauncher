@@ -26,12 +26,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import com.ogtshadow.voidwisplauncher.apps.AppsViewModel
-import com.ogtshadow.voidwisplauncher.contacts.ContactsToggleAction
-import com.ogtshadow.voidwisplauncher.contacts.contactsToggleAction
 import com.ogtshadow.voidwisplauncher.dock.DockViewModel
 import com.ogtshadow.voidwisplauncher.home.HomeScreen
 import com.ogtshadow.voidwisplauncher.home.HomeViewModel
+import com.ogtshadow.voidwisplauncher.search.PermissionSource
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
+import com.ogtshadow.voidwisplauncher.search.SourceToggleAction
 import com.ogtshadow.voidwisplauncher.settings.LauncherSettingsViewModel
 import com.ogtshadow.voidwisplauncher.weather.WeatherViewModel
 import com.ogtshadow.voidwisplauncher.weather.weatherSearchSummary
@@ -62,23 +62,24 @@ class MainActivity : ComponentActivity() {
         updateHomeRoleState()
     }
 
-    private val contactsPermissionRequest = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        settingsViewModel.onContactsPermissionResult(
-            granted = granted,
-            shouldShowRationale = shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)
-        )
+    private val sourcePermissionRequests = PermissionSource.entries.associateWith { source ->
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            settingsViewModel.onSourcePermissionResult(
+                source = source,
+                granted = granted,
+                shouldShowRationale = shouldShowRequestPermissionRationale(source.permission)
+            )
+        }
     }
 
-    // Ustawienia aplikacji otwierane są tylko z przełącznika kontaktów: zgoda udzielona tam włącza
-    // wyszukiwanie kontaktów, tak jak zgoda z okna systemowego.
-    private val contactsAppSettingsRequest = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        val granted = hasContactsPermission()
-        settingsViewModel.updateContactsPermission(granted)
-        if (granted) settingsViewModel.setContactsSearchEnabled(true)
+    // Ustawienia aplikacji otwierane są tylko z przełącznika źródła: zgoda udzielona tam włącza
+    // je, tak jak zgoda z okna systemowego.
+    private val sourceAppSettingsRequests = PermissionSource.entries.associateWith { source ->
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val granted = hasPermission(source)
+            settingsViewModel.updateSourcePermission(source, granted)
+            if (granted) settingsViewModel.setSourceEnabled(source, true)
+        }
     }
 
     private val usageAccessRequest = registerForActivityResult(
@@ -134,8 +135,8 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
-            LaunchedEffect(settingsUiState.contactsSearchState) {
-                appsViewModel.setContactsSearchState(settingsUiState.contactsSearchState)
+            LaunchedEffect(settingsUiState.sources) {
+                appsViewModel.setActiveSources(settingsUiState.activeSources)
             }
             LaunchedEffect(appsUiState.apps, appsUiState.isLoading, appsUiState.packagesRevision) {
                 dockViewModel.updateApps(
@@ -194,8 +195,8 @@ class MainActivity : ComponentActivity() {
                 onSetAiApp = settingsViewModel::setAiApp,
                 onSetWeatherApp = settingsViewModel::setWeatherApp,
                 onSetBackgroundPattern = settingsViewModel::setBackgroundPattern,
-                onToggleContactsSearch = ::toggleContactsSearch,
-                onOpenAppSettings = ::openContactsAppSettings,
+                onToggleSource = ::toggleSource,
+                onOpenSourceAppSettings = ::openSourceAppSettings,
                 searchMemory = searchMemory,
                 onSetSearchLearningEnabled = settingsViewModel::setSearchLearningEnabled,
                 onSetSearchHistoryEnabled = settingsViewModel::setSearchHistoryEnabled,
@@ -226,7 +227,9 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         weatherViewModel.refreshCurrent()
         appsViewModel.refreshUsageAccess()
-        settingsViewModel.updateContactsPermission(hasContactsPermission())
+        PermissionSource.entries.forEach { source ->
+            settingsViewModel.updateSourcePermission(source, hasPermission(source))
+        }
     }
 
     override fun onStop() {
@@ -243,34 +246,27 @@ class MainActivity : ComponentActivity() {
         updateHomeRoleState()
     }
 
-    private fun hasContactsPermission(): Boolean =
-        ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) ==
-            PackageManager.PERMISSION_GRANTED
+    private fun hasPermission(source: PermissionSource): Boolean =
+        ContextCompat.checkSelfPermission(this, source.permission) == PackageManager.PERMISSION_GRANTED
 
-    private fun toggleContactsSearch() {
-        val settings = settingsViewModel.uiState.value
-        when (
-            contactsToggleAction(
-                enabled = settings.contactsSearchEnabled,
-                permissionGranted = hasContactsPermission(),
-                denial = settings.contactsPermissionDenial
-            )
-        ) {
-            ContactsToggleAction.DISABLE -> settingsViewModel.setContactsSearchEnabled(false)
-            ContactsToggleAction.ENABLE -> settingsViewModel.setContactsSearchEnabled(true)
-            ContactsToggleAction.REQUEST_PERMISSION ->
-                contactsPermissionRequest.launch(Manifest.permission.READ_CONTACTS)
-            ContactsToggleAction.OPEN_APP_SETTINGS -> openContactsAppSettings()
+    private fun toggleSource(source: PermissionSource) {
+        val state = settingsViewModel.uiState.value.source(source)
+        when (state.copy(permissionGranted = hasPermission(source)).toggleAction) {
+            SourceToggleAction.DISABLE -> settingsViewModel.setSourceEnabled(source, false)
+            SourceToggleAction.ENABLE -> settingsViewModel.setSourceEnabled(source, true)
+            SourceToggleAction.REQUEST_PERMISSION ->
+                sourcePermissionRequests.getValue(source).launch(source.permission)
+            SourceToggleAction.OPEN_APP_SETTINGS -> openSourceAppSettings(source)
         }
     }
 
-    private fun openContactsAppSettings() {
+    private fun openSourceAppSettings(source: PermissionSource) {
         val intent = Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.fromParts("package", packageName, null)
         )
         try {
-            contactsAppSettingsRequest.launch(intent)
+            sourceAppSettingsRequests.getValue(source).launch(intent)
         } catch (exception: ActivityNotFoundException) {
             Log.w(TAG, "App details settings unavailable", exception)
         }

@@ -98,7 +98,7 @@
     <string name="settings_contacts_search_summary">Szukaj kontaktów po nazwie i numerze. Dane nie opuszczają telefonu.</string>
     <string name="settings_on">Włączone</string>
     <string name="settings_off">Wyłączone</string>
-    <string name="settings_contacts_no_permission">Brak zgody</string>
+    <string name="settings_no_permission">Brak zgody</string>
     <string name="settings_contacts_denied">Brak zgody na dostęp do kontaktów.</string>
     <string name="settings_open_app_settings">Otwórz ustawienia aplikacji</string>
     <string name="settings_search_learning">Ucz się moich wyborów</string>

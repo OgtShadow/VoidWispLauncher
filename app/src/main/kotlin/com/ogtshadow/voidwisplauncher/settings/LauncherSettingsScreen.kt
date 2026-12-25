@@ -1,6 +1,7 @@
 package com.ogtshadow.voidwisplauncher.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,10 +42,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.AppSelectionDialog
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
-import com.ogtshadow.voidwisplauncher.contacts.ContactsPermissionDenial
-import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
+import com.ogtshadow.voidwisplauncher.search.PermissionDenial
+import com.ogtshadow.voidwisplauncher.search.PermissionSource
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
 import com.ogtshadow.voidwisplauncher.search.SearchEngine
+import com.ogtshadow.voidwisplauncher.search.SourceState
+import com.ogtshadow.voidwisplauncher.search.SourceStatus
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherBackground
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
@@ -66,8 +69,8 @@ fun LauncherSettingsScreen(
     onSetWeatherApp: (LauncherApp?) -> Unit,
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
     onOpenUsageAccess: () -> Unit,
-    onToggleContactsSearch: () -> Unit,
-    onOpenAppSettings: () -> Unit,
+    onToggleSource: (PermissionSource) -> Unit,
+    onOpenSourceAppSettings: (PermissionSource) -> Unit,
     searchMemoryIsEmpty: Boolean,
     onSetSearchLearningEnabled: (Boolean) -> Unit,
     onSetSearchHistoryEnabled: (Boolean) -> Unit,
@@ -381,8 +384,6 @@ fun LauncherSettingsScreen(
                             }
                         }
                         SettingsPage.SEARCH -> {
-                            val contactsState = settings.contactsSearchState
-                            val withoutPermission = !settings.contactsPermissionGranted
                             item {
                                 SettingsChoice(
                                     title = stringResource(R.string.settings_search_engines),
@@ -391,48 +392,13 @@ fun LauncherSettingsScreen(
                                     onClick = { settingsPage = SettingsPage.SEARCH_ENGINES }
                                 )
                             }
-                            item {
-                                SettingsChoice(
-                                    title = stringResource(R.string.settings_contacts_search),
-                                    summary = stringResource(R.string.settings_contacts_search_summary),
-                                    action = stringResource(
-                                        when (contactsState) {
-                                            ContactsSearchState.ACTIVE -> R.string.settings_on
-                                            ContactsSearchState.OFF -> R.string.settings_off
-                                            ContactsSearchState.NEEDS_PERMISSION ->
-                                                R.string.settings_contacts_no_permission
-                                        }
-                                    ),
-                                    onClick = onToggleContactsSearch
+                            items(PermissionSource.entries, key = PermissionSource::name) { source ->
+                                PermissionSourceSetting(
+                                    source = source,
+                                    state = settings.source(source),
+                                    onToggle = { onToggleSource(source) },
+                                    onOpenAppSettings = { onOpenSourceAppSettings(source) }
                                 )
-                            }
-                            if (withoutPermission && (
-                                    settings.contactsSearchEnabled ||
-                                        settings.contactsPermissionDenial != ContactsPermissionDenial.NONE
-                                    )
-                            ) {
-                                item {
-                                    Text(
-                                        stringResource(R.string.settings_contacts_denied),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = LauncherTypography.label
-                                    )
-                                }
-                            }
-                            if (withoutPermission && (
-                                    settings.contactsSearchEnabled ||
-                                        settings.contactsPermissionDenial ==
-                                        ContactsPermissionDenial.PERMANENTLY_DENIED
-                                    )
-                            ) {
-                                item {
-                                    TextButton(
-                                        onClick = onOpenAppSettings,
-                                        contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
-                                    ) {
-                                        Text(stringResource(R.string.settings_open_app_settings))
-                                    }
-                                }
                             }
                             item {
                                 SettingsToggle(
@@ -619,6 +585,61 @@ private fun SettingsChoice(
         )
     }
 }
+
+/** Przełącznik źródła ze zgodą; przy jej braku zdanie z powodem i droga do ustawień Androida. */
+@Composable
+private fun PermissionSourceSetting(
+    source: PermissionSource,
+    state: SourceState,
+    onToggle: () -> Unit,
+    onOpenAppSettings: () -> Unit
+) {
+    val texts = when (source) {
+        PermissionSource.CONTACTS -> PermissionSourceTexts(
+            title = R.string.settings_contacts_search,
+            summary = R.string.settings_contacts_search_summary,
+            denied = R.string.settings_contacts_denied
+        )
+    }
+    val withoutPermission = !state.permissionGranted
+    Column(verticalArrangement = Arrangement.spacedBy(LauncherSpacing.m)) {
+        SettingsChoice(
+            title = stringResource(texts.title),
+            summary = stringResource(texts.summary),
+            action = stringResource(
+                when (state.status) {
+                    SourceStatus.ACTIVE -> R.string.settings_on
+                    SourceStatus.OFF -> R.string.settings_off
+                    SourceStatus.NEEDS_PERMISSION -> R.string.settings_no_permission
+                }
+            ),
+            onClick = onToggle
+        )
+        if (withoutPermission && (state.enabled || state.denial != PermissionDenial.NONE)) {
+            Text(
+                stringResource(texts.denied),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = LauncherTypography.label
+            )
+        }
+        if (withoutPermission &&
+            (state.enabled || state.denial == PermissionDenial.PERMANENTLY_DENIED)
+        ) {
+            TextButton(
+                onClick = onOpenAppSettings,
+                contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
+            ) {
+                Text(stringResource(R.string.settings_open_app_settings))
+            }
+        }
+    }
+}
+
+private class PermissionSourceTexts(
+    @param:StringRes val title: Int,
+    @param:StringRes val summary: Int,
+    @param:StringRes val denied: Int
+)
 
 @Composable
 private fun SettingsToggle(

@@ -80,17 +80,6 @@ class ContactSearchTest {
     }
 
     @Test
-    fun searchStateCombinesToggleAndPermission() {
-        assertEquals(ContactsSearchState.OFF, contactsSearchState(enabled = false, permissionGranted = true))
-        assertEquals(ContactsSearchState.OFF, contactsSearchState(enabled = false, permissionGranted = false))
-        assertEquals(ContactsSearchState.ACTIVE, contactsSearchState(enabled = true, permissionGranted = true))
-        assertEquals(
-            ContactsSearchState.NEEDS_PERMISSION,
-            contactsSearchState(enabled = true, permissionGranted = false)
-        )
-    }
-
-    @Test
     fun menuOffersCallAndSmsOnlyWithANumber() {
         assertEquals(
             listOf(ContactActionId.CALL, ContactActionId.MESSAGE, ContactActionId.OPEN),

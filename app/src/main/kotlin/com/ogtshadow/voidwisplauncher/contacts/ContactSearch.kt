@@ -88,24 +88,6 @@ internal fun rankContacts(
         .map { (contact, _) -> contact }
 }
 
-/** Czy pasek ma czytać kontakty — jedno źródło dla ustawień i dostawcy. */
-enum class ContactsSearchState {
-    /** Przełącznik wyłączony. */
-    OFF,
-
-    /** Przełącznik włączony i zgoda jest. */
-    ACTIVE,
-
-    /** Przełącznik włączony, ale zgody nie ma (odmowa albo odebrana w systemie). */
-    NEEDS_PERMISSION
-}
-
-fun contactsSearchState(enabled: Boolean, permissionGranted: Boolean): ContactsSearchState = when {
-    !enabled -> ContactsSearchState.OFF
-    permissionGranted -> ContactsSearchState.ACTIVE
-    else -> ContactsSearchState.NEEDS_PERMISSION
-}
-
 /** Pozycje menu przytrzymania kontaktu (`K5`), w kolejności wyświetlania. */
 enum class ContactActionId {
     CALL,

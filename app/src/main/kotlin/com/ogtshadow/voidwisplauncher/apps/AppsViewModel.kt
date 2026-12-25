@@ -15,11 +15,11 @@ import com.ogtshadow.voidwisplauncher.contacts.ContactActionsRepository
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
 import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
 import com.ogtshadow.voidwisplauncher.contacts.ContactsRepository
-import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
 import com.ogtshadow.voidwisplauncher.search.AnswerSearchProvider
 import com.ogtshadow.voidwisplauncher.search.ContactSearchProvider
 import com.ogtshadow.voidwisplauncher.search.ContactSearchTexts
 import com.ogtshadow.voidwisplauncher.search.AppSearchProvider
+import com.ogtshadow.voidwisplauncher.search.PermissionSource
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
 import com.ogtshadow.voidwisplauncher.search.SearchEngineSettings
@@ -221,9 +221,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         contactsRepository.close()
     }
 
-    /** Kontakty czytamy tylko w stanie `ACTIVE`; każdy inny stan czyści je z pamięci. */
-    fun setContactsSearchState(state: ContactsSearchState) {
-        contactsRepository.setActive(state == ContactsSearchState.ACTIVE)
+    /** Czytamy tylko źródła włączone i ze zgodą; reszta znika z pamięci. */
+    fun setActiveSources(sources: Set<PermissionSource>) {
+        contactsRepository.setActive(PermissionSource.CONTACTS in sources)
     }
 
     fun setSearchMemoryEnabled(learning: Boolean, history: Boolean) =

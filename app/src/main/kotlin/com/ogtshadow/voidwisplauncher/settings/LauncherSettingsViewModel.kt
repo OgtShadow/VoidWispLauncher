@@ -6,12 +6,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
-import com.ogtshadow.voidwisplauncher.contacts.ContactsPermissionDenial
-import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
-import com.ogtshadow.voidwisplauncher.contacts.contactsPermissionDenialAfterRequest
-import com.ogtshadow.voidwisplauncher.contacts.contactsSearchState
+import com.ogtshadow.voidwisplauncher.search.PermissionSource
 import com.ogtshadow.voidwisplauncher.search.SearchEngine
 import com.ogtshadow.voidwisplauncher.search.SearchEngineSettings
+import com.ogtshadow.voidwisplauncher.search.SourceState
+import com.ogtshadow.voidwisplauncher.search.SourceStatus
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,17 +33,20 @@ data class LauncherSettingsUiState(
     val aiAppKey: String? = null,
     val weatherAppKey: String? = null,
     val backgroundPattern: LauncherBackgroundPattern = LauncherBackgroundPattern.MINIMAL,
-    val contactsSearchEnabled: Boolean = false,
+    val sources: Map<PermissionSource, SourceState> = emptyMap(),
     val searchLearningEnabled: Boolean = true,
     val searchHistoryEnabled: Boolean = true,
     val searchEngines: SearchEngineSettings = SearchEngineSettings(),
-    val contactsPermissionGranted: Boolean = false,
-    val contactsPermissionDenial: ContactsPermissionDenial = ContactsPermissionDenial.NONE,
     val isLoading: Boolean = true,
     val errorMessage: String? = null
 ) {
-    val contactsSearchState: ContactsSearchState
-        get() = contactsSearchState(contactsSearchEnabled, contactsPermissionGranted)
+    val activeSources: Set<PermissionSource>
+        get() = sources.filterValues { it.status == SourceStatus.ACTIVE }.keys
+
+    fun source(source: PermissionSource): SourceState = sources[source] ?: SourceState()
+
+    fun withSource(source: PermissionSource, change: (SourceState) -> SourceState) =
+        copy(sources = sources + (source to change(source(source))))
 }
 
 class LauncherSettingsViewModel(application: Application) : AndroidViewModel(application) {
@@ -63,7 +65,9 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
                             backgroundPattern = LauncherBackgroundPattern.fromStorageId(
                                 stored.backgroundPatternId
                             ),
-                            contactsSearchEnabled = stored.contactsSearchEnabled,
+                            sources = PermissionSource.entries.associateWith { source ->
+                                it.source(source).copy(enabled = source in stored.enabledSources)
+                            },
                             searchLearningEnabled = stored.searchLearningEnabled,
                             searchHistoryEnabled = stored.searchHistoryEnabled,
                             searchEngines = stored.searchEngines,
@@ -90,8 +94,8 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
         saveSetting { repository.setBackgroundPattern(pattern.storageId) }
     }
 
-    fun setContactsSearchEnabled(enabled: Boolean) {
-        saveSetting { repository.setContactsSearchEnabled(enabled) }
+    fun setSourceEnabled(source: PermissionSource, enabled: Boolean) {
+        saveSetting { repository.setSourceEnabled(source, enabled) }
     }
 
     fun setSearchLearningEnabled(enabled: Boolean) {
@@ -115,31 +119,20 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
     }
 
     /** Stan zgody sprawdzany przy każdym powrocie do launchera — zgodę można odebrać w systemie. */
-    fun updateContactsPermission(granted: Boolean) {
-        _uiState.update {
-            it.copy(
-                contactsPermissionGranted = granted,
-                contactsPermissionDenial = if (granted) {
-                    ContactsPermissionDenial.NONE
-                } else {
-                    it.contactsPermissionDenial
-                }
-            )
-        }
+    fun updateSourcePermission(source: PermissionSource, granted: Boolean) {
+        _uiState.update { state -> state.withSource(source) { it.withPermission(granted) } }
     }
 
-    /** Odpowiedź na prośbę z przełącznika: zgoda włącza wyszukiwanie, odmowa zostawia je wyłączone. */
-    fun onContactsPermissionResult(granted: Boolean, shouldShowRationale: Boolean) {
-        _uiState.update {
-            it.copy(
-                contactsPermissionGranted = granted,
-                contactsPermissionDenial = contactsPermissionDenialAfterRequest(
-                    granted,
-                    shouldShowRationale
-                )
-            )
+    /** Odpowiedź na prośbę z przełącznika: zgoda włącza źródło, odmowa zostawia je wyłączone. */
+    fun onSourcePermissionResult(
+        source: PermissionSource,
+        granted: Boolean,
+        shouldShowRationale: Boolean
+    ) {
+        _uiState.update { state ->
+            state.withSource(source) { it.afterRequest(granted, shouldShowRationale) }
         }
-        if (granted) setContactsSearchEnabled(true)
+        if (granted) setSourceEnabled(source, true)
     }
 
     fun dismissError() {

@@ -98,6 +98,7 @@ import com.ogtshadow.voidwisplauncher.apps.SearchUiState
 import com.ogtshadow.voidwisplauncher.dock.DockPager
 import com.ogtshadow.voidwisplauncher.dock.DockUiState
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
+import com.ogtshadow.voidwisplauncher.search.PermissionSource
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchEngine
 import com.ogtshadow.voidwisplauncher.search.SearchEngineSettings
@@ -107,7 +108,6 @@ import com.ogtshadow.voidwisplauncher.search.SearchQuery
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
 import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
-import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import com.ogtshadow.voidwisplauncher.search.VISIBLE_HISTORY_SIZE
 import com.ogtshadow.voidwisplauncher.search.appsOnly
@@ -193,8 +193,8 @@ fun HomeScreen(
     onSetWeatherApp: (LauncherApp?) -> Unit,
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
     onOpenUsageAccess: () -> Unit,
-    onToggleContactsSearch: () -> Unit,
-    onOpenAppSettings: () -> Unit,
+    onToggleSource: (PermissionSource) -> Unit,
+    onOpenSourceAppSettings: (PermissionSource) -> Unit,
     searchMemory: SearchMemory,
     onSetSearchLearningEnabled: (Boolean) -> Unit,
     onSetSearchHistoryEnabled: (Boolean) -> Unit,
@@ -263,8 +263,8 @@ fun HomeScreen(
                     onSetWeatherApp = onSetWeatherApp,
                     onSetBackgroundPattern = onSetBackgroundPattern,
                     onOpenUsageAccess = onOpenUsageAccess,
-                    onToggleContactsSearch = onToggleContactsSearch,
-                    onOpenAppSettings = onOpenAppSettings,
+                    onToggleSource = onToggleSource,
+                    onOpenSourceAppSettings = onOpenSourceAppSettings,
                     searchMemoryIsEmpty = searchMemory.isEmpty,
                     onSetSearchLearningEnabled = onSetSearchLearningEnabled,
                     onSetSearchHistoryEnabled = onSetSearchHistoryEnabled,
@@ -300,7 +300,7 @@ fun HomeScreen(
                     searchHistory = searchMemory.history,
                     searchEngines = settingsUiState.searchEngines,
                     contactsSearchActive =
-                        settingsUiState.contactsSearchState == ContactsSearchState.ACTIVE,
+                        PermissionSource.CONTACTS in settingsUiState.activeSources,
                     weather = weatherUiState.widget,
                     backgroundPattern = settingsUiState.backgroundPattern,
                     onLaunchApp = onLaunchApp,
