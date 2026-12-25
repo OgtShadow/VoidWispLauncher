@@ -43,6 +43,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -293,7 +294,12 @@ private fun HomeContent(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
-    val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
+    // Wstawki IME zmieniają się co klatkę animacji klawiatury. derivedStateOf sprawia, że ten
+    // zakres rekomponuje się tylko przy przejściu widoczna/ukryta, a nie co piksel.
+    val imeInsets = WindowInsets.ime
+    val isKeyboardVisible by remember(imeInsets, density) {
+        derivedStateOf { imeInsets.getBottom(density) > 0 }
+    }
     val searchPullThresholdPx = with(density) {
         LauncherDimensions.searchPullThreshold.toPx()
     }
@@ -304,6 +310,9 @@ private fun HomeContent(
     var searchFocusRequest by remember { mutableIntStateOf(0) }
     var appBeingAddedToDock by remember { mutableStateOf<LauncherApp?>(null) }
     var remainingExpanded by remember { mutableStateOf(false) }
+    // windowExpansionPx zmienia się przy każdej klatce przewijania; tu potrzebny jest tylko fakt
+    // rozwinięcia, więc cały HomeContent nie rekomponuje się razem z gestem.
+    val isWindowExpanded by remember { derivedStateOf { windowExpansionPx > 0f } }
 
     fun collapseAppWindow() {
         windowExpansionPx = 0f
@@ -312,7 +321,7 @@ private fun HomeContent(
         keyboardController?.hide()
     }
 
-    BackHandler(enabled = windowExpansionPx > 0f && !isKeyboardVisible) {
+    BackHandler(enabled = isWindowExpanded && !isKeyboardVisible) {
         collapseAppWindow()
     }
 
@@ -463,7 +472,7 @@ private fun HomeContent(
                         onOpenWeatherApp = onOpenWeatherApp
                     )
                 }
-                if (windowExpansionPx > 0f || isKeyboardVisible) {
+                if (isWindowExpanded || isKeyboardVisible) {
                     val sideWidth =
                         maxWidth * (1f - LauncherDimensions.appWindowWidthFraction * scale) / 2
                     val collapseOnTap = Modifier.pointerInput(isKeyboardVisible) {
