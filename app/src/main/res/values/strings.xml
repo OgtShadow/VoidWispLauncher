@@ -81,6 +81,8 @@
     <string name="settings_pattern_orbits">Orbity</string>
     <string name="settings_search_heading">Wyszukiwanie</string>
     <string name="settings_search_summary">Co pokazuje pasek wyszukiwania</string>
+    <string name="settings_search_engines">Wyszukiwarki</string>
+    <string name="settings_search_engine_prefix">Skrót: !%1$s</string>
     <string name="settings_contacts_search">Kontakty w wynikach</string>
     <string name="settings_contacts_search_summary">Szukaj kontaktów po nazwie i numerze. Dane nie opuszczają telefonu.</string>
     <string name="settings_on">Włączone</string>
@@ -100,7 +102,7 @@
     <string name="search_with_ai">AI</string>
     <string name="search_ask_ai">Zapytaj AI: %1$s</string>
     <string name="search_with_engine">%1$s: %2$s</string>
-    <string name="search_google">Google</string>
+    <string name="search_web">Szukaj w sieci</string>
     <string name="search_play_store">Sklep Play</string>
     <string name="share_search_text">Udostępnij</string>
     <string name="search_paste">Wklej</string>

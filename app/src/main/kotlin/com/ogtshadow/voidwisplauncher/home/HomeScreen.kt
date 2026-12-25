@@ -99,6 +99,8 @@ import com.ogtshadow.voidwisplauncher.dock.DockPager
 import com.ogtshadow.voidwisplauncher.dock.DockUiState
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
+import com.ogtshadow.voidwisplauncher.search.SearchEngine
+import com.ogtshadow.voidwisplauncher.search.SearchEngineSettings
 import com.ogtshadow.voidwisplauncher.search.SearchMemory
 import com.ogtshadow.voidwisplauncher.search.SearchMode
 import com.ogtshadow.voidwisplauncher.search.SearchQuery
@@ -197,6 +199,7 @@ fun HomeScreen(
     onSetSearchLearningEnabled: (Boolean) -> Unit,
     onSetSearchHistoryEnabled: (Boolean) -> Unit,
     onClearSearchMemory: () -> Unit,
+    onSetSearchEngine: (SearchEngine) -> Unit,
     onDismissError: () -> Unit,
     onDismissHomeError: () -> Unit,
     onDismissDockError: () -> Unit,
@@ -264,6 +267,7 @@ fun HomeScreen(
                     onSetSearchLearningEnabled = onSetSearchLearningEnabled,
                     onSetSearchHistoryEnabled = onSetSearchHistoryEnabled,
                     onClearSearchMemory = onClearSearchMemory,
+                    onSetSearchEngine = onSetSearchEngine,
                     onRestoreHiddenApp = { app -> onSetAppGroup(app, AppGroupOverride.AUTO) },
                     appTags = appsUiState.appTags,
                     onSetAppTags = onSetAppTags,
@@ -290,6 +294,7 @@ fun HomeScreen(
                     dockUiState = dockUiState,
                     searchUiState = searchUiState,
                     searchHistory = searchMemory.history,
+                    searchEngines = settingsUiState.searchEngines,
                     contactsSearchActive =
                         settingsUiState.contactsSearchState == ContactsSearchState.ACTIVE,
                     weather = weatherUiState.widget,
@@ -336,6 +341,7 @@ private fun HomeContent(
     dockUiState: DockUiState,
     searchUiState: SearchUiState,
     searchHistory: List<String>,
+    searchEngines: SearchEngineSettings,
     contactsSearchActive: Boolean,
     weather: WeatherResult,
     backgroundPattern: LauncherBackgroundPattern,
@@ -380,8 +386,11 @@ private fun HomeContent(
     val sectionPositions = remember(searchEntries) { searchSectionPositions(searchEntries) }
     // Akcje liczone tu, a nie w przepływie: funkcja jest czysta, więc pasek akcji pojawia się
     // razem z pierwszym znakiem, bez czekania na wyniki.
-    val searchActions = remember(appsUiState.searchQuery) {
-        searchActionsFor(SearchQuery.of(appsUiState.searchQuery).raw)
+    val searchText = remember(appsUiState.searchQuery, searchEngines) {
+        SearchQuery.of(appsUiState.searchQuery, searchEngines.engines).raw
+    }
+    val searchActions = remember(searchText, searchEngines) {
+        searchActionsFor(searchText, webEngineName = searchEngines.defaultEngine.name)
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val focusRequester = remember { FocusRequester() }
@@ -647,7 +656,7 @@ private fun HomeContent(
                                 searchUiState.mode == SearchMode.ALL ->
                                     stringResource(R.string.no_matching_apps)
                                 // Sam prefiks: jeszcze nie ma czego szukać.
-                                SearchQuery.of(appsUiState.searchQuery).raw.isBlank() -> ""
+                                searchText.isBlank() -> ""
                                 else -> stringResource(R.string.no_matching_apps)
                             },
                             listState = listState,
@@ -772,7 +781,7 @@ private fun HomeContent(
                                         )
                                     ) {
                                         Text(
-                                            text = stringResource(action.labelResource),
+                                            text = action.label ?: stringResource(action.labelResource),
                                             maxLines = 1
                                         )
                                     }

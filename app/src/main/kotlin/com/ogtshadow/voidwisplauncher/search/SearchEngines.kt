@@ -32,3 +32,15 @@ fun SearchEngine.urlFor(text: String): String = template.replace(
     QUERY_PLACEHOLDER,
     URLEncoder.encode(text.trim(), StandardCharsets.UTF_8.name()).replace("+", "%20")
 )
+
+/** Wszystkie dostępne wyszukiwarki i ta, której używa przycisk pod polem (`S4`). */
+data class SearchEngineSettings(
+    val engines: List<SearchEngine> = builtInSearchEngines,
+    val defaultKey: String? = null
+) {
+    /** Usunięta albo nieznana domyślna wraca do pierwszej na liście. */
+    val defaultEngine: SearchEngine
+        get() = engines.firstOrNull { it.key == defaultKey } ?: engines.first()
+
+    fun find(key: String): SearchEngine? = engines.firstOrNull { it.key == key }
+}

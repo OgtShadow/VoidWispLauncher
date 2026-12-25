@@ -18,7 +18,7 @@ class SearchActionsTest {
         assertEquals(
             listOf(
                 SearchActionId.AI,
-                SearchActionId.GOOGLE,
+                SearchActionId.WEB,
                 SearchActionId.PLAY_STORE,
                 SearchActionId.SHARE
             ),
@@ -31,6 +31,13 @@ class SearchActionsTest {
         val actions = searchActionsFor("gmail")
 
         assertTrue(actions.all { it.labelResource != 0 })
+    }
+
+    @Test
+    fun webActionIsNamedAfterTheChosenEngine() {
+        val web = searchActionsFor("kot", webEngineName = "DuckDuckGo").first { it.id == SearchActionId.WEB }
+
+        assertEquals("DuckDuckGo", web.label)
     }
 
     @Test

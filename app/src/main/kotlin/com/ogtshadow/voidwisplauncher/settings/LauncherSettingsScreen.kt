@@ -44,6 +44,7 @@ import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.contacts.ContactsPermissionDenial
 import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
+import com.ogtshadow.voidwisplauncher.search.SearchEngine
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherBackground
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
@@ -71,6 +72,7 @@ fun LauncherSettingsScreen(
     onSetSearchLearningEnabled: (Boolean) -> Unit,
     onSetSearchHistoryEnabled: (Boolean) -> Unit,
     onClearSearchMemory: () -> Unit,
+    onSetSearchEngine: (SearchEngine) -> Unit,
     onRestoreHiddenApp: (LauncherApp) -> Unit,
     onSetAppTags: (LauncherApp, List<String>) -> Unit,
     onDismissError: () -> Unit,
@@ -147,6 +149,7 @@ fun LauncherSettingsScreen(
                             SettingsPage.HOME -> R.string.settings_home_heading
                             SettingsPage.APPEARANCE -> R.string.settings_appearance_heading
                             SettingsPage.SEARCH -> R.string.settings_search_heading
+                            SettingsPage.SEARCH_ENGINES -> R.string.settings_search_engines
                         }
                     ),
                     modifier = Modifier.padding(start = LauncherSpacing.s),
@@ -378,6 +381,14 @@ fun LauncherSettingsScreen(
                             val withoutPermission = !settings.contactsPermissionGranted
                             item {
                                 SettingsChoice(
+                                    title = stringResource(R.string.settings_search_engines),
+                                    summary = settings.searchEngines.defaultEngine.name,
+                                    action = stringResource(R.string.settings_open),
+                                    onClick = { settingsPage = SettingsPage.SEARCH_ENGINES }
+                                )
+                            }
+                            item {
+                                SettingsChoice(
                                     title = stringResource(R.string.settings_contacts_search),
                                     summary = stringResource(R.string.settings_contacts_search_summary),
                                     action = stringResource(
@@ -445,6 +456,15 @@ fun LauncherSettingsScreen(
                                     ),
                                     onClick = onClearSearchMemory,
                                     enabled = !searchMemoryIsEmpty
+                                )
+                            }
+                        }
+                        SettingsPage.SEARCH_ENGINES -> {
+                            items(settings.searchEngines.engines, key = SearchEngine::key) { engine ->
+                                SearchEngineRow(
+                                    engine = engine,
+                                    isDefault = engine == settings.searchEngines.defaultEngine,
+                                    onSelect = { onSetSearchEngine(engine) }
                                 )
                             }
                         }

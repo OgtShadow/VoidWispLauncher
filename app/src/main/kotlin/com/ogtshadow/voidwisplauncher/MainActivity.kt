@@ -116,6 +116,9 @@ class MainActivity : ComponentActivity() {
                 appsUiState.apps.firstOrNull { it.stableKey == selectedKey }
             }
             val weatherSummary = weatherSearchSummary(weatherUiState.widget)
+            LaunchedEffect(settingsUiState.searchEngines) {
+                appsViewModel.setSearchEngines(settingsUiState.searchEngines)
+            }
             LaunchedEffect(aiAppPackage) { appsViewModel.setAiTargetPackage(aiAppPackage) }
             LaunchedEffect(weatherSummary) { appsViewModel.setWeatherSummary(weatherSummary) }
             LaunchedEffect(
@@ -197,6 +200,7 @@ class MainActivity : ComponentActivity() {
                 onSetSearchLearningEnabled = settingsViewModel::setSearchLearningEnabled,
                 onSetSearchHistoryEnabled = settingsViewModel::setSearchHistoryEnabled,
                 onClearSearchMemory = appsViewModel::clearSearchMemory,
+                onSetSearchEngine = settingsViewModel::setSearchEngine,
                 onDismissError = appsViewModel::dismissError,
                 onDismissHomeError = homeViewModel::dismissError,
                 onDismissDockError = dockViewModel::dismissError,

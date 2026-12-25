@@ -28,6 +28,11 @@ class SettingsPageTest {
     }
 
     @Test
+    fun searchEnginesReturnToSearchSection() {
+        assertEquals(SettingsPage.SEARCH, SettingsPage.SEARCH_ENGINES.parent())
+    }
+
+    @Test
     fun everyPageEventuallyReachesExit() {
         SettingsPage.entries.forEach { start ->
             var page: SettingsPage? = start

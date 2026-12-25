@@ -10,6 +10,8 @@ import com.ogtshadow.voidwisplauncher.contacts.ContactsPermissionDenial
 import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
 import com.ogtshadow.voidwisplauncher.contacts.contactsPermissionDenialAfterRequest
 import com.ogtshadow.voidwisplauncher.contacts.contactsSearchState
+import com.ogtshadow.voidwisplauncher.search.SearchEngine
+import com.ogtshadow.voidwisplauncher.search.SearchEngineSettings
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +37,7 @@ data class LauncherSettingsUiState(
     val contactsSearchEnabled: Boolean = false,
     val searchLearningEnabled: Boolean = true,
     val searchHistoryEnabled: Boolean = true,
+    val searchEngines: SearchEngineSettings = SearchEngineSettings(),
     val contactsPermissionGranted: Boolean = false,
     val contactsPermissionDenial: ContactsPermissionDenial = ContactsPermissionDenial.NONE,
     val isLoading: Boolean = true,
@@ -63,6 +66,7 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
                             contactsSearchEnabled = stored.contactsSearchEnabled,
                             searchLearningEnabled = stored.searchLearningEnabled,
                             searchHistoryEnabled = stored.searchHistoryEnabled,
+                            searchEngines = SearchEngineSettings(defaultKey = stored.searchEngineKey),
                             isLoading = false
                         )
                     }
@@ -96,6 +100,10 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
 
     fun setSearchHistoryEnabled(enabled: Boolean) {
         saveSetting { repository.setSearchHistoryEnabled(enabled) }
+    }
+
+    fun setSearchEngine(engine: SearchEngine) {
+        saveSetting { repository.setSearchEngine(engine.key) }
     }
 
     /** Stan zgody sprawdzany przy każdym powrocie do launchera — zgodę można odebrać w systemie. */

@@ -22,6 +22,7 @@ import com.ogtshadow.voidwisplauncher.search.ContactSearchTexts
 import com.ogtshadow.voidwisplauncher.search.AppSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
+import com.ogtshadow.voidwisplauncher.search.SearchEngineSettings
 import com.ogtshadow.voidwisplauncher.search.SearchMemoryRepository
 import com.ogtshadow.voidwisplauncher.search.SearchMode
 import com.ogtshadow.voidwisplauncher.search.SearchProviderRegistry
@@ -33,7 +34,6 @@ import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import com.ogtshadow.voidwisplauncher.search.WebSearchProvider
 import com.ogtshadow.voidwisplauncher.search.WebSearchTexts
 import com.ogtshadow.voidwisplauncher.search.ZoneCityRepository
-import com.ogtshadow.voidwisplauncher.search.builtInSearchEngines
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
@@ -103,6 +103,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     /** Bieżąca pogoda jednym zdaniem (`O7`); `null`, gdy nie ma czego pokazać. */
     private val weatherSummary = MutableStateFlow<String?>(null)
 
+    /** Wyszukiwarki z ustawień; zmiana przelicza wyniki dla prefiksu `!`. */
+    private val searchEngines = MutableStateFlow(SearchEngineSettings())
+
     private val searchRegistry = SearchProviderRegistry(
         providers = listOf(
             AnswerSearchProvider(
@@ -144,7 +147,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                         application.getString(R.string.search_with_engine, engineName, text)
                     },
                     askAi = { text -> application.getString(R.string.search_ask_ai, text) }
-                )
+                ),
+                engines = { searchEngines.value.engines }
             )
         )
     )
@@ -157,6 +161,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.map { it.searchIndex }.distinctUntilChanged(),
         contactsRepository.contacts,
         searchMemoryRepository.memory,
+        searchEngines,
         weatherSummary
     )
 
@@ -223,6 +228,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSearchMemoryEnabled(learning: Boolean, history: Boolean) =
         searchMemoryRepository.setEnabled(learning, history)
+
+    fun setSearchEngines(settings: SearchEngineSettings) {
+        searchEngines.value = settings
+    }
 
     fun clearSearchMemory() = searchMemoryRepository.clear()
 
@@ -323,7 +332,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Zatwierdzenie zapytania z klawiatury: uruchamia pierwszy wynik.
+     * Zatwierdzenie zapytania z klawiatury: uruchamia pierwszy wynik, a bez wyników —
+     * domyślną wyszukiwarkę.
      *
      * Wyniki są liczone od nowa zamiast czytane z [searchUiState], bo ten przepływ może jeszcze nie
      * nadążyć za ostatnim naciśniętym znakiem — uruchomienie aplikacji dopasowanej do krótszego
@@ -336,8 +346,14 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val query = _uiState.value.searchQuery
             if (query.isBlank()) return@launch
-            val payload = buildSearchUiState(query).results.firstOrNull()?.payload ?: return@launch
-            runSearchResult(payload, onLauncherAction)
+            val state = buildSearchUiState(query)
+            val payload = state.results.firstOrNull()?.payload
+            when {
+                payload != null -> runSearchResult(payload, onLauncherAction)
+                // Nic nie pasuje: szukaj w sieci (`S9`). Prefiks to jawny wybór, więc go nie zmieniamy.
+                state.mode == SearchMode.ALL && !_uiState.value.isLoading ->
+                    runSearchAction(SearchActionId.WEB)
+            }
         }
     }
 
@@ -407,11 +423,11 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * Do ostatnich wyszukiwań trafia tylko to, co ktoś świadomie wysłał poza launcher (`U6`).
      */
     fun runSearchAction(actionId: SearchActionId) {
-        val text = SearchQuery.of(_uiState.value.searchQuery).raw.trim()
+        val text = parsedQuery(_uiState.value.searchQuery).raw.trim()
         if (text.isEmpty()) return
         when (actionId) {
             SearchActionId.AI -> askAi(text)
-            SearchActionId.GOOGLE -> searchWeb(builtInSearchEngines.first().key, text)
+            SearchActionId.WEB -> searchWeb(searchEngines.value.defaultEngine.key, text)
             SearchActionId.PLAY_STORE -> performSearchAction(R.string.play_store_unavailable) {
                 searchActionsRepository.searchPlayStore(text)
                 searchMemoryRepository.recordSearch(text)
@@ -428,7 +444,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun searchWeb(engineKey: String, text: String) {
-        val engine = builtInSearchEngines.firstOrNull { it.key == engineKey } ?: return
+        val engine = searchEngines.value.find(engineKey) ?: return
         performSearchAction(R.string.browser_unavailable) {
             searchActionsRepository.searchWeb(engine, text)
             searchMemoryRepository.recordSearch(text)
@@ -474,8 +490,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(errorMessage = null) }
     }
 
+    private fun parsedQuery(text: String) = SearchQuery.of(text, searchEngines.value.engines)
+
     private suspend fun buildSearchUiState(query: String): SearchUiState {
-        val searchQuery = SearchQuery.of(query)
+        val searchQuery = parsedQuery(query)
         val results = if (searchQuery.isBlank) {
             emptyList()
         } else {
