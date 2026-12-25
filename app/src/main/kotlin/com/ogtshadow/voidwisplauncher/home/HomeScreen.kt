@@ -100,9 +100,12 @@ import com.ogtshadow.voidwisplauncher.dock.DockUiState
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchMemory
+import com.ogtshadow.voidwisplauncher.search.SearchMode
+import com.ogtshadow.voidwisplauncher.search.SearchQuery
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
 import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
+import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import com.ogtshadow.voidwisplauncher.search.VISIBLE_HISTORY_SIZE
 import com.ogtshadow.voidwisplauncher.search.appsOnly
@@ -287,6 +290,8 @@ fun HomeScreen(
                     dockUiState = dockUiState,
                     searchUiState = searchUiState,
                     searchHistory = searchMemory.history,
+                    contactsSearchActive =
+                        settingsUiState.contactsSearchState == ContactsSearchState.ACTIVE,
                     weather = weatherUiState.widget,
                     backgroundPattern = settingsUiState.backgroundPattern,
                     onLaunchApp = onLaunchApp,
@@ -331,6 +336,7 @@ private fun HomeContent(
     dockUiState: DockUiState,
     searchUiState: SearchUiState,
     searchHistory: List<String>,
+    contactsSearchActive: Boolean,
     weather: WeatherResult,
     backgroundPattern: LauncherBackgroundPattern,
     onLaunchApp: (LauncherApp) -> Unit,
@@ -375,7 +381,7 @@ private fun HomeContent(
     // Akcje liczone tu, a nie w przepływie: funkcja jest czysta, więc pasek akcji pojawia się
     // razem z pierwszym znakiem, bez czekania na wyniki.
     val searchActions = remember(appsUiState.searchQuery) {
-        searchActionsFor(appsUiState.searchQuery)
+        searchActionsFor(SearchQuery.of(appsUiState.searchQuery).raw)
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val focusRequester = remember { FocusRequester() }
@@ -635,9 +641,14 @@ private fun HomeContent(
                             emptyMessage = when {
                                 appsUiState.searchQuery.isBlank() ->
                                     stringResource(R.string.no_launcher_apps)
-                                searchResultsAreFresh ->
+                                !searchResultsAreFresh -> ""
+                                searchUiState.mode == SearchMode.CONTACTS && !contactsSearchActive ->
+                                    stringResource(R.string.search_contacts_disabled)
+                                searchUiState.mode == SearchMode.ALL ->
                                     stringResource(R.string.no_matching_apps)
-                                else -> ""
+                                // Sam prefiks: jeszcze nie ma czego szukać.
+                                SearchQuery.of(appsUiState.searchQuery).raw.isBlank() -> ""
+                                else -> stringResource(R.string.no_matching_apps)
                             },
                             listState = listState,
                             onLaunchApp = { app ->
@@ -661,7 +672,9 @@ private fun HomeContent(
                             appTags = appsUiState.appTags,
                             onSetAppTags = onSetAppTags,
                             // Uczenie paska w miejscu, w którym zawiódł (`U5`).
-                            aliasCandidate = if (searchResultsAreFresh) {
+                            aliasCandidate = if (
+                                searchResultsAreFresh && searchUiState.mode == SearchMode.ALL
+                            ) {
                                 aliasFromQuery(appsUiState.searchQuery)
                             } else {
                                 null

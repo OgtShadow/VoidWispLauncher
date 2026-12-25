@@ -6,20 +6,26 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 /**
- * Zapytanie w postaci gotowej dla dostawców: [raw] tak, jak je wpisano (akcje przekazują dalej
- * dokładnie ten tekst), [normalized] bez polskich znaków i wielkości liter (dopasowania).
+ * Zapytanie w postaci gotowej dla dostawców: [raw] tak, jak je wpisano, ale bez prefiksu trybu
+ * (akcje przekazują dalej dokładnie ten tekst), [normalized] bez polskich znaków i wielkości liter (dopasowania).
  */
 data class SearchQuery(
     val raw: String,
-    val normalized: String
+    val normalized: String,
+    val mode: SearchMode = SearchMode.ALL
 ) {
-    val isBlank: Boolean get() = normalized.isEmpty()
+    /** Nie ma czego szukać. Sam prefiks to już zapytanie: `>` pokazuje wszystkie akcje. */
+    val isBlank: Boolean get() = normalized.isEmpty() && mode == SearchMode.ALL
 
     companion object {
-        fun of(raw: String) = SearchQuery(
-            raw = raw,
-            normalized = normalizeAppSearchText(raw.trim())
-        )
+        fun of(text: String): SearchQuery {
+            val parsed = parseSearch(text)
+            return SearchQuery(
+                raw = parsed.body,
+                normalized = normalizeAppSearchText(parsed.body.trim()),
+                mode = parsed.mode
+            )
+        }
     }
 }
 
@@ -69,6 +75,7 @@ class SearchProviderRegistry(
 
         val collected = coroutineScope {
             providers
+                .filter { provider -> query.mode.sections?.contains(provider.section) ?: true }
                 .map { provider -> async { provider.search(query) } }
                 .awaitAll()
                 .flatten()
@@ -76,7 +83,12 @@ class SearchProviderRegistry(
         // Domysł nie może wyprzedzić pewnego trafienia z innej sekcji, bo Enter uruchamia pierwszy
         // wynik: „pogoda" ma otworzyć pogodę, a nie aplikację o podobnej nazwie.
         val certain = collected.filterNot(SearchResult::isGuess)
-        return limitResultsPerSection(certain.ifEmpty { collected }, SearchResult::section, limits)
+        return limitResultsPerSection(
+            results = certain.ifEmpty { collected },
+            sectionOf = SearchResult::section,
+            // Limity pilnują miejsca między sekcjami; w trybie jest tylko jedna.
+            limits = if (query.mode == SearchMode.ALL) limits else emptyMap()
+        )
     }
 
     companion object {

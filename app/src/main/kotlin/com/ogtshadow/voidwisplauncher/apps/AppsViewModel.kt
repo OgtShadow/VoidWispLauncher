@@ -23,6 +23,7 @@ import com.ogtshadow.voidwisplauncher.search.AppSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchActionId
 import com.ogtshadow.voidwisplauncher.search.SearchActionsRepository
 import com.ogtshadow.voidwisplauncher.search.SearchMemoryRepository
+import com.ogtshadow.voidwisplauncher.search.SearchMode
 import com.ogtshadow.voidwisplauncher.search.SearchProviderRegistry
 import com.ogtshadow.voidwisplauncher.search.SearchQuery
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
@@ -77,6 +78,7 @@ data class AppsUiState(
  */
 data class SearchUiState(
     val query: String = "",
+    val mode: SearchMode = SearchMode.ALL,
     val results: List<SearchResult> = emptyList()
 )
 
@@ -390,7 +392,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * Do ostatnich wyszukiwań trafia tylko to, co ktoś świadomie wysłał poza launcher (`U6`).
      */
     fun runSearchAction(actionId: SearchActionId, aiTargetPackage: String?) {
-        val text = _uiState.value.searchQuery.trim()
+        val text = SearchQuery.of(_uiState.value.searchQuery).raw.trim()
         if (text.isEmpty()) return
         when (actionId) {
             SearchActionId.AI -> performSearchAction(R.string.ai_unavailable) {
@@ -464,7 +466,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 Trace.endAsyncSection(SEARCH_TRACE_SECTION, traceCookie)
             }
         }
-        return SearchUiState(query = query, results = results)
+        return SearchUiState(query = query, mode = searchQuery.mode, results = results)
     }
 
     private fun showError(messageResource: Int) {

@@ -14,7 +14,10 @@ class LauncherActionSearchProvider(
     override val section = SearchSection.LAUNCHER
 
     override suspend fun search(query: SearchQuery): List<SearchResult> =
-        launcherActionsMatching(query.normalized).map { action ->
+        launcherActionsMatching(
+            normalizedQuery = query.normalized,
+            onlyLauncher = query.mode == SearchMode.LAUNCHER
+        ).map { action ->
             SearchResult(
                 id = "launcher:${action.name}",
                 title = titleOf(action),

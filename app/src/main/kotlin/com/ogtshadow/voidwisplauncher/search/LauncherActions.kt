@@ -59,9 +59,16 @@ private val acceptedLauncherActionMatches = setOf(AppSearchMatch.PREFIX, AppSear
 /**
  * Akcje pasujące do zapytania, od najlepszego dopasowania; przy remisie decyduje kolejność
  * w [LauncherActionId].
+ *
+ * @param onlyLauncher tryb `>`: nie ma czego zasłaniać, więc wystarczy jedna litera, a bez tekstu
+ *   widać wszystkie akcje.
  */
-fun launcherActionsMatching(normalizedQuery: String): List<LauncherActionId> {
-    if (normalizedQuery.length < MIN_LAUNCHER_ACTION_QUERY_LENGTH) return emptyList()
+fun launcherActionsMatching(
+    normalizedQuery: String,
+    onlyLauncher: Boolean = false
+): List<LauncherActionId> {
+    if (onlyLauncher && normalizedQuery.isEmpty()) return LauncherActionId.entries
+    if (!onlyLauncher && normalizedQuery.length < MIN_LAUNCHER_ACTION_QUERY_LENGTH) return emptyList()
     return LauncherActionId.entries
         .mapNotNull { action ->
             action.keywords
