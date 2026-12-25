@@ -125,7 +125,6 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         repository.unregisterCallback(callback)
-        super.onCleared()
     }
 
     fun refreshApps() {

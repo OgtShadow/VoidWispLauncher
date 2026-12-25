@@ -59,7 +59,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         getApplication<Application>().unregisterReceiver(clockReceiver)
         getApplication<Application>().contentResolver.unregisterContentObserver(timeFormatObserver)
-        super.onCleared()
     }
 
     fun updateHomeRole(isAvailable: Boolean, isHeld: Boolean) {

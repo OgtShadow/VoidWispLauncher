@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Process
 import android.os.UserManager
 import android.util.LruCache
+import androidx.core.graphics.createBitmap
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -243,7 +244,7 @@ class LauncherAppsRepository(context: Context) {
             .roundToInt()
         val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: fallbackSize
         val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: fallbackSize
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height)
         drawable.setBounds(0, 0, width, height)
         drawable.draw(Canvas(bitmap))
         iconCache.put(app.stableKey, bitmap)
