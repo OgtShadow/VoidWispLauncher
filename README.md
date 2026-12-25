@@ -273,7 +273,9 @@ SDK:
 Wersja `release` używa R8. Moduł `baselineprofile` wymaga podłączonego urządzenia
 z Androidem 9 (API 28) lub nowszym do Macrobenchmark; generowanie Baseline
 Profile wymaga Androida 13 (API 33) lub nowszego (albo roota na API 28–32).
-Macrobenchmark mierzy zimny start oraz płynność przewijania:
+Macrobenchmark mierzy zimny start, płynność przewijania oraz pisanie w pasku
+(`searchTypingMatch`, `searchTypingTypo`: klatki i czas policzenia wyników
+`voidwisp:search`):
 
 > **Uwaga:** zadania Macrobenchmark/Baseline Profile mogą odinstalować i ponownie
 > zainstalować aplikację testową o tym samym identyfikatorze pakietu. Może to

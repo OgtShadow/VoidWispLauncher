@@ -6,6 +6,7 @@ import android.content.pm.LauncherApps
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Trace
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -31,6 +32,7 @@ import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import com.ogtshadow.voidwisplauncher.search.ZoneCityRepository
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,6 +88,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     val uiState = _uiState.asStateFlow()
     private var refreshJob: Job? = null
     private var lastRefreshDay: Long? = null
+    private val searchTraceCookie = AtomicInteger()
 
     /** Bieżąca pogoda jednym zdaniem (`O7`); `null`, gdy nie ma czego pokazać. */
     private val weatherSummary = MutableStateFlow<String?>(null)
@@ -435,6 +438,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         val results = if (searchQuery.isBlank) {
             emptyList()
         } else {
+            // Znacznik dla benchmarku pisania (`searchTyping`); bez treści zapytania w nazwie.
+            val traceCookie = searchTraceCookie.incrementAndGet()
+            Trace.beginAsyncSection(SEARCH_TRACE_SECTION, traceCookie)
             try {
                 withContext(Dispatchers.IO) { searchRegistry.search(searchQuery) }
             } catch (cancellation: CancellationException) {
@@ -442,6 +448,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             } catch (exception: Exception) {
                 Log.e(TAG, "Search provider failed for query of length ${query.length}", exception)
                 emptyList()
+            } finally {
+                Trace.endAsyncSection(SEARCH_TRACE_SECTION, traceCookie)
             }
         }
         return SearchUiState(query = query, results = results)
@@ -477,6 +485,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val TAG = "AppsViewModel"
+        const val SEARCH_TRACE_SECTION = "voidwisp:search"
         const val SEARCH_SUBSCRIPTION_TIMEOUT_MILLIS = 5_000L
     }
 }
