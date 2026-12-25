@@ -39,6 +39,9 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
     private var hasStoredSlots = false
     private var hasLoadedApps = false
     private var iconLoadJob: Job? = null
+    private var loadedApps: List<LauncherApp>? = null
+    private var loadedPackagesRevision: Int? = null
+    private val staleIconKeys = mutableSetOf<String>()
 
     init {
         viewModelScope.launch {
@@ -55,13 +58,24 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun updateApps(apps: List<LauncherApp>, isLoading: Boolean) {
+    /**
+     * Synchronizuje dock z listą aplikacji. Ta sama lista i ta sama rewizja pakietów nie robią nic;
+     * nowa rewizja (instalacja/aktualizacja/zmiana pakietu) oznacza wczytane ikony jako nieaktualne,
+     * ale zostawia je na ekranie, dopóki nowe się nie wczytają — bez mignięcia placeholderem.
+     */
+    fun updateApps(apps: List<LauncherApp>, isLoading: Boolean, packagesRevision: Int) {
         if (isLoading) return
+        val packagesChanged = packagesRevision != loadedPackagesRevision
+        if (!packagesChanged && apps == loadedApps) return
 
+        loadedApps = apps
+        loadedPackagesRevision = packagesRevision
         availableApps = apps.associateBy(LauncherApp::stableKey)
         hasLoadedApps = true
-        appsRepository.clearIconCache()
-        _uiState.update { it.copy(icons = emptyMap()) }
+        if (packagesChanged) {
+            appsRepository.clearIconCache()
+            staleIconKeys += _uiState.value.icons.keys
+        }
         reconcileSlots()
     }
 
@@ -155,10 +169,13 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun loadIcons(slots: List<LauncherApp?>) {
-        val iconsAlreadyLoaded = _uiState.value.icons.keys
-        val appsToLoad = slots.filterNotNull()
-            .distinctBy(LauncherApp::stableKey)
-            .filterNot { it.stableKey in iconsAlreadyLoaded }
+        val slotApps = slots.filterNotNull().associateBy(LauncherApp::stableKey)
+        staleIconKeys.retainAll(slotApps.keys)
+        val appsToLoad = dockIconKeysToLoad(
+            slotKeys = slots.map { it?.stableKey },
+            loadedIconKeys = _uiState.value.icons.keys,
+            staleIconKeys = staleIconKeys
+        ).mapNotNull(slotApps::get)
         iconLoadJob?.cancel()
         if (appsToLoad.isEmpty()) return
 
@@ -168,6 +185,7 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
                     val icon = withContext(Dispatchers.IO) {
                         appsRepository.loadAppIcon(app)
                     }
+                    staleIconKeys -= app.stableKey
                     _uiState.update { current ->
                         if (current.slots.any { it?.stableKey == app.stableKey }) {
                             current.copy(icons = current.icons + (app.stableKey to icon))

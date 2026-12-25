@@ -87,8 +87,12 @@ class MainActivity : ComponentActivity() {
             val weatherApp = settingsUiState.weatherAppKey?.let { selectedKey ->
                 appsUiState.apps.firstOrNull { it.stableKey == selectedKey }
             }
-            LaunchedEffect(appsUiState.apps, appsUiState.isLoading) {
-                dockViewModel.updateApps(appsUiState.apps, appsUiState.isLoading)
+            LaunchedEffect(appsUiState.apps, appsUiState.isLoading, appsUiState.packagesRevision) {
+                dockViewModel.updateApps(
+                    apps = appsUiState.apps,
+                    isLoading = appsUiState.isLoading,
+                    packagesRevision = appsUiState.packagesRevision
+                )
             }
             BackHandler(onBack = {})
             HomeScreen(

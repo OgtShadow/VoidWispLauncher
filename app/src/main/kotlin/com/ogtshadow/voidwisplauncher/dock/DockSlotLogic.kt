@@ -32,3 +32,15 @@ fun reconcileDockSlots(
         key?.takeIf { it in availableAppKeys && seenKeys.add(it) }
     }
 }
+
+/**
+ * Klucze aplikacji z docka, których ikonę trzeba (ponownie) wczytać: jeszcze niewczytane albo
+ * oznaczone jako nieaktualne po zmianie pakietu. Stara ikona zostaje na ekranie do czasu podmiany.
+ */
+fun dockIconKeysToLoad(
+    slotKeys: List<String?>,
+    loadedIconKeys: Set<String>,
+    staleIconKeys: Set<String>
+): List<String> = slotKeys.filterNotNull()
+    .distinct()
+    .filter { it !in loadedIconKeys || it in staleIconKeys }

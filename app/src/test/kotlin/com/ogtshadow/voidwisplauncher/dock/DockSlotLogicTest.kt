@@ -39,4 +39,19 @@ class DockSlotLogicTest {
         assertNull(reconciled[1])
         assertNull(reconciled[2])
     }
+
+    @Test
+    fun loadsMissingAndStaleIconsOnlyOncePerKey() {
+        val slots = listOf("mail", null, "camera", "chat", "mail") +
+            List(DOCK_SLOT_COUNT - 5) { null }
+
+        assertEquals(
+            listOf("camera", "chat"),
+            dockIconKeysToLoad(slots, loadedIconKeys = setOf("mail", "chat"), staleIconKeys = setOf("chat"))
+        )
+        assertEquals(
+            emptyList<String>(),
+            dockIconKeysToLoad(slots, loadedIconKeys = setOf("mail", "camera", "chat"), staleIconKeys = emptySet())
+        )
+    }
 }
