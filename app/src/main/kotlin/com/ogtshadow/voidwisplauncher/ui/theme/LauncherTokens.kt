@@ -106,6 +106,9 @@ object LauncherTypography {
         lineHeight = 20.sp,
         fontWeight = FontWeight.Normal
     )
+
+    /** [label] z cyframi o stałej szerokości — temperatura w widgecie nie „skacze” przy zmianie. */
+    val labelTabular = label.copy(fontFeatureSettings = "tnum")
 }
 
 object LauncherMotion {
