@@ -1,6 +1,9 @@
 package com.ogtshadow.voidwisplauncher.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -119,6 +122,9 @@ import com.ogtshadow.voidwisplauncher.weather.WeatherScreen
 import com.ogtshadow.voidwisplauncher.weather.WeatherUiState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+
+/** Co stoi w pasie po lewej stronie listy. */
+private enum class IndexRail { LETTERS, CATEGORIES, NONE }
 
 private val oledPixelOffsets = listOf(
     IntOffset.Zero,
@@ -618,21 +624,41 @@ private fun HomeContent(
                             }
                         )
 
-                        if (appsUiState.searchQuery.isBlank() && filteredApps.isNotEmpty()) {
-                            LauncherLetterIndex(
-                                frequentApps = appsUiState.frequentApps,
-                                otherApps = appsUiState.otherApps,
-                                otherExpanded = remainingExpanded,
-                                listState = listState,
-                                modifier = Modifier.align(Alignment.CenterStart)
-                            )
-                        } else if (sectionPositions.size >= 2) {
+                        val indexRail = when {
+                            appsUiState.searchQuery.isBlank() && filteredApps.isNotEmpty() ->
+                                IndexRail.LETTERS
                             // Jedna sekcja nie ma czego indeksować — pas zostaje pusty.
-                            SearchCategoryRail(
-                                positions = sectionPositions,
-                                listState = listState,
-                                modifier = Modifier.align(Alignment.CenterStart)
-                            )
+                            sectionPositions.size >= 2 -> IndexRail.CATEGORIES
+                            else -> IndexRail.NONE
+                        }
+                        // Zmiana paska wynika z wpisania lub skasowania tekstu, więc krótkie
+                        // przenikanie jest reakcją na działanie użytkownika.
+                        Crossfade(
+                            targetState = indexRail,
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .fillMaxHeight(),
+                            animationSpec = tween(
+                                durationMillis = LauncherMotion.fastMillis,
+                                easing = FastOutSlowInEasing
+                            ),
+                            label = "indexRail"
+                        ) { rail ->
+                            when (rail) {
+                                IndexRail.LETTERS -> LauncherLetterIndex(
+                                    frequentApps = appsUiState.frequentApps,
+                                    otherApps = appsUiState.otherApps,
+                                    otherExpanded = remainingExpanded,
+                                    listState = listState
+                                )
+
+                                IndexRail.CATEGORIES -> SearchCategoryRail(
+                                    positions = sectionPositions,
+                                    listState = listState
+                                )
+
+                                IndexRail.NONE -> Unit
+                            }
                         }
                     }
 
