@@ -298,6 +298,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun canPasteSearchQuery(): Boolean = searchActionsRepository.clipboardHasText()
+
+    fun pasteSearchQuery() {
+        searchActionsRepository.clipboardText()?.let(::setSearchQuery)
+    }
+
     fun clearSearchQuery() {
         setSearchQuery("")
     }

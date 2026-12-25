@@ -17,6 +17,13 @@ class SearchHistoryTest {
     }
 
     @Test
+    fun clipboardTextBecomesASingleLineQuery() {
+        assertEquals("ul. Długa 5 Kraków", queryFromClipboard("  ul. Długa 5\n\nKraków "))
+        assertEquals(200, queryFromClipboard("a".repeat(5000))?.length)
+        assertEquals(null, queryFromClipboard(" \n "))
+    }
+
+    @Test
     fun historyIsLimited() {
         val history = (1..20).fold(emptyList<String>()) { list, index -> list.withHistoryEntry("q$index") }
 

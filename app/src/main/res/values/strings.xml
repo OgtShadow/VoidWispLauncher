@@ -100,6 +100,7 @@
     <string name="search_google">Google</string>
     <string name="search_play_store">Sklep Play</string>
     <string name="share_search_text">Udostępnij</string>
+    <string name="search_paste">Wklej</string>
     <string name="search_section_answers">Odpowiedź</string>
     <string name="answer_copied">Skopiowano</string>
     <string name="day_tomorrow">jutro</string>

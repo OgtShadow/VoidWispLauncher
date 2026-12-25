@@ -15,6 +15,21 @@ class SearchActionsRepository(context: Context) {
         clipboard.setPrimaryClip(ClipData.newPlainText(null, text))
     }
 
+    /** Czy w schowku jest tekst. Czyta tylko opis zawartości, co nie wywołuje komunikatu systemu. */
+    fun clipboardHasText(): Boolean = applicationContext
+        .getSystemService(ClipboardManager::class.java)
+        ?.primaryClipDescription
+        ?.hasMimeType("text/*") == true
+
+    /** Tekst ze schowka do pola — wywoływane wyłącznie po dotknięciu „Wklej" (`U7`). */
+    fun clipboardText(): String? = applicationContext
+        .getSystemService(ClipboardManager::class.java)
+        ?.primaryClip
+        ?.takeIf { it.itemCount > 0 }
+        ?.getItemAt(0)
+        ?.coerceToText(applicationContext)
+        ?.let(::queryFromClipboard)
+
     fun searchWithAi(query: String, targetPackage: String?) {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"

@@ -163,6 +163,8 @@ fun HomeScreen(
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    canPasteQuery: () -> Boolean,
+    onPasteQuery: () -> Unit,
     onRunSearchAction: (SearchActionId) -> Unit,
     onSubmitSearch: (onLauncherAction: (LauncherActionId) -> Unit) -> Unit,
     onRunSearchResult: (
@@ -294,6 +296,8 @@ fun HomeScreen(
                     onPlaceAppInDock = onPlaceAppInDock,
                     onRemoveAppFromDock = onRemoveAppFromDock,
                     onSearchQueryChange = onSearchQueryChange,
+                    canPasteQuery = canPasteQuery,
+                    onPasteQuery = onPasteQuery,
                     onRunSearchAction = onRunSearchAction,
                     onRunSearchResult = { payload -> onRunSearchResult(payload, runLauncherAction) },
                     loadContactPhones = loadContactPhones,
@@ -336,6 +340,8 @@ private fun HomeContent(
     onPlaceAppInDock: (LauncherApp, Int) -> Unit,
     onRemoveAppFromDock: (Int) -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    canPasteQuery: () -> Boolean,
+    onPasteQuery: () -> Unit,
     onRunSearchAction: (SearchActionId) -> Unit,
     onRunSearchResult: (SearchResultPayload) -> Unit,
     loadContactPhones: suspend (contactId: Long) -> List<ContactPhone>,
@@ -381,6 +387,10 @@ private fun HomeContent(
     val imeInsets = WindowInsets.ime
     val isKeyboardVisible by remember(imeInsets, density) {
         derivedStateOf { imeInsets.getBottom(density) > 0 }
+    }
+    // Sprawdzany jest tylko typ zawartości schowka, przy otwarciu klawiatury na pustym polu.
+    val canPaste = remember(isKeyboardVisible, appsUiState.searchQuery.isEmpty()) {
+        isKeyboardVisible && appsUiState.searchQuery.isEmpty() && canPasteQuery()
     }
     val searchPullThresholdPx = with(density) {
         LauncherDimensions.searchPullThreshold.toPx()
@@ -718,9 +728,11 @@ private fun HomeContent(
                     )
                     if (
                         appsUiState.searchQuery.isEmpty() && isKeyboardVisible &&
-                        searchHistory.isNotEmpty()
+                        (searchHistory.isNotEmpty() || canPaste)
                     ) {
                         SearchSuggestionsRow(
+                            canPaste = canPaste,
+                            onPaste = onPasteQuery,
                             history = searchHistory.take(VISIBLE_HISTORY_SIZE),
                             onSelect = onSearchQueryChange
                         )
@@ -963,15 +975,20 @@ private fun SearchField(
     // Tekst wstawiony spoza klawiatury (ostatnie wyszukiwanie, prefiks) ma kursor na końcu;
     // samo pole z `String` zostawiłoby go na początku.
     var fieldValue by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
-    if (fieldValue.text != query) {
-        fieldValue = TextFieldValue(query, TextRange(query.length))
+    // Porównanie z ostatnim znanym zapytaniem, nie z polem: stan wraca z ViewModelu chwilę po
+    // naciśnięciu klawisza i nie może cofnąć tego, co właśnie wpisano.
+    var knownQuery by remember { mutableStateOf(query) }
+    if (knownQuery != query) {
+        knownQuery = query
+        if (fieldValue.text != query) fieldValue = TextFieldValue(query, TextRange(query.length))
     }
 
     TextField(
         value = fieldValue,
         onValueChange = { changed ->
+            val textChanged = changed.text != fieldValue.text
             fieldValue = changed
-            if (changed.text != query) onQueryChange(changed.text)
+            if (textChanged) onQueryChange(changed.text)
         },
         modifier = Modifier
             .fillMaxWidth()

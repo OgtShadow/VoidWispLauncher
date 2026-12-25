@@ -157,6 +157,8 @@ class MainActivity : ComponentActivity() {
                 onPlaceAppInDock = dockViewModel::placeApp,
                 onRemoveAppFromDock = dockViewModel::removeApp,
                 onSearchQueryChange = appsViewModel::setSearchQuery,
+                canPasteQuery = appsViewModel::canPasteSearchQuery,
+                onPasteQuery = appsViewModel::pasteSearchQuery,
                 onRunSearchAction = { actionId ->
                     appsViewModel.runSearchAction(actionId, aiAppPackage)
                 },

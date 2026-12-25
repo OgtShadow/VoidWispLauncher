@@ -442,6 +442,27 @@ i bez nowych uprawnień.
   ekran pogody; bez danych pogodowych wiersz nie ma drugiej linii;
 - przy czcionce 200% wiersze z drugą linią nie są ucięte.
 
+## Etap 13 — pamięć i uczenie się paska (`A3`–`A6`, `D2`–`D4`)
+
+- wpisz `ga`, uruchom Gmaila, powtórz jeszcze raz → za trzecim razem Gmail jest pierwszy po `ga`
+  i po `g`; uruchamianie z paska aplikacji (docka) niczego nie zmienia;
+- literówki: `mesenger`, `kalkulatro` znajdują aplikację, ale tylko gdy pasek nie ma żadnego
+  pewnego wyniku; słowa krótsze niż 4 litery muszą się zgadzać; ukryte aplikacje się nie pokazują;
+- `gry`, `muzyka`, `mapy`, `zdjęcia` pokazują aplikacje z tej kategorii (tylko te, które ją
+  podają), pod trafieniami z nazwy i tagów;
+- `zxqv` → „Brak wyników." i **Dodaj alias „zxqv"** → wybór aplikacji → aplikacja pojawia się
+  w wynikach, a alias jest wśród jej tagów;
+- puste pole z klawiaturą: pod polem ostatnie wyszukiwania (teksty wysłane do AI, Google, Sklepu
+  Play; nie nazwy aplikacji ani numery); dotknięcie wpisuje tekst, kursor stoi na końcu;
+- **Wklej** pojawia się tylko, gdy w schowku jest tekst; komunikat Androida o odczycie schowka
+  widać dopiero po dotknięciu;
+- Ustawienia → Wyszukiwanie: wyłączenie „Ucz się moich wyborów" albo „Ostatnie wyszukiwania"
+  kasuje te dane od razu; „Pamięć paska" czyści wszystko i pokazuje „Pusta";
+- szybkie pisanie i poprawianie w środku tekstu działa jak wcześniej (kursor nie skacze).
+
+Pomiar wydajności: benchmark `searchTypingMatch` / `searchTypingTypo` (Etap 7) na commicie
+`bedeb2f` („przed") i na końcu etapu („po").
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.

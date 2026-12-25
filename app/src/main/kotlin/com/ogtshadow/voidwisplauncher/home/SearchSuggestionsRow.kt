@@ -12,16 +12,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherColors
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherDimensions
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 
 /**
- * Rząd pod pustym polem, w miejscu akcji AI / Google / Sklep Play: ostatnie wyszukiwania (`U6`).
+ * Rząd pod pustym polem, w miejscu akcji AI / Google / Sklep Play: „Wklej” (`U7`)
+ * i ostatnie wyszukiwania (`U6`).
  */
 @Composable
 internal fun SearchSuggestionsRow(
+    canPaste: Boolean,
+    onPaste: () -> Unit,
     history: List<String>,
     onSelect: (String) -> Unit
 ) {
@@ -31,6 +36,14 @@ internal fun SearchSuggestionsRow(
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = LauncherSpacing.s)
     ) {
+        if (canPaste) {
+            TextButton(
+                onClick = onPaste,
+                contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
+            ) {
+                Text(text = stringResource(R.string.search_paste), maxLines = 1)
+            }
+        }
         history.forEach { text ->
             key(text) {
                 TextButton(

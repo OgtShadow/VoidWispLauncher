@@ -17,6 +17,10 @@ fun List<String>.withHistoryEntry(text: String): List<String> {
     return (listOf(entry) + filterNot { SearchQuery.of(it).normalized == key }).take(MAX_HISTORY_SIZE)
 }
 
+/** Tekst ze schowka jako jednowierszowe zapytanie; `null`, gdy nie zostaje nic do szukania. */
+fun queryFromClipboard(text: CharSequence): String? =
+    text.trim().split(Regex("\\s+")).joinToString(" ").take(MAX_HISTORY_TEXT_LENGTH).ifEmpty { null }
+
 fun encodeSearchHistory(history: List<String>): String = JSONArray(history).toString()
 
 fun decodeSearchHistory(json: String?): List<String> = try {
