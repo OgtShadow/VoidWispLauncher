@@ -14,14 +14,19 @@ class AppSearchProvider(
 ) : SearchProvider {
     override val section = SearchSection.APPS
 
-    override suspend fun search(query: SearchQuery): List<SearchResult> =
-        index().search(query.normalized).map(::toSearchResult)
+    override suspend fun search(query: SearchQuery): List<SearchResult> {
+        val index = index()
+        val matches = index.search(query.normalized)
+        if (matches.isNotEmpty()) return matches.map { toSearchResult(it, isGuess = false) }
+        return index.searchWithTypos(query.normalized).map { toSearchResult(it, isGuess = true) }
+    }
 
-    private fun toSearchResult(app: LauncherApp) = SearchResult(
+    private fun toSearchResult(app: LauncherApp, isGuess: Boolean) = SearchResult(
         id = app.stableKey,
         title = app.label,
         subtitle = null,
         section = SearchSection.APPS,
-        payload = SearchResultPayload.App(app)
+        payload = SearchResultPayload.App(app),
+        isGuess = isGuess
     )
 }

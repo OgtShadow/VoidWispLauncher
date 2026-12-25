@@ -23,7 +23,33 @@ private class CountingProvider(
     }
 }
 
+private class FixedProvider(
+    override val section: SearchSection,
+    private val isGuess: Boolean
+) : SearchProvider {
+    override suspend fun search(query: SearchQuery) = listOf(
+        SearchResult(
+            id = section.name,
+            title = section.name,
+            subtitle = null,
+            section = section,
+            payload = SearchResultPayload.LauncherAction(LauncherActionId.SETTINGS),
+            isGuess = isGuess
+        )
+    )
+}
+
 class SearchProviderRegistryTest {
+    @Test
+    fun guessesAreShownOnlyWhenNothingIsCertain() = runBlocking {
+        val guess = FixedProvider(SearchSection.APPS, isGuess = true)
+        val certain = FixedProvider(SearchSection.LAUNCHER, isGuess = false)
+        val query = SearchQuery.of("pogodna")
+
+        assertEquals(listOf("LAUNCHER"), SearchProviderRegistry(listOf(guess, certain)).search(query).map { it.id })
+        assertEquals(listOf("APPS"), SearchProviderRegistry(listOf(guess)).search(query).map { it.id })
+    }
+
     @Test
     fun blankQueryDoesNotReachProviders() = runBlocking {
         val provider = CountingProvider(SearchSection.APPS)

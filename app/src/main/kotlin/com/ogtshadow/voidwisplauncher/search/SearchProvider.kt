@@ -73,7 +73,10 @@ class SearchProviderRegistry(
                 .awaitAll()
                 .flatten()
         }
-        return limitResultsPerSection(collected, SearchResult::section, limits)
+        // Domysł nie może wyprzedzić pewnego trafienia z innej sekcji, bo Enter uruchamia pierwszy
+        // wynik: „pogoda" ma otworzyć pogodę, a nie aplikację o podobnej nazwie.
+        val certain = collected.filterNot(SearchResult::isGuess)
+        return limitResultsPerSection(certain.ifEmpty { collected }, SearchResult::section, limits)
     }
 
     companion object {

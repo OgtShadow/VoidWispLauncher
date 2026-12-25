@@ -50,13 +50,15 @@ sealed interface SearchResultPayload {
  *
  * @param id stabilny klucz wyniku, unikalny w obrębie całej listy — używany jako klucz pozycji listy.
  * @param subtitle druga linia; `null`, gdy wynik nie potrzebuje wyjaśnienia.
+ * @param isGuess wynik zgadywany (literówka) — pokazywany tylko wtedy, gdy pasek nie ma nic pewnego.
  */
 data class SearchResult(
     val id: String,
     val title: String,
     val subtitle: String?,
     val section: SearchSection,
-    val payload: SearchResultPayload
+    val payload: SearchResultPayload,
+    val isGuess: Boolean = false
 )
 
 /** Wyciąga aplikacje z wyników, zachowując ich kolejność. */

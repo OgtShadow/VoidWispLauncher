@@ -43,6 +43,16 @@ class AppSearchIndex<T>(private val entries: List<AppSearchEntry<T>> = emptyList
         }
         return byMatch.flatMap { it } + byTag
     }
+
+    /** Aplikacje z nazwą podobną do zapytania, od najmniejszej liczby literówek. Bez ukrytych. */
+    fun searchWithTypos(normalizedQuery: String): List<T> {
+        val queryWords = searchWords(normalizedQuery)
+        return entries
+            .filterNot { it.isHidden }
+            .mapNotNull { entry -> appTypoDistance(entry.labelWords, queryWords)?.let { entry.app to it } }
+            .sortedBy { (_, distance) -> distance }
+            .map { (app, _) -> app }
+    }
 }
 
 /** Buduje [AppSearchIndex] z listy ułożonej alfabetycznie (tak zwraca ją `loadApps`). */
