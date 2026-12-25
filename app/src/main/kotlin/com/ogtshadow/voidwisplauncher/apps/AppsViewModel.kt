@@ -17,7 +17,6 @@ import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
 import com.ogtshadow.voidwisplauncher.contacts.ContactsRepository
 import com.ogtshadow.voidwisplauncher.contacts.ContactsSearchState
 import com.ogtshadow.voidwisplauncher.search.AnswerSearchProvider
-import com.ogtshadow.voidwisplauncher.search.AppSearchData
 import com.ogtshadow.voidwisplauncher.search.ContactSearchProvider
 import com.ogtshadow.voidwisplauncher.search.ContactSearchTexts
 import com.ogtshadow.voidwisplauncher.search.AppSearchProvider
@@ -59,6 +58,8 @@ data class AppsUiState(
     val otherApps: List<LauncherApp> = emptyList(),
     val hiddenApps: List<LauncherApp> = emptyList(),
     val appTags: Map<String, List<String>> = emptyMap(),
+    /** Nazwy i tagi przygotowane do wyszukiwania; wymieniany w całości przy każdym ładowaniu. */
+    val searchIndex: AppSearchIndex<LauncherApp> = AppSearchIndex(),
     val usageAccessGranted: Boolean = false,
     /** Rośnie przy każdej zmianie pakietu zgłoszonej przez system — sygnał, że ikony mogły się zmienić. */
     val packagesRevision: Int = 0,
@@ -105,7 +106,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             ),
-            AppSearchProvider(dataSource = ::currentAppSearchData),
+            AppSearchProvider(index = { _uiState.value.searchIndex }),
             ContactSearchProvider(
                 texts = ContactSearchTexts(
                     dialNumber = { number -> application.getString(R.string.number_dial, number) },
@@ -133,7 +134,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * tutaj liczy się tylko to, że nowa wartość przelicza wyniki. Nowe źródło = nowy wpis.
      */
     private val searchSources: List<Flow<Any?>> = listOf(
-        _uiState.map(::appSearchDataOf).distinctUntilChanged(),
+        _uiState.map { it.searchIndex }.distinctUntilChanged(),
         contactsRepository.contacts,
         weatherSummary
     )
@@ -216,6 +217,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 val appTags = withContext(Dispatchers.IO) {
                     repository.loadAppTags(apps)
                 }
+                val searchIndex = withContext(Dispatchers.Default) {
+                    launcherAppSearchIndex(apps, groupState.hiddenApps, appTags)
+                }
                 _uiState.update {
                     it.copy(
                         apps = apps,
@@ -223,6 +227,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                         otherApps = groupState.otherApps,
                         hiddenApps = groupState.hiddenApps,
                         appTags = appTags,
+                        searchIndex = searchIndex,
                         usageAccessGranted = groupState.usageAccessGranted,
                         isLoading = false
                     )
@@ -424,14 +429,6 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     fun dismissError() {
         _uiState.update { it.copy(errorMessage = null) }
     }
-
-    private fun currentAppSearchData(): AppSearchData = appSearchDataOf(_uiState.value)
-
-    private fun appSearchDataOf(state: AppsUiState) = AppSearchData(
-        apps = state.apps,
-        hiddenApps = state.hiddenApps,
-        appTags = state.appTags
-    )
 
     private suspend fun buildSearchUiState(query: String): SearchUiState {
         val searchQuery = SearchQuery.of(query)

@@ -1,0 +1,66 @@
+package com.ogtshadow.voidwisplauncher.apps
+
+/**
+ * Aplikacja przygotowana do wyszukiwania. Wszystko, co zależy tylko od nazwy i tagów, jest
+ * policzone raz przy ładowaniu listy, a nie po każdym wpisanym znaku.
+ */
+class AppSearchEntry<T>(
+    val app: T,
+    val stableKey: String,
+    label: String,
+    tags: List<String>,
+    val isHidden: Boolean
+) {
+    val normalizedLabel: String = normalizeAppSearchText(label)
+    val labelWords: List<String> = searchWords(normalizedLabel)
+    val normalizedTags: List<String> = tags.map(::normalizeAppSearchText)
+}
+
+/**
+ * Wyszukiwanie aplikacji po nazwie i tagach.
+ *
+ * @param entries aplikacje **w kolejności alfabetycznej** — wyniki zachowują ją w obrębie jednego
+ *   poziomu dopasowania, więc przy pisaniu niczego nie trzeba sortować.
+ */
+class AppSearchIndex<T>(private val entries: List<AppSearchEntry<T>> = emptyList()) {
+    /** Najpierw trafienia w nazwę, poziomami [AppSearchMatch], potem trafienia w tagi. */
+    fun search(normalizedQuery: String): List<T> {
+        if (normalizedQuery.isEmpty()) return emptyList()
+        val queryWords = searchWords(normalizedQuery)
+        val includeHidden = includeHiddenAppsForSearchQuery(normalizedQuery)
+        val byMatch = Array(AppSearchMatch.entries.size) { mutableListOf<T>() }
+        val byTag = mutableListOf<T>()
+        for (entry in entries) {
+            if (entry.isHidden && !includeHidden) continue
+            val match = appSearchMatch(entry.normalizedLabel, entry.labelWords, normalizedQuery, queryWords)
+            when {
+                // Ukryta aplikacja ma się odnaleźć, gdy ktoś jej świadomie szuka — luźny skrót
+                // z kilku liter to za mało, żeby ją odsłonić.
+                match != null && !(entry.isHidden && match == AppSearchMatch.ABBREVIATION) ->
+                    byMatch[match.ordinal] += entry.app
+                entry.normalizedTags.any { it.contains(normalizedQuery) } -> byTag += entry.app
+            }
+        }
+        return byMatch.flatMap { it } + byTag
+    }
+}
+
+/** Buduje [AppSearchIndex] z listy ułożonej alfabetycznie (tak zwraca ją `loadApps`). */
+fun launcherAppSearchIndex(
+    apps: List<LauncherApp>,
+    hiddenApps: List<LauncherApp>,
+    appTags: Map<String, List<String>>
+): AppSearchIndex<LauncherApp> {
+    val hiddenKeys = hiddenApps.mapTo(HashSet(), LauncherApp::stableKey)
+    return AppSearchIndex(
+        apps.map { app ->
+            AppSearchEntry(
+                app = app,
+                stableKey = app.stableKey,
+                label = app.label,
+                tags = appTags[app.stableKey].orEmpty(),
+                isHidden = app.stableKey in hiddenKeys
+            )
+        }
+    )
+}
