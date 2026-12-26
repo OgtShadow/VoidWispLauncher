@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
+import com.ogtshadow.voidwisplauncher.calendar.CalendarRepository
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionsRepository
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
 import com.ogtshadow.voidwisplauncher.contacts.ContactPhone
@@ -95,6 +96,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val searchActionsRepository = SearchActionsRepository(application)
     private val contactActionsRepository = ContactActionsRepository(application)
     private val contactsRepository = ContactsRepository(application)
+    private val calendarRepository = CalendarRepository(application)
     private val homeActionsRepository = HomeActionsRepository(application)
     private val searchMemoryRepository = SearchMemoryRepository(application)
     val searchMemory = searchMemoryRepository.memory
@@ -146,8 +148,13 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     today = application.getString(R.string.day_today),
                     tomorrow = application.getString(R.string.day_tomorrow),
                     dayAfterTomorrow = application.getString(R.string.day_after_tomorrow),
-                    openDay = { day -> application.getString(R.string.calendar_open_day, day) }
-                )
+                    openDay = { day -> application.getString(R.string.calendar_open_day, day) },
+                    untitledEvent = application.getString(R.string.calendar_untitled),
+                    allDay = application.getString(R.string.calendar_all_day),
+                    from = { time -> application.getString(R.string.calendar_from, time) },
+                    until = { time -> application.getString(R.string.calendar_until, time) }
+                ),
+                eventsSource = { calendarRepository.events.value }
             ),
             LauncherActionSearchProvider(
                 titleOf = { action -> application.getString(action.labelResource) },
@@ -174,6 +181,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val searchSources: List<Flow<Any?>> = listOf(
         _uiState.map { it.searchIndex }.distinctUntilChanged(),
         contactsRepository.contacts,
+        calendarRepository.events,
         searchMemoryRepository.memory,
         searchEngines,
         weatherSummary
@@ -233,11 +241,13 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         repository.unregisterCallback(callback)
         contactsRepository.close()
+        calendarRepository.close()
     }
 
     /** Czytamy tylko źródła włączone i ze zgodą; reszta znika z pamięci. */
     fun setActiveSources(sources: Set<PermissionSource>) {
         contactsRepository.setActive(PermissionSource.CONTACTS in sources)
+        calendarRepository.setActive(PermissionSource.CALENDAR in sources)
     }
 
     fun setSearchMemoryEnabled(learning: Boolean, history: Boolean) =
@@ -390,6 +400,14 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             is SearchResultPayload.DialNumber -> performSearchAction(R.string.dialer_unavailable) {
                 contactActionsRepository.dial(payload.number)
             }
+            is SearchResultPayload.CalendarEvent ->
+                performSearchAction(R.string.calendar_app_unavailable) {
+                    homeActionsRepository.openCalendarEvent(
+                        payload.id,
+                        payload.beginMillis,
+                        payload.endMillis
+                    )
+                }
             is SearchResultPayload.CalendarDay ->
                 performSearchAction(R.string.calendar_app_unavailable) {
                     homeActionsRepository.openCalendar(calendarTimeMillis(payload.day))

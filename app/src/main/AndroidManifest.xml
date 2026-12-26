@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Uprawnienie appop: użytkownik przyznaje je w ustawieniach systemu (Dostęp do danych o
          użyciu), więc nie jest zarezerwowane dla aplikacji systemowych, jak twierdzi lint. -->
     <uses-permission

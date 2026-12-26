@@ -600,6 +600,11 @@ private fun PermissionSourceSetting(
             summary = R.string.settings_contacts_search_summary,
             denied = R.string.settings_contacts_denied
         )
+        PermissionSource.CALENDAR -> PermissionSourceTexts(
+            title = R.string.settings_calendar_search,
+            summary = R.string.settings_calendar_search_summary,
+            denied = R.string.settings_calendar_denied
+        )
     }
     val withoutPermission = !state.permissionGranted
     Column(verticalArrangement = Arrangement.spacedBy(LauncherSpacing.m)) {

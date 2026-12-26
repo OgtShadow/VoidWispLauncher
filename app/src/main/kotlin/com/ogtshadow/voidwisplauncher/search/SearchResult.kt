@@ -52,6 +52,13 @@ sealed interface SearchResultPayload {
     /** Wpisuje [text] do pola zamiast cokolwiek otwierać (`S2`). */
     data class FillQuery(val text: String) : SearchResultPayload
 
+    /** Wydarzenie z kalendarza (`T5`); czasy wskazują wystąpienie wydarzenia powtarzalnego. */
+    data class CalendarEvent(
+        val id: Long,
+        val beginMillis: Long,
+        val endMillis: Long
+    ) : SearchResultPayload
+
     /** Aplikacja kalendarza otwarta na dniu [day] (`T3`). */
     data class CalendarDay(val day: LocalDate) : SearchResultPayload
 

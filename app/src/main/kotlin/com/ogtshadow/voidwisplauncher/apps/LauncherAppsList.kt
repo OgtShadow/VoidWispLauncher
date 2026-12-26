@@ -209,6 +209,7 @@ fun LauncherAppsList(
                                 is SearchResultPayload.AskAi,
                                 is SearchResultPayload.FillQuery,
                                 is SearchResultPayload.CalendarDay,
+                                is SearchResultPayload.CalendarEvent,
                                 is SearchResultPayload.AddContact -> SearchResultRow(
                                     title = entry.result.title,
                                     subtitle = entry.result.subtitle,

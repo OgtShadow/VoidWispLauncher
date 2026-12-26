@@ -1,88 +1,33 @@
 package com.ogtshadow.voidwisplauncher.contacts
 
 import android.content.Context
-import android.database.ContentObserver
-import android.os.Handler
-import android.os.Looper
 import android.provider.ContactsContract
 import android.util.Log
-import kotlinx.coroutines.CoroutineScope
+import com.ogtshadow.voidwisplauncher.search.ObservedSource
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * Kontakty dla paska wyszukiwania (docs/CONTACTS_PLAN.md, `D1`, `K8`): cała książka adresowa
- * w pamięci procesu, przeładowywana po zmianach. Nic nie trafia na dysk ani do logów — logujemy
- * tylko liczności.
- *
- * Czyta wyłącznie, gdy [setActive] dostało `true` (przełącznik włączony i zgoda jest); wyłączenie
- * czyści pamięć i wyrejestrowuje obserwatora.
+ * w pamięci procesu — zasady w [ObservedSource].
  */
 class ContactsRepository(context: Context) {
     private val contentResolver = context.applicationContext.contentResolver
     private val resources = context.applicationContext.resources
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val _contacts = MutableStateFlow<List<ContactEntry>>(emptyList())
-    val contacts: StateFlow<List<ContactEntry>> = _contacts.asStateFlow()
+    private val source = ObservedSource(
+        contentResolver = contentResolver,
+        uri = ContactsContract.Contacts.CONTENT_URI,
+        tag = TAG,
+        load = ::load
+    )
+    val contacts: StateFlow<List<ContactEntry>> = source.items
 
-    @Volatile
-    private var active = false
-    private var reloadJob: Job? = null
-    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-        override fun onChange(selfChange: Boolean) {
-            // Synchronizacja konta potrafi wysłać serię zmian — przeładowujemy raz, po ciszy.
-            scheduleReload(RELOAD_DEBOUNCE_MILLIS)
-        }
-    }
+    fun setActive(isActive: Boolean) = source.setActive(isActive)
 
-    /** Wołane z wątku głównego przy każdej zmianie przełącznika albo zgody. */
-    fun setActive(isActive: Boolean) {
-        if (isActive == active) return
-        active = isActive
-        if (isActive) {
-            contentResolver.registerContentObserver(
-                ContactsContract.Contacts.CONTENT_URI,
-                true,
-                observer
-            )
-            scheduleReload(delayMillis = 0)
-        } else {
-            contentResolver.unregisterContentObserver(observer)
-            reloadJob?.cancel()
-            _contacts.value = emptyList()
-        }
-    }
-
-    fun close() {
-        setActive(false)
-        scope.cancel()
-    }
-
-    private fun scheduleReload(delayMillis: Long) {
-        reloadJob?.cancel()
-        reloadJob = scope.launch {
-            delay(delayMillis)
-            val loaded = try {
-                load()
-            } catch (exception: SecurityException) {
-                // Zgodę odebrano między sprawdzeniem a odczytem; onResume wyłączy wyszukiwanie.
-                Log.w(TAG, "Contacts permission missing while loading", exception)
-                emptyList()
-            }
-            ensureActive()
-            if (active) _contacts.value = loaded
-        }
-    }
+    fun close() = source.close()
 
     private suspend fun load(): List<ContactEntry> {
         val phones = loadPhoneNumbers()
@@ -112,7 +57,6 @@ class ContactsRepository(context: Context) {
                 )
             }
         }
-        Log.d(TAG, "Loaded ${contacts.size} contacts")
         return contacts
     }
 
@@ -187,7 +131,6 @@ class ContactsRepository(context: Context) {
 
     private companion object {
         const val TAG = "ContactsRepository"
-        const val RELOAD_DEBOUNCE_MILLIS = 500L
 
         val CONTACT_PROJECTION = arrayOf(
             ContactsContract.Contacts._ID,

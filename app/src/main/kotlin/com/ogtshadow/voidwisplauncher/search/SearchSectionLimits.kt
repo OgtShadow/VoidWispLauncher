@@ -1,5 +1,6 @@
 package com.ogtshadow.voidwisplauncher.search
 
+import com.ogtshadow.voidwisplauncher.calendar.CALENDAR_EVENT_LIMIT
 import com.ogtshadow.voidwisplauncher.contacts.CONTACT_RESULT_LIMIT
 import com.ogtshadow.voidwisplauncher.contacts.NumberActionId
 
@@ -14,8 +15,8 @@ val defaultSectionLimits: Map<SearchSection, Int> = mapOf(
     // Dostawca sam ogranicza kontakty do CONTACT_RESULT_LIMIT; dwa dodatkowe miejsca to wiersze
     // „Zadzwoń pod…" i „Dodaj kontakt", które mają się zmieścić zawsze.
     SearchSection.CONTACTS to CONTACT_RESULT_LIMIT + NumberActionId.entries.size,
-    // Trzy wydarzenia i wiersz „Otwórz kalendarz".
-    SearchSection.CALENDAR to 4,
+    // Ostatnie miejsce to wiersz „Otwórz kalendarz", który ma się zmieścić zawsze.
+    SearchSection.CALENDAR to CALENDAR_EVENT_LIMIT + 1,
     SearchSection.LAUNCHER to 3,
     SearchSection.ACTIONS to 4
 )

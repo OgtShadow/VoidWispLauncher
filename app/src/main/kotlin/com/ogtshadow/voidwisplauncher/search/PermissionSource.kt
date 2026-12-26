@@ -8,7 +8,8 @@ import android.Manifest
  * @param storageKey klucz przełącznika w `launcher_settings`.
  */
 enum class PermissionSource(val permission: String, val storageKey: String) {
-    CONTACTS(Manifest.permission.READ_CONTACTS, "contacts_search_enabled")
+    CONTACTS(Manifest.permission.READ_CONTACTS, "contacts_search_enabled"),
+    CALENDAR(Manifest.permission.READ_CALENDAR, "calendar_search_enabled")
 }
 
 /** Wynik ostatniej prośby o zgodę w tym procesie. */
