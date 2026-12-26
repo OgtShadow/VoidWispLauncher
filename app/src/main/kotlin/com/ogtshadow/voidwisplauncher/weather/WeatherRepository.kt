@@ -67,6 +67,9 @@ internal data class TwoHourWeather(
     val precipitationProbability: Int?
 )
 
+/** Mniejszej szansy opadów nie pokazujemy — ani w widgecie, ani na ekranie pogody. */
+internal const val MIN_SHOWN_PRECIPITATION = 10
+
 internal fun WeatherForecast.currentPrecipitation(now: Instant): Int? =
     hourly.firstOrNull { !it.time.isAfter(now) && now.isBefore(it.time.plus(1, ChronoUnit.HOURS)) }
         ?.precipitationProbability
@@ -88,7 +91,7 @@ internal fun WeatherForecast.asOf(now: Instant): WeatherForecast {
 }
 
 internal fun WeatherForecast.widgetPrecipitation(now: Instant): Int? =
-    currentPrecipitation(now)?.takeIf { it > 10 }
+    currentPrecipitation(now)?.takeIf { it > MIN_SHOWN_PRECIPITATION }
 
 internal fun WeatherForecast.nextTwoHourIntervals(now: Instant): List<TwoHourWeather> {
     val start = hourly.firstOrNull { now.isBefore(it.time.plus(1, ChronoUnit.HOURS)) }?.time

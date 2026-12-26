@@ -140,17 +140,17 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    ustawieniach Androida: **Aplikacje → VoidWispLauncher → Uprawnienia →
    Lokalizacja**. Współrzędne są przesyłane do Open-Meteo w celu pobrania
    prognozy.
-3. Przez **Dodaj lokalizację** wyszukaj miejscowość i dotknij wyniku, aby
-   zapisać ją w ulubionych. Wpisana nazwa jest wysyłana do wyszukiwarki
-   Open-Meteo. Górny pasek służy do zmiany lokalizacji, a przycisk przy wybranej
-   pozycji usuwa ją z ulubionych.
+3. **Zmień** przy nazwie miejsca otwiera okno **Lokalizacje**: wybór miejsca,
+   **Usuń** przy ulubionych, **Dodaj lokalizację** i nazwa bieżącej miejscowości.
+   Przy dodawaniu wyszukaj miejscowość i dotknij wyniku; wpisana nazwa jest
+   wysyłana do wyszukiwarki Open-Meteo.
 4. Sprawdź bieżącą pogodę, przewijaną poziomo prognozę na najbliższe 24 godziny
-   oraz prognozę na maksymalnie siedem następnych dni. Przedziały dwugodzinne
+   oraz prognozę na maksymalnie siedem następnych dni, po jednym w wierszu. Szansa
+   opadów pojawia się dopiero powyżej 10%, a słowo „Opady" czyta czytnik ekranu. Przedziały dwugodzinne
    pokazują średnią temperaturę i średnie prawdopodobieństwo opadów z dwóch
    godzin; zaczynają się od godziny obejmującej bieżący czas. Ikona przedstawia
-   pierwszą godzinę przedziału. Prognoza dzienna podaje osobne średnie
-   prawdopodobieństwo opadów z godzin oznaczonych przez usługę jako dzień i noc
-   w dacie danej lokalizacji. Bieżące prawdopodobieństwo dotyczy bieżącej godziny.
+   pierwszą godzinę przedziału. Prognoza dzienna podaje większą z dwóch
+   średnich szans opadów: dla godzin dziennych i nocnych danej daty. Bieżące prawdopodobieństwo dotyczy bieżącej godziny.
    Widget pokazuje je, gdy przekracza 10%. Procenty są średnimi godzinowych
    prawdopodobieństw, a nie prawdopodobieństwem wystąpienia opadów w całym
    przedziale. W starszej zapisanej prognozie dane godzinowe mogą być niedostępne
@@ -171,7 +171,7 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    w przeciwnym razie launcher pyta dostępnych dostawców równolegle.
    Opcja **Ustal nazwę miejscowości** wymaga osobnej zgody: Android może
    przesłać przybliżone współrzędne do swojego dostawcy geokodowania. Opcję
-   można wyłączyć na ekranie pogody, co usuwa zapisaną nazwę.
+   można wyłączyć w oknie **Lokalizacje**, co usuwa zapisaną nazwę.
 5. Po pobraniu prognozy dla bieżącej lokalizacji wyłącz internet albo lokalizację
    w telefonie i wróć do launchera: widget dalej pokazuje bieżącą lokalizację
    z napisem „Zapisana", a nie pierwszą ulubioną. Po 12 godzinach pokazuje zapisaną

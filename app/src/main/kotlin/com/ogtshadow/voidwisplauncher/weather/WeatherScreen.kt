@@ -2,25 +2,22 @@ package com.ogtshadow.voidwisplauncher.weather
 
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -28,7 +25,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,9 +35,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,9 +56,17 @@ import java.text.DateFormat
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
+/** Okna otwierane z ekranu pogody; naraz jest najwyżej jedno. */
+private enum class WeatherDialog { PLACES, SEARCH, LOCATION_NAME, LOCATION_PERMISSION }
+
+/**
+ * Ekran pogody: temperatura jako jedyny duży element, pod nią najbliższa doba i kolejne dni.
+ * Wszystko, co służy do zarządzania miejscami, jest w oknie „Lokalizacje".
+ */
 @Composable
 fun WeatherScreen(
     state: WeatherUiState,
@@ -69,8 +79,7 @@ fun WeatherScreen(
     onRequestLocation: () -> Unit,
     onSetLocationNameEnabled: (Boolean) -> Unit
 ) {
-    var searching by remember { mutableStateOf(false) }
-    var confirmingLocationName by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<WeatherDialog?>(null) }
     var now by remember { mutableStateOf(Instant.now()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -82,382 +91,395 @@ fun WeatherScreen(
         }
     }
     val locale = LocalConfiguration.current.locales[0]
-    BackHandler(enabled = !searching, onBack = onBack)
-    BoxWithConstraints(
+    val selected = state.favorites.firstOrNull { it.id == state.selectedLocationId }
+    val available = state.screen as? WeatherResult.Available
+    fun retry() {
+        if (selected == null) onSelectCurrent() else onSelectFavorite(selected)
+    }
+
+    BackHandler(enabled = dialog == null, onBack = onBack)
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = LauncherSpacing.l)
     ) {
-        Column(
+        WeatherTopBar(
+            // Ulubione mają w nazwie też region i kraj; w nagłówku wystarcza miejscowość.
+            placeName = (selected?.name ?: available?.locationName)?.substringBefore(',')
+                ?: stringResource(R.string.weather_current_location),
+            onBack = onBack,
+            onOpenPlaces = { dialog = WeatherDialog.PLACES }
+        )
+        if (available == null) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                contentAlignment = Alignment.Center
+            ) {
+                val error = state.screen as? WeatherResult.Error
+                if (error == null) {
+                    CircularProgressIndicator()
+                } else {
+                    WeatherErrorContent(
+                        reason = error.reason,
+                        onRequestLocation = onRequestLocation,
+                        onRetry = ::retry
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = LauncherSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(LauncherSpacing.xxl)
+            ) {
+                CurrentWeather(
+                    weather = available,
+                    storageError = state.storageError,
+                    now = now,
+                    locale = locale,
+                    onAllowLocation = { dialog = WeatherDialog.LOCATION_PERMISSION },
+                    onRetry = ::retry
+                )
+                HourlyForecast(available.forecast, now, locale)
+                DailyForecast(available.forecast, locale)
+                WeatherAttribution()
+            }
+        }
+    }
+
+    when (dialog) {
+        WeatherDialog.PLACES -> WeatherPlacesDialog(
+            state = state,
+            onSelectCurrent = {
+                onSelectCurrent()
+                dialog = null
+            },
+            onSelectFavorite = { location ->
+                onSelectFavorite(location)
+                dialog = null
+            },
+            onRemoveFavorite = onRemoveFavorite,
+            onAddLocation = {
+                onSearch("")
+                dialog = WeatherDialog.SEARCH
+            },
+            onToggleLocationName = {
+                if (state.locationNameEnabled) onSetLocationNameEnabled(false)
+                else dialog = WeatherDialog.LOCATION_NAME
+            },
+            onDismiss = { dialog = null }
+        )
+
+        WeatherDialog.SEARCH -> WeatherLocationDialog(
+            state = state,
+            onDismiss = { dialog = null },
+            onSearch = onSearch,
+            onAdd = {
+                onAddFavorite(it)
+                dialog = null
+            }
+        )
+
+        WeatherDialog.LOCATION_NAME -> ConsentDialog(
+            title = stringResource(R.string.weather_location_name_title),
+            text = stringResource(R.string.weather_location_name_privacy),
+            onAllow = {
+                dialog = null
+                onSetLocationNameEnabled(true)
+            },
+            onDismiss = { dialog = null }
+        )
+
+        WeatherDialog.LOCATION_PERMISSION -> ConsentDialog(
+            title = stringResource(R.string.weather_current_location),
+            text = stringResource(R.string.weather_location_privacy),
+            onAllow = {
+                dialog = null
+                onRequestLocation()
+            },
+            onDismiss = { dialog = null }
+        )
+
+        null -> Unit
+    }
+}
+
+@Composable
+private fun WeatherTopBar(placeName: String, onBack: () -> Unit, onOpenPlaces: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = LauncherSpacing.s)) {
+            Text(stringResource(R.string.settings_back))
+        }
+        Text(
+            text = placeName,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = LauncherSpacing.s),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = LauncherTypography.title
+        )
+        TextButton(
+            onClick = onOpenPlaces,
+            contentPadding = PaddingValues(horizontal = LauncherSpacing.s)
+        ) {
+            Text(stringResource(R.string.settings_change), maxLines = 1)
+        }
+    }
+}
+
+/** Temperatura, jedna linia opisu i — tylko gdy coś jest nie tak — jedna linia powodu. */
+@Composable
+private fun CurrentWeather(
+    weather: WeatherResult.Available,
+    storageError: Boolean,
+    now: Instant,
+    locale: Locale,
+    onAllowLocation: () -> Unit,
+    onRetry: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(LauncherSpacing.s)
+    ) {
+        Text(
+            stringResource(R.string.temperature_celsius, weather.forecast.temperatureCelsius.roundToInt()),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = LauncherTypography.clock
+        )
+        val description = stringResource(weatherDescription(weather.forecast.weatherCode))
+        val precipitation = weather.forecast.widgetPrecipitation(now)
+            ?.let { stringResource(R.string.weather_precipitation, it) }
+        Text(
+            listOfNotNull(description, precipitation).joinToString(" · "),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            style = LauncherTypography.body
+        )
+        if (weather.cached) {
+            Text(
+                stringResource(
+                    R.string.weather_cached,
+                    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
+                        .format(Date(weather.forecast.updatedAtMillis))
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                style = LauncherTypography.label
+            )
+        }
+        when (weather.refreshError) {
+            null -> if (storageError) WeatherNotice(R.string.weather_storage_error, isError = true)
+            WeatherError.LOCATION_PERMISSION -> {
+                WeatherNotice(R.string.weather_no_location_permission, isError = false)
+                TextButton(onClick = onAllowLocation) {
+                    Text(stringResource(R.string.weather_allow_location))
+                }
+            }
+            WeatherError.LOCATION_UNAVAILABLE -> {
+                WeatherNotice(R.string.weather_location_not_found, isError = false)
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.weather_retry)) }
+            }
+            else -> {
+                WeatherNotice(
+                    if (weather.refreshError == WeatherError.STORAGE_ERROR) {
+                        R.string.weather_storage_error
+                    } else {
+                        R.string.weather_refresh_failed
+                    },
+                    isError = true
+                )
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.weather_retry)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeatherNotice(@StringRes text: Int, isError: Boolean) {
+    Text(
+        stringResource(text),
+        color = if (isError) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        textAlign = TextAlign.Center,
+        style = LauncherTypography.label
+    )
+}
+
+@Composable
+private fun ForecastHeading(@StringRes text: Int) {
+    Text(
+        stringResource(text),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = LauncherTypography.label
+    )
+}
+
+/** Szansa opadów bez słowa „Opady" — pełny opis zostaje dla czytnika ekranu. */
+@Composable
+private fun PrecipitationText(probability: Int?, modifier: Modifier = Modifier) {
+    val shown = probability?.takeIf { it > MIN_SHOWN_PRECIPITATION }
+    val description = shown?.let { stringResource(R.string.weather_precipitation, it) }
+    Text(
+        text = shown?.let { stringResource(R.string.weather_percent, it) }.orEmpty(),
+        modifier = if (description == null) {
+            modifier
+        } else {
+            modifier.semantics { contentDescription = description }
+        },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.End,
+        style = LauncherTypography.labelTabular
+    )
+}
+
+@Composable
+private fun HourlyForecast(forecast: WeatherForecast, now: Instant, locale: Locale) {
+    val intervals = remember(forecast, now) { forecast.nextTwoHourIntervals(now) }
+    if (intervals.isEmpty()) return
+    val hourFormat = remember(locale) { DateTimeFormatter.ofPattern("H", locale) }
+    Column(verticalArrangement = Arrangement.spacedBy(LauncherSpacing.m)) {
+        ForecastHeading(R.string.weather_hourly_title)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(horizontal = LauncherSpacing.l)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.l)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = LauncherSpacing.s)) {
-                    Text(stringResource(R.string.settings_back))
+            intervals.forEach { interval ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(LauncherSpacing.s)
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.weather_hourly_interval,
+                            interval.start.atZone(forecast.timezone).format(hourFormat),
+                            interval.end.atZone(forecast.timezone).format(hourFormat)
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = LauncherTypography.labelTabular
+                    )
+                    if (interval.weatherCode != null && interval.isDay != null) {
+                        WeatherIcon(interval.weatherCode, interval.isDay)
+                    }
+                    Text(
+                        interval.temperatureCelsius?.let {
+                            stringResource(R.string.weather_degrees, it)
+                        } ?: stringResource(R.string.weather_value_unavailable),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        style = LauncherTypography.body
+                    )
+                    PrecipitationText(interval.precipitationProbability)
                 }
-                Text(
-                    stringResource(R.string.weather_title),
-                    modifier = Modifier.padding(start = LauncherSpacing.s),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    style = LauncherTypography.title
-                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyForecast(forecast: WeatherForecast, locale: Locale) {
+    if (forecast.daily.isEmpty()) return
+    val dayFormat = remember(locale) { DateTimeFormatter.ofPattern("EEEE", locale) }
+    Column {
+        ForecastHeading(R.string.weather_daily_title)
+        forecast.daily.forEach { day ->
+            val precipitation = remember(forecast, day) {
+                listOfNotNull(
+                    forecast.dailyPrecipitation(day.date, isDay = true),
+                    forecast.dailyPrecipitation(day.date, isDay = false)
+                ).maxOrNull()
             }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .heightIn(min = LauncherDimensions.minimumTouchTarget),
+                horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.m),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = onSelectCurrent) {
-                    Text(
-                        stringResource(R.string.weather_current_location),
-                        color = if (state.selectedLocationId == null) {
-                            MaterialTheme.colorScheme.onBackground
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1
-                    )
-                }
-                state.favorites.forEach { location ->
-                    TextButton(onClick = { onSelectFavorite(location) }) {
-                        Text(
-                            location.name,
-                            color = if (state.selectedLocationId == location.id) {
-                                MaterialTheme.colorScheme.onBackground
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            maxLines = 1
-                        )
-                    }
-                }
-                TextButton(onClick = {
-                    onSearch("")
-                    searching = true
-                }) {
-                    Text(stringResource(R.string.weather_add_location), maxLines = 1)
-                }
-            }
-
-            if (state.storageError) {
                 Text(
-                    stringResource(R.string.weather_storage_error),
-                    color = MaterialTheme.colorScheme.error,
-                    style = LauncherTypography.label
-                )
-            }
-            val selected = state.favorites.firstOrNull { it.id == state.selectedLocationId }
-            if (selected != null) {
-                TextButton(onClick = { onRemoveFavorite(selected) }) {
-                    Text(stringResource(R.string.weather_remove_location))
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                when (val result = state.screen) {
-                    WeatherResult.Loading -> CircularProgressIndicator()
-                    is WeatherResult.Error -> WeatherErrorContent(
-                        reason = result.reason,
-                        onRequestLocation = onRequestLocation,
-                        onRetry = {
-                            if (selected == null) onSelectCurrent() else onSelectFavorite(selected)
-                        }
-                    )
-                    is WeatherResult.Available -> Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(LauncherSpacing.s)
-                    ) {
-                        Text(
-                            result.locationName ?: stringResource(R.string.weather_current_location),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            textAlign = TextAlign.Center,
-                            style = LauncherTypography.title
-                        )
-                        WeatherIcon(result.forecast.weatherCode, result.forecast.isDay)
-                        Text(
-                            stringResource(
-                                R.string.temperature_celsius,
-                                result.forecast.temperatureCelsius.roundToInt()
-                            ),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            style = LauncherTypography.clock
-                        )
-                        Text(
-                            stringResource(weatherDescription(result.forecast.weatherCode)),
-                            color = MaterialTheme.colorScheme.onBackground,
-                            style = LauncherTypography.body
-                        )
-                        val precipitation = result.forecast.currentPrecipitation(now)
-                        Text(
-                            if (precipitation != null) stringResource(R.string.weather_precipitation, precipitation)
-                            else stringResource(R.string.weather_precipitation_unavailable),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = LauncherTypography.label
-                        )
-                        if (result.cached) {
-                            Text(
-                                stringResource(
-                                    R.string.weather_cached,
-                                    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
-                                        .format(Date(result.forecast.updatedAtMillis))
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                style = LauncherTypography.label
-                            )
-                        }
-                        if (result.refreshError == WeatherError.LOCATION_PERMISSION) {
-                            Text(
-                                stringResource(R.string.weather_location_privacy),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                style = LauncherTypography.label
-                            )
-                            TextButton(onClick = onRequestLocation) {
-                                Text(stringResource(R.string.weather_allow_location))
-                            }
-                        } else if (result.refreshError != null) {
-                            Text(
-                                stringResource(
-                                    when (result.refreshError) {
-                                        WeatherError.STORAGE_ERROR -> R.string.weather_storage_error
-                                        WeatherError.LOCATION_UNAVAILABLE ->
-                                            R.string.weather_location_unavailable
-                                        else -> R.string.weather_refresh_failed
-                                    }
-                                ),
-                                color = MaterialTheme.colorScheme.error,
-                                textAlign = TextAlign.Center,
-                                style = LauncherTypography.label
-                            )
-                            TextButton(onClick = {
-                                if (selected == null) onSelectCurrent() else onSelectFavorite(selected)
-                            }) {
-                                Text(stringResource(R.string.weather_retry))
-                            }
-                        }
-                        if (state.selectedLocationId == null && state.locationNameError) {
-                            Text(
-                                stringResource(R.string.weather_location_name_error),
-                                color = MaterialTheme.colorScheme.error,
-                                textAlign = TextAlign.Center,
-                                style = LauncherTypography.label
-                            )
-                        }
-                    }
-                }
-            }
-
-            val available = state.screen as? WeatherResult.Available
-            if (available != null) {
-                Text(
-                    stringResource(R.string.weather_hourly_title),
+                    day.date.format(dayFormat),
+                    modifier = Modifier.weight(1f),
                     color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = LauncherTypography.body
                 )
-                val intervals = available.forecast.nextTwoHourIntervals(now)
-                if (intervals.isEmpty()) {
-                    Text(
-                        stringResource(R.string.weather_hourly_unavailable),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = LauncherTypography.label
-                    )
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(vertical = LauncherSpacing.m),
-                        horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.l)
-                    ) {
-                        intervals.forEach { interval ->
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(LauncherSpacing.s)
-                            ) {
-                                val timeFormat = DateTimeFormatter.ofPattern("HH:mm", locale)
-                                Text(
-                                    stringResource(
-                                        R.string.weather_hourly_interval,
-                                        interval.start.atZone(available.forecast.timezone).format(timeFormat),
-                                        interval.end.atZone(available.forecast.timezone).format(timeFormat)
-                                    ),
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    style = LauncherTypography.label
-                                )
-                                if (interval.weatherCode != null && interval.isDay != null) {
-                                    WeatherIcon(interval.weatherCode, interval.isDay)
-                                }
-                                Text(
-                                    interval.temperatureCelsius?.let {
-                                        stringResource(R.string.temperature_celsius, it)
-                                    } ?: stringResource(R.string.weather_value_unavailable),
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    style = LauncherTypography.label
-                                )
-                                Text(
-                                    interval.precipitationProbability?.let {
-                                        stringResource(R.string.weather_precipitation, it)
-                                    } ?: stringResource(R.string.weather_precipitation_unavailable),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = LauncherTypography.label
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            if (available != null && available.forecast.daily.isNotEmpty()) {
+                PrecipitationText(precipitation)
+                WeatherIcon(day.weatherCode)
                 Text(
-                    stringResource(R.string.weather_daily_title),
+                    stringResource(
+                        R.string.weather_daily_temperatures,
+                        day.maximumCelsius.roundToInt(),
+                        day.minimumCelsius.roundToInt()
+                    ),
+                    modifier = Modifier.widthIn(min = LauncherDimensions.weatherDayTemperaturesMinWidth),
                     color = MaterialTheme.colorScheme.onBackground,
-                    style = LauncherTypography.body
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(vertical = LauncherSpacing.m),
-                    horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.l)
-                ) {
-                    available.forecast.daily.forEach { day ->
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(LauncherSpacing.s)
-                        ) {
-                            Text(
-                                day.date.format(
-                                    DateTimeFormatter.ofPattern("EEE dd/MM", locale)
-                                ),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                style = LauncherTypography.label
-                            )
-                            WeatherIcon(day.weatherCode)
-                            Text(
-                                stringResource(
-                                    R.string.weather_daily_temperatures,
-                                    day.maximumCelsius.roundToInt(),
-                                    day.minimumCelsius.roundToInt()
-                                ),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                style = LauncherTypography.label
-                            )
-                            val dayProbability = available.forecast.dailyPrecipitation(day.date, true)
-                            val nightProbability = available.forecast.dailyPrecipitation(day.date, false)
-                            if (dayProbability != null) {
-                                Text(
-                                    stringResource(R.string.weather_day_precipitation, dayProbability),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = LauncherTypography.label
-                                )
-                            }
-                            if (nightProbability != null) {
-                                Text(
-                                    stringResource(R.string.weather_night_precipitation, nightProbability),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = LauncherTypography.label
-                                )
-                            }
-                            if (dayProbability == null && nightProbability == null) {
-                                Text(
-                                    stringResource(R.string.weather_precipitation_unavailable),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = LauncherTypography.label
-                                )
-                            }
-                        }
-                    }
-                }
-            } else if (available != null) {
-                Text(
-                    stringResource(R.string.weather_no_daily_forecast),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = LauncherTypography.label
+                    textAlign = TextAlign.End,
+                    style = LauncherTypography.labelTabular
                 )
             }
-            if (state.selectedLocationId == null && (available != null || state.locationNameEnabled)) {
-                TextButton(onClick = {
-                    if (state.locationNameEnabled) onSetLocationNameEnabled(false)
-                    else confirmingLocationName = true
-                }) {
-                    Text(
-                        stringResource(
-                            if (state.locationNameEnabled) R.string.weather_disable_location_name
-                            else R.string.weather_enable_location_name
-                        )
-                    )
-                }
-            }
-            val source = stringResource(R.string.weather_attribution_source)
-            val license = stringResource(R.string.weather_attribution_license)
-            val geocoding = stringResource(R.string.weather_attribution_geocoding)
-            val geocodingLicense = stringResource(R.string.weather_attribution_geocoding_license)
-            val changes = stringResource(R.string.weather_attribution_changes)
-            Text(
-                buildAnnotatedString {
-                    withLink(LinkAnnotation.Url("https://open-meteo.com/")) { append(source) }
-                    append(" · ")
-                    withLink(LinkAnnotation.Url("https://creativecommons.org/licenses/by/4.0/")) {
-                        append(license)
-                    }
-                    append("\n")
-                    withLink(LinkAnnotation.Url("https://open-meteo.com/en/docs/geocoding-api")) {
-                        append(geocoding)
-                    }
-                    append(" · ")
-                    withLink(LinkAnnotation.Url("https://creativecommons.org/licenses/by-nc/4.0/")) {
-                        append(geocodingLicense)
-                    }
-                    append("\n")
-                    append(changes)
-                },
-                modifier = Modifier.padding(vertical = LauncherSpacing.m),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = LauncherTypography.label
-            )
         }
     }
+}
 
-    if (searching) {
-        WeatherLocationDialog(
-            state = state,
-            onDismiss = { searching = false },
-            onSearch = onSearch,
-            onAdd = {
-                onAddFavorite(it)
-                searching = false
+/** Wymagane przez licencję danych: źródło, licencja i informacja o zmianie. */
+@Composable
+private fun WeatherAttribution() {
+    val source = stringResource(R.string.weather_attribution_source)
+    val license = stringResource(R.string.weather_attribution_license)
+    val changes = stringResource(R.string.weather_attribution_changes)
+    val linkStyles = mutedLinkStyles()
+    Text(
+        buildAnnotatedString {
+            withLink(LinkAnnotation.Url("https://open-meteo.com/", linkStyles)) { append(source) }
+            append(" · ")
+            withLink(LinkAnnotation.Url("https://creativecommons.org/licenses/by/4.0/", linkStyles)) {
+                append(license)
             }
-        )
-    }
-    if (confirmingLocationName) {
-        AlertDialog(
-            onDismissRequest = { confirmingLocationName = false },
-            title = { Text(stringResource(R.string.weather_location_name_title)) },
-            text = { Text(stringResource(R.string.weather_location_name_privacy)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmingLocationName = false
-                    onSetLocationNameEnabled(true)
-                }) { Text(stringResource(R.string.weather_allow_location)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingLocationName = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
-    }
+            append(" · ")
+            append(changes)
+        },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = LauncherTypography.label
+    )
+}
+
+/** Podpis źródła ma nie odciągać wzroku od prognozy; że to odnośnik, mówi podkreślenie. */
+@Composable
+internal fun mutedLinkStyles() = TextLinkStyles(
+    style = SpanStyle(
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textDecoration = TextDecoration.Underline
+    )
+)
+
+/** Zgoda z pełnym wyjaśnieniem, dokąd trafiają dane — zawsze przed włączeniem. */
+@Composable
+private fun ConsentDialog(title: String, text: String, onAllow: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = {
+            TextButton(onClick = onAllow) { Text(stringResource(R.string.weather_allow_location)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
 }
 
 @Composable
@@ -504,69 +526,4 @@ private fun WeatherErrorContent(
             )
         }
     }
-}
-
-@Composable
-private fun WeatherLocationDialog(
-    state: WeatherUiState,
-    onDismiss: () -> Unit,
-    onSearch: (String) -> Unit,
-    onAdd: (WeatherLocation) -> Unit
-) {
-    var query by remember { mutableStateOf("") }
-    var searched by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.weather_add_location)) },
-        text = {
-            Column {
-                TextField(
-                    value = query,
-                    onValueChange = {
-                        query = it
-                        searched = false
-                        onSearch("")
-                    },
-                    label = { Text(stringResource(R.string.weather_location_search)) },
-                    singleLine = true
-                )
-                TextButton(
-                    onClick = {
-                        searched = true
-                        onSearch(query)
-                    },
-                    enabled = query.trim().length >= 2
-                ) {
-                    Text(stringResource(R.string.weather_search))
-                }
-                when {
-                    state.searchLoading -> CircularProgressIndicator()
-                    state.searchError -> Text(
-                        stringResource(R.string.weather_search_error),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    searched && state.searchResults.isEmpty() ->
-                        Text(stringResource(R.string.weather_no_results))
-                    else -> LazyColumn(
-                        modifier = Modifier.heightIn(max = LauncherDimensions.appSelectionDialogMaxHeight)
-                    ) {
-                        items(state.searchResults, key = { it.id }) { location ->
-                            Text(
-                                location.name,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = LauncherDimensions.minimumTouchTarget)
-                                    .clickable { onAdd(location) }
-                                    .padding(vertical = LauncherSpacing.s),
-                                style = LauncherTypography.body
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        }
-    )
 }

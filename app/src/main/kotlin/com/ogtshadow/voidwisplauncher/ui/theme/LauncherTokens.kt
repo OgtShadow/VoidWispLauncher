@@ -60,6 +60,8 @@ object LauncherDimensions {
     val iconStroke = 1.5.dp
     val iconSize = 24.dp
     val weatherWidgetIconSize = 12.dp
+    // Keeps the icons of the daily forecast in one column, whatever the temperatures.
+    val weatherDayTemperaturesMinWidth = 72.dp
     // Same deliberate exception as the widget weather icon: tiny icons in the search category rail.
     val categoryRailIconSize = 12.dp
     val categoryRailActiveMarkerWidth = 2.dp
