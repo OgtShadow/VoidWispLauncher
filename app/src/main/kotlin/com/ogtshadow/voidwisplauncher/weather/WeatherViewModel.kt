@@ -183,6 +183,33 @@ internal inline fun <T> handleStorageErrors(onError: () -> T, block: () -> T): T
         onError()
     }
 
+private val forecastFreshness: Duration = Duration.ofMinutes(10)
+private val unmarkedForecastAge: Duration = Duration.ofHours(1)
+
+/**
+ * Czy powrót na ekran główny ma pobrać pogodę. Usługa i tak zmienia dane co kwadrans, a powrotów
+ * bywa kilkadziesiąt dziennie, więc świeża prognoza wystarcza na [forecastFreshness].
+ */
+internal fun needsWeatherRefresh(
+    shown: WeatherResult,
+    hasLocationPermission: Boolean,
+    now: Instant
+): Boolean {
+    if (shown !is WeatherResult.Available || shown.cached) return true
+    val waitsForPermission = shown.refreshError == WeatherError.LOCATION_PERMISSION
+    if (shown.refreshError != null && !waitsForPermission) return true
+    if (waitsForPermission && hasLocationPermission) return true
+    val age = now.toEpochMilli() - shown.forecast.updatedAtMillis
+    return age !in 0 until forecastFreshness.toMillis()
+}
+
+/** Na czas odświeżania oznacza prognozę jako zapisaną dopiero, gdy naprawdę jest stara. */
+internal fun whileRefreshing(shown: WeatherResult, now: Instant): WeatherResult {
+    if (shown !is WeatherResult.Available) return WeatherResult.Loading
+    val isOld = now.toEpochMilli() - shown.forecast.updatedAtMillis >= unmarkedForecastAge.toMillis()
+    return if (isOld) shown.copy(cached = true) else shown
+}
+
 internal fun isRecentLocation(locationElapsedNanos: Long, nowElapsedNanos: Long): Boolean {
     val age = nowElapsedNanos - locationElapsedNanos
     return locationElapsedNanos > 0 && age >= 0 && age <= 5 * 60 * 1_000_000_000L
@@ -197,16 +224,18 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     private var searchJob: Job? = null
 
     fun refreshCurrent(force: Boolean = false) {
-        if (widgetJob?.isActive == true && !force) return
+        if (!force) {
+            if (widgetJob?.isActive == true) return
+            if (!needsWeatherRefresh(_state.value.widget, hasLocationPermission(), Instant.now())) return
+        }
         widgetJob?.cancel()
         widgetJob = viewModelScope.launch {
+            val now = Instant.now()
             _state.update {
                 it.copy(
-                    widget = (it.widget as? WeatherResult.Available)?.copy(cached = true)
-                        ?: WeatherResult.Loading,
+                    widget = whileRefreshing(it.widget, now),
                     screen = if (it.selectedLocationId == null) {
-                        (it.screen as? WeatherResult.Available)?.copy(cached = true)
-                            ?: WeatherResult.Loading
+                        whileRefreshing(it.screen, now)
                     } else it.screen
                 )
             }
@@ -223,7 +252,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                     locationNameEnabled = stored.locationNameEnabled
                 )
             }
-            val now = Instant.now()
             var cached: WeatherResult.Available? = null
             val result = try {
                 if (!hasInternet()) {
@@ -236,14 +264,14 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                             reason = WeatherError.LOCATION_PERMISSION,
                             onCached = {
                                 cached = it
-                                publishCurrent(withLocationPermissionNotice(it))
+                                publishCached(withLocationPermissionNotice(it))
                             },
                             fetchForecast = { repository.fetchForecast(it, cache = true) }
                         )
                     )
                 } else {
                     cached = cachedCurrentWeather(stored, now)
-                    cached?.let(::publishCurrent)
+                    cached?.let(::publishCached)
                     val location = currentLocation()
                     if (location == null) {
                         _state.update { it.copy(locationNameError = false) }
@@ -254,7 +282,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                                 reason = WeatherError.LOCATION_UNAVAILABLE,
                                 onCached = {
                                     cached = it
-                                    publishCurrent(it)
+                                    publishCached(it)
                                 },
                                 fetchForecast = { repository.fetchForecast(it, cache = true) }
                             )
@@ -295,6 +323,14 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             }
             publishCurrent(result)
         }
+    }
+
+    /** Zapis tej samej prognozy, która już jest na ekranie, niczego nie wnosi — tylko by mrugnął. */
+    private fun publishCached(result: WeatherResult) {
+        val shown = _state.value.widget as? WeatherResult.Available
+        val saved = result as? WeatherResult.Available
+        if (shown != null && shown.forecast.updatedAtMillis == saved?.forecast?.updatedAtMillis) return
+        publishCurrent(result)
     }
 
     private fun publishCurrent(result: WeatherResult) {

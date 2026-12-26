@@ -155,7 +155,8 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    prawdopodobieństw, a nie prawdopodobieństwem wystąpienia opadów w całym
    przedziale. W starszej zapisanej prognozie dane godzinowe mogą być niedostępne
    do następnej aktualizacji. Widget pokazuje bieżącą lokalizację i odświeża się po
-   powrocie do launchera oraz po włączeniu ekranu, gdy launcher jest aktywny.
+   powrocie do launchera oraz po włączeniu ekranu, gdy launcher jest aktywny,
+   ale nie częściej niż co 10 minut.
    Jeśli nie uda się ustalić lokalizacji telefonu, nie ma na nią zgody albo nie
    ma internetu, zostaje ostatnia prognoza bieżącej lokalizacji, o ile nie jest
    starsza niż 12 godzin. Dopiero potem pokazuje się pierwsza ulubiona

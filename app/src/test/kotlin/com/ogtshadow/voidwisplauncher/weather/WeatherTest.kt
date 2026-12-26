@@ -506,6 +506,37 @@ class WeatherTest {
     }
 
     @Test
+    fun returningHomeRefreshesOnlyOldOrUncertainWeather() {
+        val justFetched = WeatherResult.Available(null, forecastFrom(hoursAgo = 0), cached = false)
+        fun needsRefresh(shown: WeatherResult, permission: Boolean = true, minutesLater: Long = 9) =
+            needsWeatherRefresh(shown, permission, now.plusSeconds(minutesLater * 60))
+
+        assertEquals(false, needsRefresh(justFetched))
+        assertEquals(true, needsRefresh(justFetched, minutesLater = 10))
+        assertEquals("cofnięty zegar", true, needsRefresh(justFetched, minutesLater = -1))
+        assertEquals(true, needsRefresh(justFetched.copy(cached = true)))
+        assertEquals(true, needsRefresh(justFetched.copy(refreshError = WeatherError.LOCATION_UNAVAILABLE)))
+        assertEquals(true, needsRefresh(WeatherResult.Loading))
+
+        val withoutPermission = justFetched.copy(refreshError = WeatherError.LOCATION_PERMISSION)
+        assertEquals(false, needsRefresh(withoutPermission, permission = false))
+        assertEquals(true, needsRefresh(withoutPermission, permission = true))
+    }
+
+    @Test
+    fun refreshingMarksOnlyOldForecastsAsSaved() {
+        val recent = WeatherResult.Available(null, forecastFrom(hoursAgo = 0), cached = false)
+        val old = WeatherResult.Available(null, forecastFrom(hoursAgo = 1), cached = false)
+
+        assertEquals(recent, whileRefreshing(recent, now))
+        assertEquals(old.copy(cached = true), whileRefreshing(old, now))
+        assertEquals(
+            WeatherResult.Loading,
+            whileRefreshing(WeatherResult.Error(WeatherError.NO_FAVORITES), now)
+        )
+    }
+
+    @Test
     fun freshForecastIsShownAsReceived() {
         val fresh = forecastFrom(hoursAgo = 0).copy(
             hourly = listOf(HourlyWeather(now, 7.5, 61, false, 80))

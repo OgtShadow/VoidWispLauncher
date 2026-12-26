@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
     private val weatherLocationRequest = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) {
-        weatherViewModel.refreshCurrent()
+        weatherViewModel.refreshCurrent(force = true)
     }
 
     private val homeRoleRequest = registerForActivityResult(
