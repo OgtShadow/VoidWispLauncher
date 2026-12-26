@@ -68,6 +68,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -422,6 +423,7 @@ private fun HomeContent(
         remainingExpanded = false
         focusManager.clearFocus()
         keyboardController?.hide()
+        onSearchQueryChange("")
     }
 
     BackHandler(enabled = isWindowExpanded && !isKeyboardVisible) {
@@ -432,6 +434,20 @@ private fun HomeContent(
         if (!isKeyboardVisible) {
             windowExpansionPx = 0f
         }
+    }
+
+    // Złożony pasek jest zawsze pusty, niezależnie od tego, co go złożyło.
+    val searchCollapse = remember { SearchCollapse() }
+    val isWindowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(isKeyboardVisible, isWindowFocused) {
+        when (searchCollapse.update(isKeyboardVisible, isWindowFocused)) {
+            SearchCollapseStep.KEEP -> return@LaunchedEffect
+            SearchCollapseStep.CLEAR -> Unit
+            // Powrót klawiatury zmienia klucz efektu i przerywa to czekanie.
+            SearchCollapseStep.CLEAR_IF_STILL_HIDDEN -> delay(LauncherMotion.slowMillis.toLong())
+        }
+        searchCollapse.onCleared()
+        collapseAppWindow()
     }
 
     LaunchedEffect(appsUiState.searchQuery) {
@@ -662,6 +678,7 @@ private fun HomeContent(
                                         ownPackageName
                                     )
                                 ) {
+                                    onSearchQueryChange("")
                                     onOpenSettings()
                                     keyboardController?.hide()
                                 } else {

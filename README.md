@@ -111,6 +111,9 @@ Po wykonaniu `./gradlew installDebug` wpisz tekst w polu wyszukiwania i sprawdź
   w sklepie;
 - po uruchomieniu aplikacji albo akcji pole jest czyszczone i klawiatura
   znika;
+- złożenie paska zawsze czyści pole: Wstecz, dotknięcie obok okna, klawisz wyszukiwania (także
+  po skopiowaniu wyniku działania) i powrót z innej aplikacji;
+- przytrzymanie wyniku (menu) i okno wyboru aplikacji nie kasują tekstu, dopóki są otwarte;
 - jeśli urządzenie nie ma aplikacji obsługującej daną akcję, launcher pokazuje
   komunikat zamiast ulec awarii.
 
@@ -454,8 +457,8 @@ i bez nowych uprawnień.
 
 - `2+2*3` → **= 8**; `(2+2)*3` → 12; `0,1+0,2` → 0,3; `1920/16*9` → 1080;
 - `15% z 200` → 30, `200+10%` → 220; `1.5`, `2026` i niedokończone `2+` nie dają odpowiedzi;
-- dotknięcie i klawisz wyszukiwania kopiują wynik (bez odstępów w tysiącach), a tekst zostaje
-  w polu; Android 13+ sam potwierdza kopiowanie, na Androidzie 12 jest napis „Skopiowano";
+- dotknięcie i klawisz wyszukiwania kopiują wynik (bez odstępów w tysiącach), a pasek
+  się składa i czyści; Android 13+ sam potwierdza kopiowanie, na Androidzie 12 jest napis „Skopiowano";
 - `100-200` pokazuje odpowiedź **i** „Zadzwoń pod…"; `600-100-200` tylko numer;
   `=600-100-200` tylko odpowiedź; `24/12/2026` nie jest liczone;
 - `20 km na mile`, `180 F na C`, `5 kg w lb`, `1 GB na MB`, `120 m na h` i `120 m na km`;
@@ -473,8 +476,8 @@ i bez nowych uprawnień.
   pewnego wyniku; słowa krótsze niż 4 litery muszą się zgadzać; ukryte aplikacje się nie pokazują;
 - `gry`, `muzyka`, `mapy`, `zdjęcia` pokazują aplikacje z tej kategorii (tylko te, które ją
   podają), pod trafieniami z nazwy i tagów;
-- `zxqv` → „Brak wyników." i **Dodaj alias „zxqv"** → wybór aplikacji → aplikacja pojawia się
-  w wynikach, a alias jest wśród jej tagów;
+- `zxqv` → „Brak wyników." i **Dodaj alias „zxqv"** → wybór aplikacji → po ponownym wpisaniu
+  `zxqv` aplikacja jest w wynikach, a alias jest wśród jej tagów;
 - puste pole z klawiaturą: pod polem ostatnie wyszukiwania (teksty wysłane do AI, Google, Sklepu
   Play; nie nazwy aplikacji ani numery); dotknięcie wpisuje tekst, kursor stoi na końcu;
 - **Wklej** pojawia się tylko, gdy w schowku jest tekst; komunikat Androida o odczycie schowka

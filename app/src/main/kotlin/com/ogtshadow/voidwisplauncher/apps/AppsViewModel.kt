@@ -380,10 +380,13 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             val state = buildSearchUiState(query)
             val payload = state.results.firstOrNull()?.payload
             when {
+                // Pasek składa się i czyści, zanim wyniki się policzą, dlatego dalej idzie tekst
+                // z chwili naciśnięcia, a nie bieżąca zawartość pola.
+                payload is SearchResultPayload.App -> launchApp(payload.app, query)
                 payload != null -> runSearchResult(payload, onLauncherAction)
                 // Nic nie pasuje: szukaj w sieci (`S9`). Prefiks to jawny wybór, więc go nie zmieniamy.
                 state.mode == SearchMode.ALL && !_uiState.value.isLoading ->
-                    runSearchAction(SearchActionId.WEB)
+                    runSearchAction(SearchActionId.WEB, query)
             }
         }
     }
@@ -434,7 +437,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         }
 
-    /** Kopiuje odpowiedź i zostawia tekst w polu, żeby dało się poprawić działanie (`R3`). */
+    /** Kopiuje odpowiedź; pole czyści się razem ze złożeniem paska. */
     private fun copyAnswer(text: String) {
         searchActionsRepository.copyText(text)
         // Od Androida 13 kopiowanie potwierdza sam system.
@@ -473,8 +476,11 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * Wykonuje na tekście akcję paska wskazaną jej identyfikatorem (patrz `searchActionsFor`).
      * Do ostatnich wyszukiwań trafia tylko to, co ktoś świadomie wysłał poza launcher (`U6`).
      */
-    fun runSearchAction(actionId: SearchActionId) {
-        val text = parsedQuery(_uiState.value.searchQuery).raw.trim()
+    fun runSearchAction(actionId: SearchActionId) =
+        runSearchAction(actionId, _uiState.value.searchQuery)
+
+    private fun runSearchAction(actionId: SearchActionId, query: String) {
+        val text = parsedQuery(query).raw.trim()
         if (text.isEmpty()) return
         when (actionId) {
             SearchActionId.AI -> askAi(text)
@@ -507,12 +513,14 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         aiTargetPackage = packageName
     }
 
-    fun launchApp(app: LauncherApp) {
+    fun launchApp(app: LauncherApp) = launchApp(app, _uiState.value.searchQuery)
+
+    private fun launchApp(app: LauncherApp, query: String) {
         try {
             repository.launchApp(app)
             // Z docka i widgetów zapytanie jest puste, więc uczą tylko wybory z wyników.
             searchMemoryRepository.recordChoice(
-                normalizedQuery = SearchQuery.of(_uiState.value.searchQuery).normalized,
+                normalizedQuery = SearchQuery.of(query).normalized,
                 appKey = app.stableKey
             )
             _uiState.update { it.copy(searchQuery = "") }
