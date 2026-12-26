@@ -3,6 +3,7 @@ package com.ogtshadow.voidwisplauncher.contacts
 import com.ogtshadow.voidwisplauncher.apps.AppSearchMatch
 import com.ogtshadow.voidwisplauncher.apps.appSearchMatch
 import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
+import com.ogtshadow.voidwisplauncher.apps.searchWords
 import java.text.Collator
 import java.util.Locale
 
@@ -22,6 +23,9 @@ data class ContactEntry(
     val phoneDigits: List<String>
 ) {
     val hasPhoneNumber: Boolean get() = phoneDigits.isNotEmpty()
+
+    /** Słowa nazwy policzone raz — przy setkach kontaktów liczenie po każdym znaku byłoby widać. */
+    val nameWords: List<String> = searchWords(normalizedName)
 
     companion object {
         fun of(
@@ -57,8 +61,9 @@ fun filterContactSearch(
     limit: Int = CONTACT_RESULT_LIMIT
 ): List<ContactEntry> {
     if (normalizedQuery.length < MIN_CONTACT_QUERY_LENGTH) return emptyList()
+    val queryWords = searchWords(normalizedQuery)
     return rankContacts(contacts, limit) { contact ->
-        appSearchMatch(contact.normalizedName, normalizedQuery)
+        appSearchMatch(contact.normalizedName, contact.nameWords, normalizedQuery, queryWords)
             ?.takeIf { it != AppSearchMatch.ABBREVIATION }
             ?.ordinal
     }

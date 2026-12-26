@@ -3,6 +3,7 @@ package com.ogtshadow.voidwisplauncher.calendar
 import com.ogtshadow.voidwisplauncher.apps.AppSearchMatch
 import com.ogtshadow.voidwisplauncher.apps.appSearchMatch
 import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
+import com.ogtshadow.voidwisplauncher.apps.searchWords
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -35,6 +36,11 @@ data class CalendarEvent(
     val end: Instant,
     val allDay: Boolean
 ) {
+    private val titleWords: List<String> = searchWords(normalizedTitle)
+
+    fun titleMatches(normalizedQuery: String, queryWords: List<String>): Boolean =
+        appSearchMatch(normalizedTitle, titleWords, normalizedQuery, queryWords) in acceptedTitleMatches
+
     fun firstDay(zone: ZoneId): LocalDate = begin.atZone(dateZone(zone)).toLocalDate()
 
     /** Ostatni dzień włącznie; koniec o północy nie zahacza o następny dzień. */
@@ -99,11 +105,9 @@ fun filterCalendarEvents(
     limit: Int = CALENDAR_EVENT_LIMIT
 ): List<CalendarEvent> {
     if (normalizedQuery.length < MIN_TITLE_QUERY_LENGTH) return emptyList()
+    val queryWords = searchWords(normalizedQuery)
     return events
-        .filter { event ->
-            appSearchMatch(event.normalizedTitle, normalizedQuery) in acceptedTitleMatches &&
-                !event.hasEnded(now, zone)
-        }
+        .filter { it.titleMatches(normalizedQuery, queryWords) && !it.hasEnded(now, zone) }
         .sortedWith(compareBy(CalendarEvent::begin, CalendarEvent::id))
         .distinctBy(CalendarEvent::id)
         .take(limit)
