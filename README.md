@@ -455,6 +455,36 @@ Z włączonymi kontaktami:
 - przy kilku sekcjach pasek kategorii ma ikonę sylwetki; nagłówek „Kontakty" stoi nad grupą;
 - pisanie z dużą książką adresową nie zwalnia (brak opóźnienia przy każdym znaku).
 
+## Etap 11 — adresy, ustawienia telefonu i skróty (`B8`, `B2`, `B1`)
+
+Bez nowych uprawnień. Nowe sekcje stoją za akcjami launchera, więc klawisz wyszukiwania przy
+kontaktach, kalendarzu i pogodzie działa jak wcześniej.
+
+Adresy stron:
+
+- `github.com`, `www.onet.pl`, `allegro.pl/moje`, `http://192.168.0.1` → **Otwórz …** otwiera
+  stronę w przeglądarce albo w aplikacji, która obsługuje ten adres;
+- `notatki.md`, `1.5`, `jan@firma.pl` i `!w onet.pl` nie dają takiego wiersza;
+- `booking.com` przy zainstalowanej aplikacji: aplikacja jest pierwsza, wiersz „Otwórz" obok;
+- otwarty adres jest w ostatnich wyszukiwaniach pod pustym polem.
+
+Ustawienia telefonu:
+
+- `wifi`, `bateria`, `głośność`, `ciemny`, `gps`, `nfc`, `domyślne` (od 3 liter) → wiersz w sekcji
+  **Ustawienia telefonu** otwiera właściwy ekran; najwyżej 3 wyniki;
+- samo `>` pokazuje akcje launchera, a wyżej wszystkie ustawienia telefonu. Przejdź całą listę
+  i sprawdź, czy każdy wiersz otwiera swój ekran; brakujące ekrany nie powinny być widoczne.
+
+Skróty aplikacji (VoidWisp musi być domyślnym launcherem):
+
+- `selfie`, `nowa rozmowa` → skrót z nazwą aplikacji w drugiej linii; dotknięcie otwiera to miejsce;
+- sama nazwa aplikacji (`aparat`) i `aparat selfie` też pokazują skróty, najwyżej 3;
+- imię z komunikatora: kontakt jest pierwszy, a rozmowa niżej, jeśli aplikacja ją udostępnia;
+- skróty ukrytej aplikacji się nie pokazują;
+- po nowej rozmowie w komunikatorze i powrocie na ekran główny jej skrót jest w wynikach;
+- zmiana domyślnego launchera na inny chowa skróty, a powrót do VoidWisp je przywraca;
+- Ustawienia → Wyszukiwanie → **Skróty aplikacji**: wyłączenie chowa sekcję od razu.
+
 ## Etap 12 — odpowiedzi w pasku (`B3`, `B4`, `B5`, `B7`)
 
 Nowa sekcja **Odpowiedź** (ikona „="), zawsze najbliżej pola. Wszystko działa bez sieci
@@ -502,7 +532,7 @@ Pomiar wydajności: benchmark `searchTypingMatch` / `searchTypingTypo` (Etap 7) 
 - `!xyz kot` szuka zwyczajnie, bez błędu;
 - `? jak ugotować ryż` → **Zapytaj AI: …** wysyła tekst do wybranej aplikacji AI;
 - `@jan` pokazuje tylko kontakty; przy wyłączonych kontaktach jest zdanie „Wyszukiwanie kontaktów
-  jest wyłączone."; `>` pokazuje wszystkie akcje launchera; `=600-100-200` tylko wynik działania;
+  jest wyłączone."; `>` pokazuje wszystkie akcje launchera i ustawienia telefonu; `=600-100-200` tylko wynik działania;
 - klawisz wyszukiwania przy „Brak wyników." otwiera domyślną wyszukiwarkę z wpisanym tekstem,
   a na pustym polu jej stronę główną;
 - Ustawienia → Wyszukiwanie → Wyszukiwarki: wybór domyślnej zmienia nazwę przycisku pod polem;
