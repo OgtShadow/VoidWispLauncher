@@ -49,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -265,10 +266,11 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         weatherSummary.value = summary
     }
 
-    fun refreshApps() {
+    fun refreshApps(delayMillis: Long = 0) {
         refreshJob?.cancel()
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         refreshJob = viewModelScope.launch {
+            delay(delayMillis)
             try {
                 val (apps, groupState) = withContext(Dispatchers.IO) {
                     val apps = repository.loadApps()
@@ -326,7 +328,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun onPackagesChanged() {
         _uiState.update { it.copy(packagesRevision = it.packagesRevision + 1) }
-        refreshApps()
+        // Sklep aktualizuje aplikacje seriami i każda zgłasza się osobno — wczytujemy raz, po ciszy.
+        refreshApps(PACKAGE_EVENTS_DEBOUNCE_MILLIS)
     }
 
     private fun utcEpochDay(): Long =
@@ -589,6 +592,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val TAG = "AppsViewModel"
+        const val PACKAGE_EVENTS_DEBOUNCE_MILLIS = 300L
         const val SEARCH_TRACE_SECTION = "voidwisp:search"
         const val SEARCH_SUBSCRIPTION_TIMEOUT_MILLIS = 5_000L
     }
