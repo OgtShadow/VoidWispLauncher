@@ -22,11 +22,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,7 +76,6 @@ fun LauncherAppsList(
     onContactAction: (SearchResultPayload.Contact, ContactActionId, String?) -> Unit = { _, _, _ -> }
 ) {
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
-    var editingTagsText by remember { mutableStateOf("") }
     var addingAlias by remember { mutableStateOf<String?>(null) }
     val isSearching = searchQuery.isNotBlank()
     Box(modifier = Modifier.fillMaxSize()) {
@@ -129,10 +126,7 @@ fun LauncherAppsList(
                             onAddToDock,
                             onShowAppDetails,
                             onSetAppGroup,
-                            onEditTags = { selected ->
-                                editingTagsApp = selected
-                                editingTagsText = appTags[selected.stableKey].orEmpty().joinToString(", ")
-                            }
+                            onEditTags = { selected -> editingTagsApp = selected }
                         )
                     }
                     if (otherApps.isNotEmpty()) {
@@ -156,10 +150,7 @@ fun LauncherAppsList(
                                     onAddToDock,
                                     onShowAppDetails,
                                     onSetAppGroup,
-                                    onEditTags = { selected ->
-                                        editingTagsApp = selected
-                                        editingTagsText = appTags[selected.stableKey].orEmpty().joinToString(", ")
-                                    }
+                                    onEditTags = { selected -> editingTagsApp = selected }
                                 )
                             }
                         }
@@ -188,10 +179,7 @@ fun LauncherAppsList(
                                     onAddToDock,
                                     onShowAppDetails,
                                     onSetAppGroup,
-                                    onEditTags = { selected ->
-                                        editingTagsApp = selected
-                                        editingTagsText = appTags[selected.stableKey].orEmpty().joinToString(", ")
-                                    }
+                                    onEditTags = { selected -> editingTagsApp = selected }
                                 )
 
                                 is SearchResultPayload.Contact -> ContactResultRow(
@@ -235,33 +223,14 @@ fun LauncherAppsList(
         )
     }
     editingTagsApp?.let { app ->
-        AlertDialog(
-            onDismissRequest = { editingTagsApp = null },
-            title = { Text(app.label) },
-            text = {
-                TextField(
-                    value = editingTagsText,
-                    onValueChange = { editingTagsText = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.app_tags_input)) }
-                )
+        AppTagsDialog(
+            app = app,
+            tags = appTags[app.stableKey].orEmpty(),
+            onSave = { tags ->
+                onSetAppTags(app, tags)
+                editingTagsApp = null
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    onSetAppTags(
-                        app,
-                        editingTagsText.split(',').map(String::trim).filter(String::isNotBlank)
-                    )
-                    editingTagsApp = null
-                }) {
-                    Text(stringResource(R.string.app_tags_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingTagsApp = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
+            onDismiss = { editingTagsApp = null }
         )
     }
 }

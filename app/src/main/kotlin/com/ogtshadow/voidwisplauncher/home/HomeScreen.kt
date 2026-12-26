@@ -73,13 +73,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.lifecycle.Lifecycle
@@ -133,6 +127,7 @@ import com.ogtshadow.voidwisplauncher.weather.WeatherLocation
 import com.ogtshadow.voidwisplauncher.weather.WeatherResult
 import com.ogtshadow.voidwisplauncher.weather.WeatherScreen
 import com.ogtshadow.voidwisplauncher.weather.WeatherUiState
+import java.time.Instant
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -946,7 +941,7 @@ private fun LauncherHeader(
                                 // Bieżąca godzina prognozy zmienia się najwyżej co minutę — razem z
                                 // tekstem zegara — więc tylko wtedy liczymy ją od nowa.
                                 val precipitation = remember(weather.forecast, homeUiState.timeText) {
-                                    weather.forecast.widgetPrecipitation(java.time.Instant.now())
+                                    weather.forecast.widgetPrecipitation(Instant.now())
                                 }
                                 Text(
                                     if (precipitation != null) {

@@ -12,22 +12,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.AppSelectionDialog
+import com.ogtshadow.voidwisplauncher.apps.AppTagsDialog
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.search.PermissionDenial
 import com.ogtshadow.voidwisplauncher.search.PermissionSource
@@ -86,7 +83,6 @@ fun LauncherSettingsScreen(
     var selectingAiApp by remember { mutableStateOf(false) }
     var selectingWeatherApp by remember { mutableStateOf(false) }
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
-    var editingTagsText by remember { mutableStateOf("") }
     var addingSearchEngine by remember { mutableStateOf(false) }
     var editingSearchEngine by remember { mutableStateOf<SearchEngine?>(null) }
     var settingsPage by remember { mutableStateOf(initialPage) }
@@ -285,10 +281,7 @@ fun LauncherSettingsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = LauncherDimensions.minimumTouchTarget)
-                                        .clickable {
-                                            editingTagsApp = app
-                                            editingTagsText = tags.joinToString(", ")
-                                        },
+                                        .clickable { editingTagsApp = app },
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
@@ -519,33 +512,14 @@ fun LauncherSettingsScreen(
         )
     }
     editingTagsApp?.let { app ->
-        AlertDialog(
-            onDismissRequest = { editingTagsApp = null },
-            title = { Text(app.label) },
-            text = {
-                TextField(
-                    value = editingTagsText,
-                    onValueChange = { editingTagsText = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.app_tags_input)) }
-                )
+        AppTagsDialog(
+            app = app,
+            tags = appTags[app.stableKey].orEmpty(),
+            onSave = { tags ->
+                onSetAppTags(app, tags)
+                editingTagsApp = null
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    onSetAppTags(
-                        app,
-                        editingTagsText.split(',').map(String::trim).filter(String::isNotBlank)
-                    )
-                    editingTagsApp = null
-                }) {
-                    Text(stringResource(R.string.app_tags_save))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingTagsApp = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
+            onDismiss = { editingTagsApp = null }
         )
     }
 }

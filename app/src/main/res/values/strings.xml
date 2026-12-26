@@ -3,12 +3,12 @@
     <string name="home_role_active">Domyślny ekran główny</string>
     <string name="home_role_unavailable">Rola launchera nie jest dostępna na tym urządzeniu.</string>
     <string name="set_default_home">Ustaw jako ekran główny</string>
-    <string name="search_apps">Szukaj aplikacji</string>
+    <string name="search_apps">Szukaj</string>
     <string-array name="home_weekdays">
         <item>nd</item>
         <item>pn</item>
         <item>wt</item>
-        <item>sr</item>
+        <item>śr</item>
         <item>cz</item>
         <item>pt</item>
         <item>sb</item>
@@ -56,7 +56,7 @@
     <string name="settings_app_tags_summary">Nazwy dodatkowe do wyszukiwania</string>
     <string name="settings_hidden_apps_summary">Lista ukrytych aplikacji</string>
     <string name="settings_home_summary">Domyślny launcher</string>
-    <string name="settings_appearance_summary">Wzór tła launcherów</string>
+    <string name="settings_appearance_summary">Wzór tła launchera</string>
     <string name="settings_open">Otwórz</string>
     <string name="settings_ai_app">Aplikacja AI</string>
     <string name="settings_weather_app">Aplikacja pogody</string>

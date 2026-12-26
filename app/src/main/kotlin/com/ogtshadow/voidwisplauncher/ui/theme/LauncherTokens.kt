@@ -29,8 +29,6 @@ object LauncherSpacing {
 }
 
 object LauncherDimensions {
-    val expandedHeaderHeight = 176.dp
-    val collapsedHeaderHeight = 84.dp
     val thumbZoneHeight = 112.dp
     val searchPullThreshold = 72.dp
     val backgroundGridStep = 56.dp
