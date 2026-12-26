@@ -1004,12 +1004,9 @@ private fun SearchField(
     // Tekst wstawiony spoza klawiatury (ostatnie wyszukiwanie, prefiks) ma kursor na końcu;
     // samo pole z `String` zostawiłoby go na początku.
     var fieldValue by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
-    // Porównanie z ostatnim znanym zapytaniem, nie z polem: stan wraca z ViewModelu chwilę po
-    // naciśnięciu klawisza i nie może cofnąć tego, co właśnie wpisano.
-    var knownQuery by remember { mutableStateOf(query) }
-    if (knownQuery != query) {
-        knownQuery = query
-        if (fieldValue.text != query) fieldValue = TextFieldValue(query, TextRange(query.length))
+    val sync = remember { SearchFieldSync(query) }
+    sync.replacementFor(query, fieldValue.text)?.let { text ->
+        fieldValue = TextFieldValue(text, TextRange(text.length))
     }
 
     TextField(
@@ -1017,7 +1014,10 @@ private fun SearchField(
         onValueChange = { changed ->
             val textChanged = changed.text != fieldValue.text
             fieldValue = changed
-            if (textChanged) onQueryChange(changed.text)
+            if (textChanged) {
+                sync.onTyped(changed.text)
+                onQueryChange(changed.text)
+            }
         },
         modifier = Modifier
             .fillMaxWidth()
