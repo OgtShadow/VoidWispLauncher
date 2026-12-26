@@ -24,6 +24,7 @@ data class StoredLauncherSettings(
     val calendarAppKey: String?,
     val backgroundPatternId: String?,
     val enabledSources: Set<PermissionSource>,
+    val shortcutsEnabled: Boolean,
     val searchLearningEnabled: Boolean,
     val searchHistoryEnabled: Boolean,
     val searchEngines: SearchEngineSettings
@@ -41,6 +42,7 @@ class LauncherSettingsRepository(context: Context) {
             enabledSources = PermissionSource.entries.filterTo(mutableSetOf()) { source ->
                 preferences[source.preferenceKey] ?: false
             },
+            shortcutsEnabled = preferences[SHORTCUTS_ENABLED] ?: true,
             searchLearningEnabled = preferences[SEARCH_LEARNING_ENABLED] ?: true,
             searchHistoryEnabled = preferences[SEARCH_HISTORY_ENABLED] ?: true,
             searchEngines = SearchEngineSettings(
@@ -71,6 +73,12 @@ class LauncherSettingsRepository(context: Context) {
     suspend fun setSourceEnabled(source: PermissionSource, enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[source.preferenceKey] = enabled
+        }
+    }
+
+    suspend fun setShortcutsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[SHORTCUTS_ENABLED] = enabled
         }
     }
 
@@ -131,6 +139,7 @@ class LauncherSettingsRepository(context: Context) {
         val WEATHER_APP_KEY = stringPreferencesKey("weather_app")
         val CALENDAR_APP_KEY = stringPreferencesKey("calendar_app")
         val BACKGROUND_PATTERN = stringPreferencesKey("background_pattern")
+        val SHORTCUTS_ENABLED = booleanPreferencesKey("shortcuts_search_enabled")
         val SEARCH_LEARNING_ENABLED = booleanPreferencesKey("search_learning_enabled")
         val SEARCH_HISTORY_ENABLED = booleanPreferencesKey("search_history_enabled")
         val SEARCH_ENGINE_KEY = stringPreferencesKey("search_engine")

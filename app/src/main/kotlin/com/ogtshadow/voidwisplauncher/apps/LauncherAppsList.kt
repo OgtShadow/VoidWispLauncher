@@ -192,6 +192,7 @@ fun LauncherAppsList(
 
                                 is SearchResultPayload.Answer,
                                 is SearchResultPayload.LauncherAction,
+                                is SearchResultPayload.Shortcut,
                                 is SearchResultPayload.SystemSetting,
                                 is SearchResultPayload.DialNumber,
                                 is SearchResultPayload.WebSearch,

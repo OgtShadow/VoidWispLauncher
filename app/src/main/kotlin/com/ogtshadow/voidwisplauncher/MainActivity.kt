@@ -139,6 +139,11 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+            LaunchedEffect(settingsUiState.isLoading, settingsUiState.shortcutsEnabled) {
+                appsViewModel.setShortcutsEnabled(
+                    !settingsUiState.isLoading && settingsUiState.shortcutsEnabled
+                )
+            }
             LaunchedEffect(settingsUiState.sources) {
                 appsViewModel.setActiveSources(settingsUiState.activeSources)
             }
@@ -203,6 +208,7 @@ class MainActivity : ComponentActivity() {
                 onToggleSource = ::toggleSource,
                 onOpenSourceAppSettings = ::openSourceAppSettings,
                 searchMemory = searchMemory,
+                onSetShortcutsEnabled = settingsViewModel::setShortcutsEnabled,
                 onSetSearchLearningEnabled = settingsViewModel::setSearchLearningEnabled,
                 onSetSearchHistoryEnabled = settingsViewModel::setSearchHistoryEnabled,
                 onClearSearchMemory = appsViewModel::clearSearchMemory,
@@ -221,6 +227,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         homeViewModel.startClockUpdates()
         weatherViewModel.startNetworkUpdates()
+        appsViewModel.setVisible(true)
         ContextCompat.registerReceiver(
             this,
             screenOnReceiver,
@@ -233,6 +240,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         weatherViewModel.refreshCurrent()
         appsViewModel.refreshUsageAccess()
+        appsViewModel.refreshShortcutAccess()
         PermissionSource.entries.forEach { source ->
             settingsViewModel.updateSourcePermission(source, hasPermission(source))
         }
@@ -242,6 +250,7 @@ class MainActivity : ComponentActivity() {
         unregisterReceiver(screenOnReceiver)
         homeViewModel.stopClockUpdates()
         weatherViewModel.stopNetworkUpdates()
+        appsViewModel.setVisible(false)
         super.onStop()
     }
 

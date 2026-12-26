@@ -35,6 +35,7 @@ data class LauncherSettingsUiState(
     val calendarAppKey: String? = null,
     val backgroundPattern: LauncherBackgroundPattern = LauncherBackgroundPattern.MINIMAL,
     val sources: Map<PermissionSource, SourceState> = emptyMap(),
+    val shortcutsEnabled: Boolean = true,
     val searchLearningEnabled: Boolean = true,
     val searchHistoryEnabled: Boolean = true,
     val searchEngines: SearchEngineSettings = SearchEngineSettings(),
@@ -70,6 +71,7 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
                             sources = PermissionSource.entries.associateWith { source ->
                                 it.source(source).copy(enabled = source in stored.enabledSources)
                             },
+                            shortcutsEnabled = stored.shortcutsEnabled,
                             searchLearningEnabled = stored.searchLearningEnabled,
                             searchHistoryEnabled = stored.searchHistoryEnabled,
                             searchEngines = stored.searchEngines,
@@ -102,6 +104,10 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
 
     fun setSourceEnabled(source: PermissionSource, enabled: Boolean) {
         saveSetting { repository.setSourceEnabled(source, enabled) }
+    }
+
+    fun setShortcutsEnabled(enabled: Boolean) {
+        saveSetting { repository.setShortcutsEnabled(enabled) }
     }
 
     fun setSearchLearningEnabled(enabled: Boolean) {

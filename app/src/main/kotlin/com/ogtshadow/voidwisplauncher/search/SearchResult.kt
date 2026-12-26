@@ -13,6 +13,7 @@ enum class SearchSection {
     CONTACTS,
     CALENDAR,
     LAUNCHER,
+    SHORTCUTS,
     SETTINGS,
     ACTIONS
 }
@@ -27,6 +28,13 @@ sealed interface SearchResultPayload {
 
     /** Funkcja samego launchera (ustawienia, pogoda, tapeta…) — patrz [LauncherActionId]. */
     data class LauncherAction(val id: LauncherActionId) : SearchResultPayload
+
+    /** Skrót aplikacji (`B1`), np. „Nowa rozmowa". */
+    data class Shortcut(
+        val packageName: String,
+        val id: String,
+        val profileSerial: Long
+    ) : SearchResultPayload
 
     /** Ekran ustawień Androida (`B2`). */
     data class SystemSetting(val id: SystemSettingId) : SearchResultPayload

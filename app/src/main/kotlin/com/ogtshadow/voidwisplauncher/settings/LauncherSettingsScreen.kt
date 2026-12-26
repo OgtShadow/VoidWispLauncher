@@ -70,6 +70,7 @@ fun LauncherSettingsScreen(
     onToggleSource: (PermissionSource) -> Unit,
     onOpenSourceAppSettings: (PermissionSource) -> Unit,
     searchMemoryIsEmpty: Boolean,
+    onSetShortcutsEnabled: (Boolean) -> Unit,
     onSetSearchLearningEnabled: (Boolean) -> Unit,
     onSetSearchHistoryEnabled: (Boolean) -> Unit,
     onClearSearchMemory: () -> Unit,
@@ -409,6 +410,14 @@ fun LauncherSettingsScreen(
                                     state = settings.source(source),
                                     onToggle = { onToggleSource(source) },
                                     onOpenAppSettings = { onOpenSourceAppSettings(source) }
+                                )
+                            }
+                            item {
+                                SettingsToggle(
+                                    title = stringResource(R.string.settings_search_shortcuts),
+                                    summary = stringResource(R.string.settings_search_shortcuts_summary),
+                                    enabled = settings.shortcutsEnabled,
+                                    onSetEnabled = onSetShortcutsEnabled
                                 )
                             }
                             item {

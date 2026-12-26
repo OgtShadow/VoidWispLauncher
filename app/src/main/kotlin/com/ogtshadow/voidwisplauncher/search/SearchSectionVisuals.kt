@@ -16,6 +16,7 @@ val SearchSection.labelResource: Int
         SearchSection.CONTACTS -> R.string.search_section_contacts
         SearchSection.CALENDAR -> R.string.search_section_calendar
         SearchSection.LAUNCHER -> R.string.search_section_launcher
+        SearchSection.SHORTCUTS -> R.string.search_section_shortcuts
         SearchSection.SETTINGS -> R.string.search_section_settings
         SearchSection.ACTIONS -> R.string.search_section_actions
     }
@@ -29,6 +30,7 @@ val SearchSection.iconResource: Int
         SearchSection.CONTACTS -> R.drawable.search_section_contacts
         SearchSection.CALENDAR -> R.drawable.search_section_calendar
         SearchSection.LAUNCHER -> R.drawable.search_section_launcher
+        SearchSection.SHORTCUTS -> R.drawable.search_section_shortcuts
         SearchSection.SETTINGS -> R.drawable.search_section_settings
         SearchSection.ACTIONS -> R.drawable.search_section_actions
     }

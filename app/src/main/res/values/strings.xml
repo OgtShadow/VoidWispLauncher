@@ -98,6 +98,8 @@
     <string name="settings_search_engine_error_key">Skrót to 1–10 cyfr lub liter bez polskich znaków.</string>
     <string name="settings_search_engine_error_key_taken">Ten skrót jest już zajęty.</string>
     <string name="settings_search_engine_error_template" formatted="false">Adres musi zaczynać się od https:// i mieć jedno %s.</string>
+    <string name="settings_search_shortcuts">Skróty aplikacji</string>
+    <string name="settings_search_shortcuts_summary">Czynności z aplikacji i rozmowy z komunikatorów. Działa, gdy VoidWisp jest domyślnym launcherem. Dane nie opuszczają telefonu.</string>
     <string name="settings_contacts_search">Kontakty w wynikach</string>
     <string name="settings_contacts_search_summary">Szukaj kontaktów po nazwie i numerze. Dane nie opuszczają telefonu.</string>
     <string name="settings_on">Włączone</string>
@@ -138,6 +140,7 @@
     <string name="day_yesterday">wczoraj</string>
     <string name="search_section_apps">Aplikacje</string>
     <string name="search_section_launcher">Launcher</string>
+    <string name="search_section_shortcuts">Skróty aplikacji</string>
     <string name="search_section_settings">Ustawienia telefonu</string>
     <string name="search_section_actions">Akcje</string>
     <string name="search_section_contacts">Kontakty</string>
@@ -152,6 +155,7 @@
     <string name="contact_open">Otwórz kontakt</string>
     <string name="contact_phone_with_type">%1$s %2$s</string>
     <string name="contacts_app_unavailable">Nie można otworzyć aplikacji kontaktów.</string>
+    <string name="shortcut_unavailable">Ten skrót nie jest już dostępny.</string>
     <string name="search_section_jump">Przejdź do: %1$s</string>
     <string name="launcher_action_settings">Ustawienia launchera</string>
     <string name="launcher_action_weather">Pogoda</string>

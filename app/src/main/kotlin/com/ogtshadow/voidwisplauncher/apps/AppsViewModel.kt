@@ -3,6 +3,7 @@ package com.ogtshadow.voidwisplauncher.apps
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -36,6 +37,7 @@ import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.LauncherActionSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
+import com.ogtshadow.voidwisplauncher.search.ShortcutSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SystemSettingsRepository
 import com.ogtshadow.voidwisplauncher.search.SystemSettingsSearchProvider
 import com.ogtshadow.voidwisplauncher.search.WebAddressSearchProvider
@@ -63,6 +65,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -120,6 +123,27 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     /** Bieżąca pogoda jednym zdaniem (`O7`); `null`, gdy nie ma czego pokazać. */
     private val weatherSummary = MutableStateFlow<String?>(null)
 
+    private val shortcutsRepository = AppShortcutsRepository(application, viewModelScope)
+
+    /** Skróty z nazwami aplikacji; bez ukrytych, żeby wyniki nie zdradzały ich rozmów (`H7`). */
+    private val shortcutEntries: StateFlow<List<AppShortcutEntry>> = combine(
+        shortcutsRepository.shortcuts,
+        _uiState.map { it.apps to it.hiddenApps }.distinctUntilChanged()
+    ) { shortcuts, (apps, hiddenApps) ->
+        val visibleApps = apps - hiddenApps.toSet()
+        appShortcutEntries(
+            shortcuts = shortcuts,
+            // Pakiet z kilkoma ikonami: zostaje pierwsza nazwa z listy.
+            appLabels = buildMap {
+                visibleApps.forEach { app ->
+                    putIfAbsent(ProfilePackage(app.componentName.packageName, app.profileSerial), app.label)
+                }
+            }
+        )
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     /** Wyszukiwarki z ustawień; zmiana przelicza wyniki dla prefiksu `!`. */
     private val searchEngines = MutableStateFlow(SearchEngineSettings())
 
@@ -171,6 +195,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     weatherSummary.value.takeIf { action == LauncherActionId.WEATHER }
                 }
             ),
+            ShortcutSearchProvider(shortcutsSource = { shortcutEntries.value }),
             SystemSettingsSearchProvider(
                 titleOf = { setting -> application.getString(setting.labelResource) },
                 isAvailable = systemSettingsRepository::isAvailable
@@ -200,7 +225,8 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         calendarRepository.events,
         searchMemoryRepository.memory,
         searchEngines,
-        weatherSummary
+        weatherSummary,
+        shortcutEntries
     )
 
     /**
@@ -247,6 +273,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             user: android.os.UserHandle,
             replacing: Boolean
         ) = onPackagesChanged(user, *packageNames)
+
+        override fun onShortcutsChanged(
+            packageName: String,
+            shortcuts: List<ShortcutInfo>,
+            user: android.os.UserHandle
+        ) = shortcutsRepository.onPackagesChanged(listOf(repository.profilePackage(packageName, user)))
     }
 
     init {
@@ -265,6 +297,14 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         contactsRepository.setActive(PermissionSource.CONTACTS in sources)
         calendarRepository.setActive(PermissionSource.CALENDAR in sources)
     }
+
+    fun setShortcutsEnabled(enabled: Boolean) = shortcutsRepository.setEnabled(enabled)
+
+    /** Launcher na ekranie; w tle skróty czekają z odczytem. */
+    fun setVisible(visible: Boolean) = shortcutsRepository.setVisible(visible)
+
+    /** Skróty daje system tylko domyślnemu launcherowi, a rolę można zmienić poza aplikacją. */
+    fun refreshShortcutAccess() = shortcutsRepository.refreshAccess()
 
     fun setSearchMemoryEnabled(learning: Boolean, history: Boolean) =
         searchMemoryRepository.setEnabled(learning, history)
@@ -343,6 +383,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private fun onPackagesChanged(user: android.os.UserHandle, vararg packageNames: String) {
         val packages = packageNames.map { repository.profilePackage(it, user) }
         _uiState.update { it.copy(packageRevisions = it.packageRevisions.withChanged(packages)) }
+        shortcutsRepository.onPackagesChanged(packages)
         // Sklep aktualizuje aplikacje seriami i każda zgłasza się osobno — wczytujemy raz, po ciszy.
         refreshApps(PACKAGE_EVENTS_DEBOUNCE_MILLIS)
     }
@@ -427,6 +468,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             is SearchResultPayload.AskAi -> askAi(payload.text)
             is SearchResultPayload.FillQuery -> setSearchQuery(payload.text)
             is SearchResultPayload.LauncherAction -> onLauncherAction(payload.id)
+            is SearchResultPayload.Shortcut -> performSearchAction(R.string.shortcut_unavailable) {
+                shortcutsRepository.launch(payload.packageName, payload.id, payload.profileSerial)
+            }
             is SearchResultPayload.SystemSetting ->
                 performSearchAction(R.string.system_setting_unavailable) {
                     systemSettingsRepository.open(payload.id)
