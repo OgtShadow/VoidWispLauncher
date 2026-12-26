@@ -538,6 +538,7 @@ private fun SettingsChoice(
             .heightIn(min = LauncherDimensions.minimumTouchTarget)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = LauncherSpacing.s),
+        horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.m),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {

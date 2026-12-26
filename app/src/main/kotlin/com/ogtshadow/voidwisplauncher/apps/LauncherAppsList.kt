@@ -420,6 +420,7 @@ private fun LauncherAppRow(
                     onClick = { onLaunchApp(app) },
                     onLongClick = { menuExpanded = true }
                 )
+                .wrapContentHeight(Alignment.CenterVertically)
                 .padding(horizontal = LauncherSpacing.s),
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
