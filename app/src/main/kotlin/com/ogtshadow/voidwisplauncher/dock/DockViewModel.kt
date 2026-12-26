@@ -116,14 +116,9 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
     private fun reconcileSlots() {
         if (!hasStoredSlots || !hasLoadedApps) return
 
-        val reconciledKeys = reconcileDockSlots(storedSlotKeys, availableApps.keys)
-        if (reconciledKeys != storedSlotKeys) {
-            storedSlotKeys = reconciledKeys
-            saveSlotKeys(reconciledKeys)
-        }
-
-        val slots = reconciledKeys.map { key -> key?.let(availableApps::get) }
-        val activeKeys = reconciledKeys.filterNotNull().toSet()
+        val visibleKeys = visibleDockSlots(storedSlotKeys, availableApps.keys)
+        val slots = visibleKeys.map { key -> key?.let(availableApps::get) }
+        val activeKeys = visibleKeys.filterNotNull().toSet()
         _uiState.update { current ->
             current.copy(
                 slots = slots,
@@ -153,17 +148,6 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
                     Log.e(TAG, "Unable to save dock layout", exception)
                     showError(R.string.dock_storage_error)
                 }
-            }
-        }
-    }
-
-    private fun saveSlotKeys(slotKeys: List<String?>) {
-        viewModelScope.launch {
-            try {
-                dockRepository.saveSlots(slotKeys)
-            } catch (exception: IOException) {
-                Log.e(TAG, "Unable to save reconciled dock layout", exception)
-                showError(R.string.dock_storage_error)
             }
         }
     }

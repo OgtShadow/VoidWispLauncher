@@ -22,7 +22,12 @@ fun removeDockApp(slots: List<String?>, slot: Int): List<String?>? {
     return slots.toMutableList().also { it[slot] = null }
 }
 
-fun reconcileDockSlots(
+/**
+ * Sloty do pokazania: aplikacja, której chwilowo nie ma (aktualizacja, wstrzymany profil służbowy,
+ * nieudane wczytanie listy), zostawia puste miejsce. Zapisany układ się nie zmienia, więc po
+ * powrocie aplikacja jest tam, gdzie była.
+ */
+fun visibleDockSlots(
     storedSlots: List<String?>,
     availableAppKeys: Set<String>
 ): List<String?> {

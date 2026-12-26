@@ -208,7 +208,8 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - długie przytrzymanie ikony na pasku pozwala ją usunąć albo przenieść do
   innego miejsca; przeniesienie na zajęte miejsce zamienia aplikacje miejscami;
 - po zamknięciu i ponownym uruchomieniu launchera układ paska zostaje zachowany;
-- po odinstalowaniu aplikacji jej miejsce na pasku staje się puste;
+- po odinstalowaniu aplikacji jej miejsce na pasku staje się puste, a po ponownej
+  instalacji (albo włączeniu profilu służbowego) aplikacja wraca na to miejsce;
 - podczas wyświetlania nowych ikon przewijanie listy pozostaje responsywne.
 
 ### Etap 6 — ręczny test ustawień i wyglądu

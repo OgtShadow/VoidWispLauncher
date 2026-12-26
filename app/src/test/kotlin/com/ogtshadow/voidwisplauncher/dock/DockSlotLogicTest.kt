@@ -32,12 +32,12 @@ class DockSlotLogicTest {
         }
 
         val removed = removeDockApp(slots, 0)
-        val reconciled = reconcileDockSlots(slots, setOf("mail"))
+        val visible = visibleDockSlots(slots, setOf("mail"))
 
         assertNull(removed?.get(0))
-        assertEquals("mail", reconciled[0])
-        assertNull(reconciled[1])
-        assertNull(reconciled[2])
+        assertEquals("mail", visible[0])
+        assertNull(visible[1])
+        assertNull(visible[2])
     }
 
     @Test
