@@ -74,12 +74,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun openCalendar() {
-        performHomeAction(R.string.calendar_app_unavailable) {
-            homeActionsRepository.openCalendar(System.currentTimeMillis())
-        }
-    }
-
     fun openWallpaperPicker() {
         performHomeAction(R.string.wallpaper_picker_unavailable) {
             homeActionsRepository.openWallpaperPicker(

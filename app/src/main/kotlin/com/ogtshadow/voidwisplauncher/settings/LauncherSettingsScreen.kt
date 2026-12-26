@@ -64,6 +64,7 @@ fun LauncherSettingsScreen(
     onRequestHomeRole: () -> Unit,
     onSetAiApp: (LauncherApp?) -> Unit,
     onSetWeatherApp: (LauncherApp?) -> Unit,
+    onSetCalendarApp: (LauncherApp?) -> Unit,
     onSetBackgroundPattern: (LauncherBackgroundPattern) -> Unit,
     onOpenUsageAccess: () -> Unit,
     onToggleSource: (PermissionSource) -> Unit,
@@ -82,6 +83,7 @@ fun LauncherSettingsScreen(
 ) {
     var selectingAiApp by remember { mutableStateOf(false) }
     var selectingWeatherApp by remember { mutableStateOf(false) }
+    var selectingCalendarApp by remember { mutableStateOf(false) }
     var editingTagsApp by remember { mutableStateOf<LauncherApp?>(null) }
     var addingSearchEngine by remember { mutableStateOf(false) }
     var editingSearchEngine by remember { mutableStateOf<SearchEngine?>(null) }
@@ -98,6 +100,10 @@ fun LauncherSettingsScreen(
         null
     }
     val selectedWeatherApp = settings.weatherAppKey?.let { selectedKey ->
+        apps.firstOrNull { it.stableKey == selectedKey }
+    }
+
+    val selectedCalendarApp = settings.calendarAppKey?.let { selectedKey ->
         apps.firstOrNull { it.stableKey == selectedKey }
     }
 
@@ -271,6 +277,18 @@ fun LauncherSettingsScreen(
                                         ),
                                     action = stringResource(R.string.settings_change),
                                     onClick = { selectingWeatherApp = true }
+                                )
+                            }
+                            item {
+                                SettingsChoice(
+                                    title = stringResource(R.string.settings_calendar_app),
+                                    summary = selectedCalendarApp?.label
+                                        ?: stringResource(
+                                            if (settings.calendarAppKey == null) R.string.settings_calendar_system
+                                            else R.string.settings_app_unavailable
+                                        ),
+                                    action = stringResource(R.string.settings_change),
+                                    onClick = { selectingCalendarApp = true }
                                 )
                             }
                         }
@@ -509,6 +527,23 @@ fun LauncherSettingsScreen(
                 selectingWeatherApp = false
             },
             onDismiss = { selectingWeatherApp = false }
+        )
+    }
+    if (selectingCalendarApp) {
+        AppSelectionDialog(
+            title = stringResource(R.string.settings_calendar_app),
+            apps = apps,
+            emptyMessage = stringResource(R.string.settings_no_apps),
+            clearLabel = stringResource(R.string.settings_calendar_system),
+            onSelect = { app ->
+                onSetCalendarApp(app)
+                selectingCalendarApp = false
+            },
+            onClear = {
+                onSetCalendarApp(null)
+                selectingCalendarApp = false
+            },
+            onDismiss = { selectingCalendarApp = false }
         )
     }
     editingTagsApp?.let { app ->

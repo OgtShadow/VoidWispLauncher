@@ -13,19 +13,26 @@ class HomeActionsRepository(context: Context) {
         launch(Intent(AlarmClock.ACTION_SHOW_ALARMS))
     }
 
-    fun openCalendar(timeMillis: Long) {
+    /** @param packageName aplikacja kalendarza; `null` — wybór należy do systemu. */
+    fun openCalendar(timeMillis: Long, packageName: String? = null) {
         val calendarUri = CalendarContract.CONTENT_URI.buildUpon()
             .appendPath("time")
             .appendPath(timeMillis.toString())
             .build()
-        launch(Intent(Intent.ACTION_VIEW, calendarUri))
+        launch(Intent(Intent.ACTION_VIEW, calendarUri).setPackage(packageName))
     }
 
     /** Czasy wystąpienia są konieczne: bez nich powtarzalne otwiera się na pierwszym dniu serii. */
-    fun openCalendarEvent(eventId: Long, beginMillis: Long, endMillis: Long) {
+    fun openCalendarEvent(
+        eventId: Long,
+        beginMillis: Long,
+        endMillis: Long,
+        packageName: String? = null
+    ) {
         val eventUri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
         launch(
             Intent(Intent.ACTION_VIEW, eventUri)
+                .setPackage(packageName)
                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, beginMillis)
                 .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endMillis)
         )

@@ -226,6 +226,10 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - można wybrać aplikację AI i zewnętrzną aplikację pogody; AI otrzymuje
   wyszukiwany tekst, a dotknięcie pogody uruchamia wybraną aplikację;
 - ustawienia pozwalają przywrócić domyślne AI i wbudowany ekran pogody;
+- Aplikacje → Domyślne → **Aplikacja kalendarza**: wybraną aplikację otwiera dotknięcie daty na
+  ekranie głównym i wyniki paska (`jutro`, wydarzenia). Gdy nie umie otworzyć konkretnego dnia,
+  po prostu się uruchamia, a wydarzenie otwiera wtedy kalendarz systemu; **Domyślna w systemie**
+  przywraca dotychczasowe działanie, tak samo jak odinstalowanie wybranej aplikacji;
 - przycisk domyślnego launchera pokazuje bieżący stan i otwiera systemowy wybór;
 - systemowa tapeta jest widoczna na ekranie głównym; trzy statyczne wzory
   launchera są rysowane nad nią cienkimi, neutralnymi liniami;

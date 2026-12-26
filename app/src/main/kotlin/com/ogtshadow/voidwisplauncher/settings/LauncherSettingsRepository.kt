@@ -21,6 +21,7 @@ private val Context.launcherSettingsDataStore by preferencesDataStore(
 data class StoredLauncherSettings(
     val aiAppKey: String?,
     val weatherAppKey: String?,
+    val calendarAppKey: String?,
     val backgroundPatternId: String?,
     val enabledSources: Set<PermissionSource>,
     val searchLearningEnabled: Boolean,
@@ -35,6 +36,7 @@ class LauncherSettingsRepository(context: Context) {
         StoredLauncherSettings(
             aiAppKey = preferences[AI_APP_KEY],
             weatherAppKey = preferences[WEATHER_APP_KEY],
+            calendarAppKey = preferences[CALENDAR_APP_KEY],
             backgroundPatternId = preferences[BACKGROUND_PATTERN],
             enabledSources = PermissionSource.entries.filterTo(mutableSetOf()) { source ->
                 preferences[source.preferenceKey] ?: false
@@ -54,6 +56,10 @@ class LauncherSettingsRepository(context: Context) {
 
     suspend fun setWeatherApp(stableKey: String?) {
         setString(WEATHER_APP_KEY, stableKey)
+    }
+
+    suspend fun setCalendarApp(stableKey: String?) {
+        setString(CALENDAR_APP_KEY, stableKey)
     }
 
     suspend fun setBackgroundPattern(patternId: String) {
@@ -123,6 +129,7 @@ class LauncherSettingsRepository(context: Context) {
     private companion object {
         val AI_APP_KEY = stringPreferencesKey("ai_app")
         val WEATHER_APP_KEY = stringPreferencesKey("weather_app")
+        val CALENDAR_APP_KEY = stringPreferencesKey("calendar_app")
         val BACKGROUND_PATTERN = stringPreferencesKey("background_pattern")
         val SEARCH_LEARNING_ENABLED = booleanPreferencesKey("search_learning_enabled")
         val SEARCH_HISTORY_ENABLED = booleanPreferencesKey("search_history_enabled")

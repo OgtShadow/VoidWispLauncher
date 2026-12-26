@@ -52,7 +52,7 @@
     <string name="settings_apps_heading">Aplikacje</string>
     <string name="settings_apps_summary">Domyślne aplikacje, tagi, ukryte i dane o użyciu</string>
     <string name="settings_apps_defaults">Domyślne</string>
-    <string name="settings_apps_defaults_summary">Aplikacje AI i pogody</string>
+    <string name="settings_apps_defaults_summary">Aplikacje AI, pogody i kalendarza</string>
     <string name="settings_app_tags_summary">Nazwy dodatkowe do wyszukiwania</string>
     <string name="settings_hidden_apps_summary">Lista ukrytych aplikacji</string>
     <string name="settings_home_summary">Domyślny launcher</string>
@@ -60,6 +60,8 @@
     <string name="settings_open">Otwórz</string>
     <string name="settings_ai_app">Aplikacja AI</string>
     <string name="settings_weather_app">Aplikacja pogody</string>
+    <string name="settings_calendar_app">Aplikacja kalendarza</string>
+    <string name="settings_calendar_system">Domyślna w systemie</string>
     <string name="settings_ai_fallback">Domyślnie: Gemini lub wybór systemowy</string>
     <string name="settings_app_unavailable">Wybrana aplikacja jest niedostępna.</string>
     <string name="settings_change">Zmień</string>

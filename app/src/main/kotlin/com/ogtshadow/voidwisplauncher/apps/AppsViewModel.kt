@@ -6,6 +6,7 @@ import android.content.pm.LauncherApps
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.os.Trace
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -108,6 +109,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private var refreshJob: Job? = null
     private var lastRefreshDay: Long? = null
     private var aiTargetPackage: String? = null
+    private var calendarApp: LauncherApp? = null
     private val searchTraceCookie = AtomicInteger()
 
     /** Bieżąca pogoda jednym zdaniem (`O7`); `null`, gdy nie ma czego pokazać. */
@@ -412,20 +414,59 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             }
             is SearchResultPayload.CalendarEvent ->
                 performSearchAction(R.string.calendar_app_unavailable) {
-                    homeActionsRepository.openCalendarEvent(
-                        payload.id,
-                        payload.beginMillis,
-                        payload.endMillis
-                    )
+                    openCalendarEvent(payload)
                 }
-            is SearchResultPayload.CalendarDay ->
-                performSearchAction(R.string.calendar_app_unavailable) {
-                    homeActionsRepository.openCalendar(calendarTimeMillis(payload.day))
-                }
+            is SearchResultPayload.CalendarDay -> openCalendar(payload.day)
             is SearchResultPayload.AddContact ->
                 performSearchAction(R.string.contacts_app_unavailable) {
                     contactActionsRepository.addContact(payload.number, payload.name)
                 }
+        }
+    }
+
+    /** Aplikacja kalendarza z ustawień; `null` — wybór należy do systemu. */
+    fun setCalendarApp(app: LauncherApp?) {
+        calendarApp = app
+    }
+
+    /**
+     * Kalendarz na wskazanym dniu: z daty na ekranie głównym i z wyników paska. Aplikacja, która
+     * nie umie otworzyć konkretnego dnia (albo jest z innego profilu), po prostu się uruchamia.
+     */
+    fun openCalendar(day: LocalDate = LocalDate.now()) =
+        performSearchAction(R.string.calendar_app_unavailable) {
+            val app = calendarApp
+            val timeMillis = calendarTimeMillis(day)
+            when {
+                app == null -> homeActionsRepository.openCalendar(timeMillis)
+                app.user != Process.myUserHandle() -> repository.launchApp(app)
+                else -> try {
+                    homeActionsRepository.openCalendar(timeMillis, app.componentName.packageName)
+                } catch (_: ActivityNotFoundException) {
+                    repository.launchApp(app)
+                }
+            }
+        }
+
+    /**
+     * Wydarzenia, którego wybrana aplikacja nie umie pokazać, nie zastępujemy jej ekranem
+     * głównym — otwiera je wtedy systemowy kalendarz.
+     */
+    private fun openCalendarEvent(event: SearchResultPayload.CalendarEvent) {
+        fun open(packageName: String?) = homeActionsRepository.openCalendarEvent(
+            event.id,
+            event.beginMillis,
+            event.endMillis,
+            packageName
+        )
+        val packageName = calendarApp
+            ?.takeIf { it.user == Process.myUserHandle() }
+            ?.componentName?.packageName
+        try {
+            open(packageName)
+        } catch (exception: ActivityNotFoundException) {
+            if (packageName == null) throw exception
+            open(packageName = null)
         }
     }
 

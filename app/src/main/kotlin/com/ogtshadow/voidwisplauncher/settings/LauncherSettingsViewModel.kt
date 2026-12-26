@@ -32,6 +32,7 @@ enum class LauncherBackgroundPattern(val storageId: String) {
 data class LauncherSettingsUiState(
     val aiAppKey: String? = null,
     val weatherAppKey: String? = null,
+    val calendarAppKey: String? = null,
     val backgroundPattern: LauncherBackgroundPattern = LauncherBackgroundPattern.MINIMAL,
     val sources: Map<PermissionSource, SourceState> = emptyMap(),
     val searchLearningEnabled: Boolean = true,
@@ -62,6 +63,7 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
                         it.copy(
                             aiAppKey = stored.aiAppKey,
                             weatherAppKey = stored.weatherAppKey,
+                            calendarAppKey = stored.calendarAppKey,
                             backgroundPattern = LauncherBackgroundPattern.fromStorageId(
                                 stored.backgroundPatternId
                             ),
@@ -88,6 +90,10 @@ class LauncherSettingsViewModel(application: Application) : AndroidViewModel(app
 
     fun setWeatherApp(app: LauncherApp?) {
         saveSetting { repository.setWeatherApp(app?.stableKey) }
+    }
+
+    fun setCalendarApp(app: LauncherApp?) {
+        saveSetting { repository.setCalendarApp(app?.stableKey) }
     }
 
     fun setBackgroundPattern(pattern: LauncherBackgroundPattern) {

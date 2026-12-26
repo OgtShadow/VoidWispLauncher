@@ -116,11 +116,15 @@ class MainActivity : ComponentActivity() {
             val weatherApp = settingsUiState.weatherAppKey?.let { selectedKey ->
                 appsUiState.apps.firstOrNull { it.stableKey == selectedKey }
             }
+            val calendarApp = settingsUiState.calendarAppKey?.let { selectedKey ->
+                appsUiState.apps.firstOrNull { it.stableKey == selectedKey }
+            }
             val weatherSummary = weatherSearchSummary(weatherUiState.widget)
             LaunchedEffect(settingsUiState.searchEngines) {
                 appsViewModel.setSearchEngines(settingsUiState.searchEngines)
             }
             LaunchedEffect(aiAppPackage) { appsViewModel.setAiTargetPackage(aiAppPackage) }
+            LaunchedEffect(calendarApp) { appsViewModel.setCalendarApp(calendarApp) }
             LaunchedEffect(weatherSummary) { appsViewModel.setWeatherSummary(weatherSummary) }
             LaunchedEffect(
                 settingsUiState.isLoading,
@@ -170,7 +174,7 @@ class MainActivity : ComponentActivity() {
                 loadContactPhones = appsViewModel::contactPhones,
                 onContactAction = appsViewModel::runContactAction,
                 onShowAlarms = homeViewModel::showAlarms,
-                onOpenCalendar = homeViewModel::openCalendar,
+                onOpenCalendar = { appsViewModel.openCalendar() },
                 onOpenWeatherApp = {
                     when {
                         settingsUiState.weatherAppKey == null ->
@@ -194,6 +198,7 @@ class MainActivity : ComponentActivity() {
                 onSetWeatherLocationNameEnabled = weatherViewModel::setLocationNameEnabled,
                 onSetAiApp = settingsViewModel::setAiApp,
                 onSetWeatherApp = settingsViewModel::setWeatherApp,
+                onSetCalendarApp = settingsViewModel::setCalendarApp,
                 onSetBackgroundPattern = settingsViewModel::setBackgroundPattern,
                 onToggleSource = ::toggleSource,
                 onOpenSourceAppSettings = ::openSourceAppSettings,
