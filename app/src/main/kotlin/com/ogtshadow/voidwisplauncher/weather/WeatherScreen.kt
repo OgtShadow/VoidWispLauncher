@@ -230,9 +230,12 @@ fun WeatherScreen(
                         } else if (result.refreshError != null) {
                             Text(
                                 stringResource(
-                                    if (result.refreshError == WeatherError.STORAGE_ERROR) {
-                                        R.string.weather_storage_error
-                                    } else R.string.weather_refresh_failed
+                                    when (result.refreshError) {
+                                        WeatherError.STORAGE_ERROR -> R.string.weather_storage_error
+                                        WeatherError.LOCATION_UNAVAILABLE ->
+                                            R.string.weather_location_unavailable
+                                        else -> R.string.weather_refresh_failed
+                                    }
                                 ),
                                 color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,

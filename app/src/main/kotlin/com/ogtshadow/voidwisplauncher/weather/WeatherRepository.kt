@@ -71,6 +71,22 @@ internal fun WeatherForecast.currentPrecipitation(now: Instant): Int? =
     hourly.firstOrNull { !it.time.isAfter(now) && now.isBefore(it.time.plus(1, ChronoUnit.HOURS)) }
         ?.precipitationProbability
 
+/**
+ * Zapisana prognoza widziana teraz: temperatura i stan nieba z godziny, która właśnie trwa, i dni
+ * dopiero nadchodzące. Bez tego prognoza sprzed kilku godzin pokazywałaby poranek po południu.
+ */
+internal fun WeatherForecast.asOf(now: Instant): WeatherForecast {
+    if (now.toEpochMilli() - updatedAtMillis < ChronoUnit.HOURS.duration.toMillis()) return this
+    val hour = hourly.firstOrNull { !it.time.isAfter(now) && now.isBefore(it.time.plus(1, ChronoUnit.HOURS)) }
+    val today = now.atZone(timezone).toLocalDate()
+    return copy(
+        temperatureCelsius = hour?.temperatureCelsius ?: temperatureCelsius,
+        weatherCode = hour?.weatherCode ?: weatherCode,
+        isDay = hour?.isDay ?: isDay,
+        daily = daily.filter { it.date > today }
+    )
+}
+
 internal fun WeatherForecast.widgetPrecipitation(now: Instant): Int? =
     currentPrecipitation(now)?.takeIf { it > 10 }
 

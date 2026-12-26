@@ -156,12 +156,13 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    przedziale. W starszej zapisanej prognozie dane godzinowe mogą być niedostępne
    do następnej aktualizacji. Widget pokazuje bieżącą lokalizację i odświeża się po
    powrocie do launchera oraz po włączeniu ekranu, gdy launcher jest aktywny.
-   Jeśli nie uda się ustalić lokalizacji telefonu, pobiera pogodę dla pierwszej
-   ulubionej miejscowości i pokazuje jej nazwę. Bez ulubionych wyświetla błąd
-   lokalizacji. Bez uprawnienia do lokalizacji widget i ekran pogody również
-   pokazują pierwszą ulubioną miejscowość, a ekran pogody dodatkowo wyjaśnia
-   brak zgody i ma przycisk **Zezwól na dostęp**. Bez ulubionych zostaje sam
-   komunikat o zgodzie.
+   Jeśli nie uda się ustalić lokalizacji telefonu, nie ma na nią zgody albo nie
+   ma internetu, zostaje ostatnia prognoza bieżącej lokalizacji, o ile nie jest
+   starsza niż 12 godzin. Dopiero potem pokazuje się pierwsza ulubiona
+   miejscowość ze swoją nazwą, a bez ulubionych starsza zapisana prognoza albo
+   błąd. Zapisana prognoza pokazuje temperaturę i stan nieba przewidziane na
+   bieżącą godzinę, nie te z chwili zapisu. Przy braku zgody ekran pogody ma
+   też przycisk **Zezwól na dostęp**.
    Ostatnia prognoza bieżącej lokalizacji oraz prognozy ulubionych miejscowości
    są wyświetlane z pamięci podczas odświeżania; zapisane dane i ewentualny
    błąd aktualizacji są oznaczone. Ekran pogody pokazuje też czas zapisu.
@@ -170,9 +171,10 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    Opcja **Ustal nazwę miejscowości** wymaga osobnej zgody: Android może
    przesłać przybliżone współrzędne do swojego dostawcy geokodowania. Opcję
    można wyłączyć na ekranie pogody, co usuwa zapisaną nazwę.
-5. Po pobraniu prognozy dla ulubionej lokalizacji wyłącz internet i wróć do
-   launchera: widget powinien wyświetlić zapisaną prognozę pierwszej ulubionej
-   lokalizacji. Ekran pogody podaje czas zapisanej prognozy. Bez zapisanej
+5. Po pobraniu prognozy dla bieżącej lokalizacji wyłącz internet albo lokalizację
+   w telefonie i wróć do launchera: widget dalej pokazuje bieżącą lokalizację
+   z napisem „Zapisana", a nie pierwszą ulubioną. Po 12 godzinach pokazuje zapisaną
+   prognozę pierwszej ulubionej lokalizacji. Ekran pogody podaje czas zapisanej prognozy. Bez zapisanej
    prognozy pojawia się komunikat, a bez żadnych ulubionych — czerwone `404`.
    Po teście przywróć ustawienia łączności.
 

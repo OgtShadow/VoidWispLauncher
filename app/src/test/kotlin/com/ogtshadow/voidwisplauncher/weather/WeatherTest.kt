@@ -18,6 +18,7 @@ class WeatherTest {
     private val first = WeatherLocation("1", "Pierwsza", 52.0, 21.0)
     private val second = WeatherLocation("2", "Druga", 53.0, 22.0)
     private val forecast = WeatherForecast(3.0, 0, true, emptyList(), 123L)
+    private val now = Instant.parse("2026-12-26T12:00:00Z")
 
     @Test
     fun unavailableLocationUsesFirstFavorite() = runBlocking {
@@ -104,13 +105,13 @@ class WeatherTest {
         )
         assertEquals(
             WeatherResult.Available("Miejscowość", forecast, cached = true),
-            cachedCurrentWeather(stored)
+            cachedCurrentWeather(stored, now)
         )
         assertEquals(
             WeatherResult.Available(null, forecast, cached = true),
-            cachedCurrentWeather(stored.copy(locationNameEnabled = false))
+            cachedCurrentWeather(stored.copy(locationNameEnabled = false), now)
         )
-        assertEquals(null, cachedCurrentWeather(StoredWeather(emptyList(), emptyMap())))
+        assertEquals(null, cachedCurrentWeather(StoredWeather(emptyList(), emptyMap()), now))
     }
 
     @Test
@@ -143,7 +144,7 @@ class WeatherTest {
     fun offlineWithoutFavoritesShows404State() {
         assertEquals(
             WeatherResult.Error(WeatherError.NO_FAVORITES),
-            offlineWeather(StoredWeather(emptyList(), emptyMap()))
+            offlineWeather(StoredWeather(emptyList(), emptyMap()), now)
         )
     }
 
@@ -151,7 +152,7 @@ class WeatherTest {
     fun offlineUsesFirstFavoriteAndMarksItsForecastCached() {
         assertEquals(
             WeatherResult.Available(first.name, forecast, cached = true),
-            offlineWeather(StoredWeather(listOf(first, second), mapOf(first.id to forecast)))
+            offlineWeather(StoredWeather(listOf(first, second), mapOf(first.id to forecast)), now)
         )
     }
 
@@ -159,7 +160,7 @@ class WeatherTest {
     fun offlineDoesNotSubstituteAnotherFavoritesForecast() {
         assertEquals(
             WeatherResult.Error(WeatherError.OFFLINE_NO_CACHE),
-            offlineWeather(StoredWeather(listOf(first, second), mapOf(second.id to forecast)))
+            offlineWeather(StoredWeather(listOf(first, second), mapOf(second.id to forecast)), now)
         )
     }
 
@@ -392,13 +393,13 @@ class WeatherTest {
     fun firstFavoriteCachedWeatherUsesOnlyTheFirstFavorite() {
         assertEquals(
             WeatherResult.Available(first.name, forecast, cached = true),
-            firstFavoriteCachedWeather(StoredWeather(listOf(first, second), mapOf(first.id to forecast)))
+            firstFavoriteCachedWeather(StoredWeather(listOf(first, second), mapOf(first.id to forecast)), now)
         )
         assertEquals(
             null,
-            firstFavoriteCachedWeather(StoredWeather(listOf(first, second), mapOf(second.id to forecast)))
+            firstFavoriteCachedWeather(StoredWeather(listOf(first, second), mapOf(second.id to forecast)), now)
         )
-        assertEquals(null, firstFavoriteCachedWeather(StoredWeather(emptyList(), emptyMap())))
+        assertEquals(null, firstFavoriteCachedWeather(StoredWeather(emptyList(), emptyMap()), now))
     }
 
     @Test
@@ -413,5 +414,103 @@ class WeatherTest {
             WeatherResult.Error(WeatherError.LOCATION_UNAVAILABLE),
             withLocationPermissionNotice(WeatherResult.Error(WeatherError.LOCATION_UNAVAILABLE))
         )
+    }
+
+    private fun forecastFrom(hoursAgo: Long) =
+        forecast.copy(updatedAtMillis = now.minusSeconds(hoursAgo * 3600).toEpochMilli())
+
+    private fun storedWithCurrent(hoursAgo: Long, locations: List<WeatherLocation> = listOf(first)) =
+        StoredWeather(
+            locations = locations,
+            cachedForecasts = mapOf(
+                CURRENT_LOCATION_ID to forecastFrom(hoursAgo),
+                first.id to forecast
+            )
+        )
+
+    private fun withoutLocation(stored: StoredWeather, onCached: (WeatherResult.Available) -> Unit = {}) =
+        runBlocking {
+            weatherWithoutLocation(stored, now, WeatherError.LOCATION_UNAVAILABLE, onCached) { forecast }
+        }
+
+    @Test
+    fun recentCurrentForecastIsKeptInsteadOfTheFirstFavorite() {
+        val stored = storedWithCurrent(hoursAgo = 12)
+
+        assertEquals(
+            WeatherResult.Available(
+                null,
+                forecastFrom(hoursAgo = 12),
+                cached = true,
+                refreshError = WeatherError.LOCATION_UNAVAILABLE
+            ),
+            withoutLocation(stored, onCached = { throw AssertionError("Favorite should not be shown") })
+        )
+        assertEquals(
+            WeatherResult.Available(null, forecastFrom(hoursAgo = 12), cached = true),
+            offlineWeather(stored, now)
+        )
+    }
+
+    @Test
+    fun oldCurrentForecastGivesWayToTheFirstFavorite() {
+        val stored = storedWithCurrent(hoursAgo = 13)
+        val shown = mutableListOf<WeatherResult.Available>()
+
+        assertEquals(
+            WeatherResult.Available(first.name, forecast, cached = false),
+            withoutLocation(stored, onCached = shown::add)
+        )
+        assertEquals(listOf(WeatherResult.Available(first.name, forecast, cached = true)), shown)
+        assertEquals(
+            WeatherResult.Available(first.name, forecast, cached = true),
+            offlineWeather(stored, now)
+        )
+    }
+
+    @Test
+    fun oldCurrentForecastIsStillBetterThanAnError() {
+        val stored = storedWithCurrent(hoursAgo = 30, locations = emptyList())
+        val old = WeatherResult.Available(null, forecastFrom(hoursAgo = 30), cached = true)
+
+        assertEquals(old, offlineWeather(stored, now))
+        assertEquals(old.copy(refreshError = WeatherError.LOCATION_UNAVAILABLE), withoutLocation(stored))
+    }
+
+    @Test
+    fun withoutAnyForecastMissingLocationIsReported() {
+        assertEquals(
+            WeatherResult.Error(WeatherError.LOCATION_UNAVAILABLE),
+            withoutLocation(StoredWeather(emptyList(), emptyMap()))
+        )
+    }
+
+    @Test
+    fun savedForecastShowsTheCurrentHourAndOnlyComingDays() {
+        val today = LocalDate.of(2026, 12, 26)
+        val saved = forecastFrom(hoursAgo = 5).copy(
+            daily = listOf(today, today.plusDays(1)).map { DailyWeather(it, 0, 5.0, 1.0) },
+            hourly = listOf(
+                HourlyWeather(now.minusSeconds(3600), 4.0, 1, true, 0),
+                HourlyWeather(now, 7.5, 61, false, 80)
+            )
+        )
+
+        val shown = saved.asOf(now.plusSeconds(600))
+
+        assertEquals(7.5, shown.temperatureCelsius, 0.0)
+        assertEquals(61, shown.weatherCode)
+        assertEquals(false, shown.isDay)
+        assertEquals(listOf(today.plusDays(1)), shown.daily.map(DailyWeather::date))
+        assertEquals(saved.updatedAtMillis, shown.updatedAtMillis)
+    }
+
+    @Test
+    fun freshForecastIsShownAsReceived() {
+        val fresh = forecastFrom(hoursAgo = 0).copy(
+            hourly = listOf(HourlyWeather(now, 7.5, 61, false, 80))
+        )
+
+        assertEquals(fresh, fresh.asOf(now.plusSeconds(600)))
     }
 }

@@ -966,10 +966,11 @@ private fun LauncherHeader(
                                 )
                             }
                             Spacer(modifier = Modifier.height(LauncherSpacing.xs))
-                            // Brak zgody na lokalizację to nie błąd odświeżenia: widget pokazuje
-                            // wtedy ulubioną lokalizację, a prośba o zgodę jest na ekranie pogody.
+                            // Brak lokalizacji to nie błąd odświeżenia: widget pokazuje wtedy
+                            // zapisaną albo ulubioną, a powód jest na ekranie pogody.
                             val refreshFailed = weather.refreshError != null &&
-                                weather.refreshError != WeatherError.LOCATION_PERMISSION
+                                weather.refreshError != WeatherError.LOCATION_PERMISSION &&
+                                weather.refreshError != WeatherError.LOCATION_UNAVAILABLE
                             if (weather.cached) {
                                 Text(
                                     stringResource(

@@ -16,6 +16,8 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
+import java.time.Duration
+import java.time.Instant
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -65,12 +67,45 @@ data class WeatherUiState(
     val locationNameError: Boolean = false
 )
 
-internal fun offlineWeather(stored: StoredWeather): WeatherResult {
-    val first = stored.locations.firstOrNull()
-        ?: return WeatherResult.Error(WeatherError.NO_FAVORITES)
-    val forecast = stored.cachedForecasts[first.id]
-        ?: return WeatherResult.Error(WeatherError.OFFLINE_NO_CACHE)
-    return WeatherResult.Available(first.name, forecast, cached = true)
+/** Tak długo zapisana prognoza bieżącej lokalizacji jest lepsza niż pogoda z innego miejsca. */
+internal val currentWeatherBackupMaxAge: Duration = Duration.ofHours(12)
+
+/** Zapisana prognoza bieżącej lokalizacji, o ile nie jest starsza niż [currentWeatherBackupMaxAge]. */
+internal fun recentCurrentWeather(stored: StoredWeather, now: Instant): WeatherResult.Available? =
+    cachedCurrentWeather(stored, now)?.takeIf {
+        now.toEpochMilli() - it.forecast.updatedAtMillis <= currentWeatherBackupMaxAge.toMillis()
+    }
+
+/**
+ * Pogoda z pamięci, gdy nie ma internetu: świeży zapis bieżącej lokalizacji, potem pierwsza
+ * ulubiona, a na końcu stary zapis bieżącej lokalizacji — lepszy niż sam błąd, bo ma podany czas.
+ */
+internal fun offlineWeather(stored: StoredWeather, now: Instant): WeatherResult =
+    recentCurrentWeather(stored, now)
+        ?: firstFavoriteCachedWeather(stored, now)
+        ?: cachedCurrentWeather(stored, now)
+        ?: WeatherResult.Error(
+            if (stored.locations.isEmpty()) WeatherError.NO_FAVORITES else WeatherError.OFFLINE_NO_CACHE
+        )
+
+/**
+ * Pogoda, gdy jest internet, ale nie ma lokalizacji telefonu ([reason]: brak zgody albo nie udało
+ * się jej ustalić). Do pierwszej ulubionej przechodzimy dopiero bez świeżego zapisu bieżącej
+ * lokalizacji; [onCached] dostaje jej zapisaną prognozę, zanim przyjdzie nowa.
+ */
+internal suspend fun weatherWithoutLocation(
+    stored: StoredWeather,
+    now: Instant,
+    reason: WeatherError,
+    onCached: (WeatherResult.Available) -> Unit,
+    fetchForecast: suspend (WeatherLocation) -> WeatherForecast
+): WeatherResult {
+    recentCurrentWeather(stored, now)?.let { return it.copy(refreshError = reason) }
+    if (stored.locations.isEmpty()) {
+        return weatherWithRefreshError(cachedCurrentWeather(stored, now), reason)
+    }
+    firstFavoriteCachedWeather(stored, now)?.let(onCached)
+    return fallbackWeather(stored.locations, fetchForecast)
 }
 
 internal suspend fun fallbackWeather(
@@ -106,20 +141,20 @@ internal suspend fun <T : Any> firstAvailableLocation(
     }
 }
 
-internal fun cachedCurrentWeather(stored: StoredWeather): WeatherResult.Available? =
+internal fun cachedCurrentWeather(stored: StoredWeather, now: Instant): WeatherResult.Available? =
     stored.cachedForecasts[CURRENT_LOCATION_ID]?.let {
         WeatherResult.Available(
             if (stored.locationNameEnabled) stored.currentLocationName else null,
-            it,
+            it.asOf(now),
             cached = true
         )
     }
 
 /** Zapisana prognoza pierwszej ulubionej lokalizacji, jeśli jest w cache. */
-internal fun firstFavoriteCachedWeather(stored: StoredWeather): WeatherResult.Available? {
+internal fun firstFavoriteCachedWeather(stored: StoredWeather, now: Instant): WeatherResult.Available? {
     val favorite = stored.locations.firstOrNull() ?: return null
     return stored.cachedForecasts[favorite.id]?.let {
-        WeatherResult.Available(favorite.name, it, cached = true)
+        WeatherResult.Available(favorite.name, it.asOf(now), cached = true)
     }
 }
 
@@ -188,36 +223,43 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                     locationNameEnabled = stored.locationNameEnabled
                 )
             }
+            val now = Instant.now()
             var cached: WeatherResult.Available? = null
             val result = try {
                 if (!hasInternet()) {
-                    offlineWeather(stored)
+                    offlineWeather(stored, now)
                 } else if (!hasLocationPermission()) {
-                    if (stored.locations.isEmpty()) {
-                        WeatherResult.Error(WeatherError.LOCATION_PERMISSION)
-                    } else {
-                        cached = firstFavoriteCachedWeather(stored)
-                        cached?.let { publishCurrent(withLocationPermissionNotice(it)) }
-                        withLocationPermissionNotice(
-                            fallbackWeather(stored.locations) {
-                                repository.fetchForecast(it, cache = true)
-                            }
+                    withLocationPermissionNotice(
+                        weatherWithoutLocation(
+                            stored = stored,
+                            now = now,
+                            reason = WeatherError.LOCATION_PERMISSION,
+                            onCached = {
+                                cached = it
+                                publishCurrent(withLocationPermissionNotice(it))
+                            },
+                            fetchForecast = { repository.fetchForecast(it, cache = true) }
                         )
-                    }
+                    )
                 } else {
-                    cached = cachedCurrentWeather(stored)
+                    cached = cachedCurrentWeather(stored, now)
                     cached?.let(::publishCurrent)
                     val location = currentLocation()
                     if (location == null) {
                         _state.update { it.copy(locationNameError = false) }
                         if (hasInternet()) {
-                            cached = firstFavoriteCachedWeather(stored)
-                            cached?.let(::publishCurrent)
-                            fallbackWeather(stored.locations) {
-                                repository.fetchForecast(it, cache = true)
-                            }
+                            weatherWithoutLocation(
+                                stored = stored,
+                                now = now,
+                                reason = WeatherError.LOCATION_UNAVAILABLE,
+                                onCached = {
+                                    cached = it
+                                    publishCurrent(it)
+                                },
+                                fetchForecast = { repository.fetchForecast(it, cache = true) }
+                            )
                         } else {
-                            offlineWeather(stored)
+                            offlineWeather(stored, now)
                         }
                     } else {
                         coroutineScope {
@@ -245,7 +287,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 weatherWithRefreshError(cached, WeatherError.STORAGE_ERROR)
             } catch (exception: IOException) {
                 if (hasInternet()) weatherWithRefreshError(cached, WeatherError.SERVICE_UNAVAILABLE)
-                else offlineWeather(stored)
+                else offlineWeather(stored, now)
             } catch (exception: JSONException) {
                 WeatherResult.Error(WeatherError.STORAGE_ERROR)
             } catch (exception: SecurityException) {
@@ -284,7 +326,7 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 }
             ) { repository.load() }
             val cached = stored.cachedForecasts[location.id]?.let {
-                WeatherResult.Available(location.name, it, cached = true)
+                WeatherResult.Available(location.name, it.asOf(Instant.now()), cached = true)
             }
             cached?.let { available ->
                 _state.update { current ->
