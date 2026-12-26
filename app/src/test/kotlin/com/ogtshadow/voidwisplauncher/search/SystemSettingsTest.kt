@@ -89,6 +89,7 @@ class SystemSettingsTest {
         assertEquals(LauncherActionId.entries.size + SystemSettingId.entries.size, all.size)
         assertEquals(SearchSection.LAUNCHER, all.first().section)
         assertEquals(SearchSection.SETTINGS, all.last().section)
-        assertTrue(registry.search(SearchQuery.of("ekran")).count { it.section == SearchSection.SETTINGS } <= 3)
+        val screens = registry.search(SearchQuery.of("ekran")).count { it.section == SearchSection.SETTINGS }
+        assertTrue(screens in 4..SECTION_RESULT_LIMIT)
     }
 }

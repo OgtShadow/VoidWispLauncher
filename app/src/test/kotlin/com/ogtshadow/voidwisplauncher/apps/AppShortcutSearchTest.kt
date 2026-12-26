@@ -93,10 +93,10 @@ class AppShortcutSearchTest {
         assertEquals(SearchResultPayload.Shortcut("p.camera", "camera-Zrób selfie", 0), result.payload)
         assertFalse(provider.isSlow)
 
-        val many = appShortcutEntries(List(9) { shortcut("chat", "Rozmowa $it") }, labels)
+        val many = appShortcutEntries(List(20) { shortcut("chat", "Rozmowa $it") }, labels)
         val limited = SearchProviderRegistry(listOf(ShortcutSearchProvider { many }))
             .search(SearchQuery.of("rozmowa"))
-        assertEquals(3, limited.size)
+        assertEquals(15, limited.size)
         assertTrue(limited.all { it.section == SearchSection.SHORTCUTS })
     }
 

@@ -442,7 +442,7 @@ Z włączonymi kontaktami:
 
 - `jan`, `kow`, `jan k`, `jk` (inicjały) znajdują „Jan Kowalski"; polskie znaki i `ł` są
   dopasowywane bez nich (`lukasz` → „Łukasz"); jedna litera nie pokazuje kontaktów;
-- najwyżej 3 kontakty; ulubione (gwiazdka) wyżej przy tym samym dopasowaniu;
+- najwyżej 15 kontaktów; ulubione (gwiazdka) wyżej przy tym samym dopasowaniu;
 - dotknięcie kontaktu i klawisz wyszukiwania przy kontakcie jako pierwszym wyniku otwierają
   kartę kontaktu; pole się czyści;
 - przytrzymanie: **Zadzwoń**, **SMS**, **Otwórz kontakt**; kontakt bez numeru ma tylko
@@ -471,14 +471,14 @@ Adresy stron:
 Ustawienia telefonu:
 
 - `wifi`, `bateria`, `głośność`, `ciemny`, `gps`, `nfc`, `domyślne` (od 3 liter) → wiersz w sekcji
-  **Ustawienia telefonu** otwiera właściwy ekran; najwyżej 3 wyniki;
+  **Ustawienia telefonu** otwiera właściwy ekran; najwyżej 15 wyników;
 - samo `>` pokazuje akcje launchera, a wyżej wszystkie ustawienia telefonu. Przejdź całą listę
   i sprawdź, czy każdy wiersz otwiera swój ekran; brakujące ekrany nie powinny być widoczne.
 
 Skróty aplikacji (VoidWisp musi być domyślnym launcherem):
 
 - `selfie`, `nowa rozmowa` → skrót z nazwą aplikacji w drugiej linii; dotknięcie otwiera to miejsce;
-- sama nazwa aplikacji (`aparat`) i `aparat selfie` też pokazują skróty, najwyżej 3;
+- sama nazwa aplikacji (`aparat`) i `aparat selfie` też pokazują skróty, najwyżej 15;
 - imię z komunikatora: kontakt jest pierwszy, a rozmowa niżej, jeśli aplikacja ją udostępnia;
 - skróty ukrytej aplikacji się nie pokazują;
 - po nowej rozmowie w komunikatorze i powrocie na ekran główny jej skrót jest w wynikach;
@@ -548,7 +548,7 @@ Pomiar wydajności: benchmark `searchTypingMatch` / `searchTypingTypo` (Etap 7) 
   jutro** otwiera aplikację kalendarza na tym dniu; działa bez żadnej zgody;
 - Ustawienia → Wyszukiwanie → **Kalendarz w wynikach** (domyślnie wyłączone): włączenie pyta
   o zgodę; odmowa, odmowa na stałe i odebranie zgody w systemie działają tak jak przy kontaktach;
-- po włączeniu `jutro` pokazuje do trzech wydarzeń z godziną i miejscem; całodniowe są po tych
+- po włączeniu `jutro` pokazuje do 15 wydarzeń z godziną i miejscem; całodniowe są po tych
   z godziną; `dziś` pomija zakończone;
 - wydarzenie całodniowe (np. urodziny) jest tylko w swoim dniu, także po zmianie strefy telefonu;
 - odrzucone zaproszenia i kalendarze ukryte w systemie się nie pokazują;

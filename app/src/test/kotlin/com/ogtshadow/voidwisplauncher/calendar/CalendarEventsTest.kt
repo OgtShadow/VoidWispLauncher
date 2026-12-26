@@ -53,11 +53,10 @@ class CalendarEventsTest {
     @Test
     fun allDayEventsComeAfterTimedOnesWithinTheLimit() {
         assertEquals(
-            listOf(1L, 2L, 3L),
+            (1L..15L).toList(),
             idsOn(
                 today.plusDays(1),
-                allDay(3, today.plusDays(1)),
-                allDay(4, today.plusDays(1)),
+                *(3L..20L).map { allDay(it, today.plusDays(1)) }.toTypedArray(),
                 timed(2, today.plusDays(1).atTime(15, 0), today.plusDays(1).atTime(16, 0)),
                 timed(1, today.plusDays(1).atTime(8, 0), today.plusDays(1).atTime(9, 0))
             )

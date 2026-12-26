@@ -4,6 +4,7 @@ import com.ogtshadow.voidwisplauncher.apps.AppSearchMatch
 import com.ogtshadow.voidwisplauncher.apps.appSearchMatch
 import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
 import com.ogtshadow.voidwisplauncher.apps.searchWords
+import com.ogtshadow.voidwisplauncher.search.SECTION_RESULT_LIMIT
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -11,7 +12,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /** Ile wydarzeń najwyżej trafia do wyników jednego zapytania. */
-const val CALENDAR_EVENT_LIMIT = 3
+const val CALENDAR_EVENT_LIMIT = SECTION_RESULT_LIMIT
 
 private const val MIN_TITLE_QUERY_LENGTH = 3
 
@@ -80,7 +81,7 @@ data class CalendarEvent(
 
 /**
  * Wydarzenia dnia (`T1`): niezakończone, od najbliższego; całodniowe po tych z godziną, żeby święta
- * i urodziny nie wypchnęły spotkań z trzech miejsc.
+ * i urodziny nie wyprzedzały spotkań.
  */
 fun calendarEventsOn(
     events: List<CalendarEvent>,

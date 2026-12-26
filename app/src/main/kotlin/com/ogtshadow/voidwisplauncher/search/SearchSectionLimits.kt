@@ -5,6 +5,12 @@ import com.ogtshadow.voidwisplauncher.contacts.CONTACT_RESULT_LIMIT
 import com.ogtshadow.voidwisplauncher.contacts.NumberActionId
 
 /**
+ * Limit sekcji pomocniczych. Między sekcjami przeskakuje się paskiem kategorii, więc limit tylko
+ * chroni przed bardzo długą listą, a nie pilnuje miejsca na ekranie.
+ */
+const val SECTION_RESULT_LIMIT = 15
+
+/**
  * Ile wyników z danej sekcji trafia na listę. Brak wpisu znaczy „bez limitu".
  *
  * Aplikacje celowo nie mają limitu — pasek zastępuje pełną listę aplikacji, więc obcinanie jej
@@ -17,9 +23,9 @@ val defaultSectionLimits: Map<SearchSection, Int> = mapOf(
     SearchSection.CONTACTS to CONTACT_RESULT_LIMIT + NumberActionId.entries.size,
     // Ostatnie miejsce to wiersz „Otwórz kalendarz", który ma się zmieścić zawsze.
     SearchSection.CALENDAR to CALENDAR_EVENT_LIMIT + 1,
-    SearchSection.LAUNCHER to 3,
-    SearchSection.SHORTCUTS to 3,
-    SearchSection.SETTINGS to 3,
+    SearchSection.LAUNCHER to SECTION_RESULT_LIMIT,
+    SearchSection.SHORTCUTS to SECTION_RESULT_LIMIT,
+    SearchSection.SETTINGS to SECTION_RESULT_LIMIT,
     SearchSection.ACTIONS to 4
 )
 

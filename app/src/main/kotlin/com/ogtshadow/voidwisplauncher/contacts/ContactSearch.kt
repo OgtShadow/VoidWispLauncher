@@ -4,6 +4,7 @@ import com.ogtshadow.voidwisplauncher.apps.AppSearchMatch
 import com.ogtshadow.voidwisplauncher.apps.appSearchMatch
 import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
 import com.ogtshadow.voidwisplauncher.apps.searchWords
+import com.ogtshadow.voidwisplauncher.search.SECTION_RESULT_LIMIT
 import java.text.Collator
 import java.util.Locale
 
@@ -46,7 +47,7 @@ data class ContactEntry(
 }
 
 /** Ile kontaktów najwyżej trafia do wyników jednego zapytania. */
-const val CONTACT_RESULT_LIMIT = 3
+const val CONTACT_RESULT_LIMIT = SECTION_RESULT_LIMIT
 
 /** Jedna litera pasowałaby do połowy książki adresowej. */
 private const val MIN_CONTACT_QUERY_LENGTH = 2

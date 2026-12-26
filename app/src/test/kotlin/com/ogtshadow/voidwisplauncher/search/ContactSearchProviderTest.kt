@@ -112,14 +112,14 @@ class ContactSearchProviderTest {
 
     @Test
     fun registryKeepsActionRowsBelowFullContactResults() = runBlocking {
-        val many = (1L..10L).map { contact(it, "Jan $it", phones = listOf("600 000 0${it.toString().padStart(2, '0')}")) }
+        val many = (1L..20L).map { contact(it, "Jan $it", phones = listOf("600 000 0${it.toString().padStart(2, '0')}")) }
         val registry = SearchProviderRegistry(
             listOf(ContactSearchProvider(texts = texts, contactsSource = { many }))
         )
 
         val ids = registry.search(SearchQuery.of("600 000")).map(SearchResult::id)
 
-        assertEquals(5, ids.size)
+        assertEquals(17, ids.size)
         assertEquals(listOf("number:dial", "number:add"), ids.takeLast(2))
     }
 }
