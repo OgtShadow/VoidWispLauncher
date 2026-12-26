@@ -36,6 +36,8 @@ import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.LauncherActionSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
+import com.ogtshadow.voidwisplauncher.search.SystemSettingsRepository
+import com.ogtshadow.voidwisplauncher.search.SystemSettingsSearchProvider
 import com.ogtshadow.voidwisplauncher.search.WebAddressSearchProvider
 import com.ogtshadow.voidwisplauncher.search.WebSearchProvider
 import com.ogtshadow.voidwisplauncher.search.WebSearchTexts
@@ -103,6 +105,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     private val contactsRepository = ContactsRepository(application)
     private val calendarRepository = CalendarRepository(application)
     private val homeActionsRepository = HomeActionsRepository(application)
+    private val systemSettingsRepository = SystemSettingsRepository(application)
     private val searchMemoryRepository = SearchMemoryRepository(application)
     val searchMemory = searchMemoryRepository.memory
     private val zoneCityRepository = ZoneCityRepository()
@@ -167,6 +170,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                 subtitleOf = { action ->
                     weatherSummary.value.takeIf { action == LauncherActionId.WEATHER }
                 }
+            ),
+            SystemSettingsSearchProvider(
+                titleOf = { setting -> application.getString(setting.labelResource) },
+                isAvailable = systemSettingsRepository::isAvailable
             ),
             WebSearchProvider(
                 texts = WebSearchTexts(
@@ -420,6 +427,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             is SearchResultPayload.AskAi -> askAi(payload.text)
             is SearchResultPayload.FillQuery -> setSearchQuery(payload.text)
             is SearchResultPayload.LauncherAction -> onLauncherAction(payload.id)
+            is SearchResultPayload.SystemSetting ->
+                performSearchAction(R.string.system_setting_unavailable) {
+                    systemSettingsRepository.open(payload.id)
+                }
             is SearchResultPayload.Contact -> performSearchAction(R.string.contacts_app_unavailable) {
                 contactActionsRepository.openContact(payload.id, payload.lookupKey)
             }

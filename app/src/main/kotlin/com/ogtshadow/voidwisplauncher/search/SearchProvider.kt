@@ -91,7 +91,7 @@ class SearchProviderRegistry(
         return limitResultsPerSection(
             results = certain.ifEmpty { collected },
             sectionOf = SearchResult::section,
-            // Limity pilnują miejsca między sekcjami; w trybie jest tylko jedna.
+            // Limity pilnują miejsca między sekcjami; w trybie niczego nie zasłaniają.
             limits = if (query.mode == SearchMode.ALL) limits else emptyMap()
         )
     }

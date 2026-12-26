@@ -13,6 +13,7 @@ enum class SearchSection {
     CONTACTS,
     CALENDAR,
     LAUNCHER,
+    SETTINGS,
     ACTIONS
 }
 
@@ -26,6 +27,9 @@ sealed interface SearchResultPayload {
 
     /** Funkcja samego launchera (ustawienia, pogoda, tapeta…) — patrz [LauncherActionId]. */
     data class LauncherAction(val id: LauncherActionId) : SearchResultPayload
+
+    /** Ekran ustawień Androida (`B2`). */
+    data class SystemSetting(val id: SystemSettingId) : SearchResultPayload
 
     /**
      * Kontakt z książki adresowej (`K1`). Sam identyfikator — numery do menu „Zadzwoń”/„SMS”

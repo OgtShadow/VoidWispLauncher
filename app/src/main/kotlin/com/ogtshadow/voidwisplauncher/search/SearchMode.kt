@@ -14,8 +14,8 @@ enum class SearchMode(val sections: Set<SearchSection>?) {
     /** `@` — kontakty. */
     CONTACTS(setOf(SearchSection.CONTACTS)),
 
-    /** `>` — ustawienia i akcje launchera. */
-    LAUNCHER(setOf(SearchSection.LAUNCHER)),
+    /** `>` — akcje launchera i ustawienia telefonu. */
+    LAUNCHER(setOf(SearchSection.LAUNCHER, SearchSection.SETTINGS)),
 
     /** `!w tekst` — konkretna wyszukiwarka; samo `!` — lista wyszukiwarek. */
     ENGINE(setOf(SearchSection.ACTIONS)),

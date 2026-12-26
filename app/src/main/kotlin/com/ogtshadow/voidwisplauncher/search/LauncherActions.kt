@@ -1,8 +1,6 @@
 package com.ogtshadow.voidwisplauncher.search
 
 import com.ogtshadow.voidwisplauncher.R
-import com.ogtshadow.voidwisplauncher.apps.AppSearchMatch
-import com.ogtshadow.voidwisplauncher.apps.appSearchMatch
 
 /**
  * Funkcja samego launchera, do której można dojść z paska (B6) — wszystko, co bez paska jest
@@ -53,9 +51,6 @@ enum class LauncherActionId(val labelResource: Int, val keywords: List<String>) 
  */
 private const val MIN_LAUNCHER_ACTION_QUERY_LENGTH = 2
 
-/** Dopasowania dość pewne, żeby pokazać akcję obok aplikacji. Skróty i inicjały to za mało. */
-private val acceptedLauncherActionMatches = setOf(AppSearchMatch.PREFIX, AppSearchMatch.WORD_PREFIX)
-
 /**
  * Akcje pasujące do zapytania, od najlepszego dopasowania; przy remisie decyduje kolejność
  * w [LauncherActionId].
@@ -69,14 +64,5 @@ fun launcherActionsMatching(
 ): List<LauncherActionId> {
     if (onlyLauncher && normalizedQuery.isEmpty()) return LauncherActionId.entries
     if (!onlyLauncher && normalizedQuery.length < MIN_LAUNCHER_ACTION_QUERY_LENGTH) return emptyList()
-    return LauncherActionId.entries
-        .mapNotNull { action ->
-            action.keywords
-                .mapNotNull { keyword -> appSearchMatch(keyword, normalizedQuery) }
-                .filter { it in acceptedLauncherActionMatches }
-                .minOrNull()
-                ?.let { bestMatch -> action to bestMatch }
-        }
-        .sortedBy { (_, bestMatch) -> bestMatch }
-        .map { (action, _) -> action }
+    return LauncherActionId.entries.matchingKeywords(normalizedQuery, LauncherActionId::keywords)
 }
