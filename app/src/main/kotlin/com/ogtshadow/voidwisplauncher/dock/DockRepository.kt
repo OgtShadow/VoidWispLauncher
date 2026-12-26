@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ogtshadow.voidwisplauncher.storage.startOverWhenCorrupted
 import kotlinx.coroutines.flow.map
 
 const val DOCK_PAGE_COUNT = 3
@@ -13,7 +14,8 @@ const val DOCK_SLOTS_PER_PAGE = 5
 const val DOCK_SLOT_COUNT = DOCK_PAGE_COUNT * DOCK_SLOTS_PER_PAGE
 
 private val Context.dockDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "dock_layout"
+    name = "dock_layout",
+    corruptionHandler = startOverWhenCorrupted
 )
 
 class DockRepository(context: Context) {

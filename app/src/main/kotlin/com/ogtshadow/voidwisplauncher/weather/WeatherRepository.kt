@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ogtshadow.voidwisplauncher.storage.startOverWhenCorrupted
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -24,7 +25,10 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-private val Context.weatherDataStore by preferencesDataStore(name = "weather")
+private val Context.weatherDataStore by preferencesDataStore(
+    name = "weather",
+    corruptionHandler = startOverWhenCorrupted
+)
 
 data class WeatherLocation(
     val id: String,

@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ogtshadow.voidwisplauncher.storage.startOverWhenCorrupted
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +17,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private val Context.searchMemoryDataStore by preferencesDataStore(name = "search_memory")
+private val Context.searchMemoryDataStore by preferencesDataStore(
+    name = "search_memory",
+    corruptionHandler = startOverWhenCorrupted
+)
 
 /** Czego pasek nauczył się o użytkowniku. */
 data class SearchMemory(

@@ -10,10 +10,12 @@ import com.ogtshadow.voidwisplauncher.search.SearchEngine
 import com.ogtshadow.voidwisplauncher.search.SearchEngineSettings
 import com.ogtshadow.voidwisplauncher.search.decodeSearchEngines
 import com.ogtshadow.voidwisplauncher.search.encodeSearchEngines
+import com.ogtshadow.voidwisplauncher.storage.startOverWhenCorrupted
 import kotlinx.coroutines.flow.map
 
 private val Context.launcherSettingsDataStore by preferencesDataStore(
-    name = "launcher_settings"
+    name = "launcher_settings",
+    corruptionHandler = startOverWhenCorrupted
 )
 
 data class StoredLauncherSettings(

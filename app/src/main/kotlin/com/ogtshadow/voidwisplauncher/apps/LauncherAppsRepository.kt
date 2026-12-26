@@ -11,13 +11,18 @@ import android.graphics.Canvas
 import android.os.Handler
 import android.os.Process
 import android.os.UserManager
+import android.util.Log
 import android.util.LruCache
 import androidx.core.graphics.createBitmap
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ogtshadow.voidwisplauncher.storage.startOverWhenCorrupted
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import java.time.Instant
@@ -25,7 +30,10 @@ import java.time.ZoneOffset
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private val Context.appGroupsDataStore by preferencesDataStore(name = "app_groups")
+private val Context.appGroupsDataStore by preferencesDataStore(
+    name = "app_groups",
+    corruptionHandler = startOverWhenCorrupted
+)
 
 fun isOwnLauncherPackage(packageName: String, ownPackageName: String): Boolean =
     packageName == ownPackageName
@@ -83,8 +91,16 @@ class LauncherAppsRepository private constructor(context: Context) {
         launcherApps.startMainActivity(app.componentName, app.user, null, null)
     }
 
+    /** Bez zapisanych grup i tagów lista jest uboższa, ale nadal da się uruchamiać aplikacje. */
+    private suspend fun readPreferences(): Preferences = try {
+        dataStore.data.first()
+    } catch (exception: IOException) {
+        Log.e(TAG, "Unable to read app groups and tags", exception)
+        emptyPreferences()
+    }
+
     suspend fun loadAppGroups(apps: List<LauncherApp>): AppGroupState {
-        val preferences = dataStore.data.first()
+        val preferences = readPreferences()
         val overrides = preferences.asMap().entries
             .filter { it.key.name.startsWith(OVERRIDE_PREFIX) }
             .associate { entry ->
@@ -122,17 +138,22 @@ class LauncherAppsRepository private constructor(context: Context) {
                     automaticGroups[app.stableKey] = group
                 }
             }
-            dataStore.edit { updated ->
-                apps.forEach { app ->
-                    val group = automaticGroups[app.stableKey]
-                    if (group == null) {
-                        updated.remove(stringPreferencesKey(AUTO_PREFIX + app.stableKey))
-                    } else {
-                        updated[stringPreferencesKey(AUTO_PREFIX + app.stableKey)] = group.name
+            try {
+                dataStore.edit { updated ->
+                    apps.forEach { app ->
+                        val group = automaticGroups[app.stableKey]
+                        if (group == null) {
+                            updated.remove(stringPreferencesKey(AUTO_PREFIX + app.stableKey))
+                        } else {
+                            updated[stringPreferencesKey(AUTO_PREFIX + app.stableKey)] = group.name
+                        }
                     }
+                    updated[LAST_CALCULATION] = today
+                    updated[CACHE_VERSION] = APP_GROUP_CACHE_VERSION
                 }
-                updated[LAST_CALCULATION] = today
-                updated[CACHE_VERSION] = APP_GROUP_CACHE_VERSION
+            } catch (exception: IOException) {
+                // To tylko pamięć podręczna: policzone grupy i tak trafiają na ekran.
+                Log.e(TAG, "Unable to save automatic app groups", exception)
             }
         } else {
             preferences.asMap().entries
@@ -184,7 +205,7 @@ class LauncherAppsRepository private constructor(context: Context) {
     }
 
     suspend fun loadAppTags(apps: List<LauncherApp>): Map<String, List<String>> {
-        val preferences = dataStore.data.first()
+        val preferences = readPreferences()
         return apps.associate { app ->
             val raw = preferences[stringPreferencesKey(TAG_PREFIX + app.stableKey)]
             val tags = raw?.let {
@@ -268,6 +289,7 @@ class LauncherAppsRepository private constructor(context: Context) {
     )
 
     companion object {
+        private const val TAG = "LauncherAppsRepository"
         private const val ICON_CACHE_SIZE_KB = 8 * 1024
         private const val ICON_FALLBACK_SIZE_DP = 48f
         private const val FRESH_USAGE_MILLIS = 14L * 24L * 60L * 60L * 1000L

@@ -38,6 +38,7 @@ import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
 import com.ogtshadow.voidwisplauncher.search.WebSearchProvider
 import com.ogtshadow.voidwisplauncher.search.WebSearchTexts
 import com.ogtshadow.voidwisplauncher.search.ZoneCityRepository
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -304,12 +305,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setAppGroupOverride(app: LauncherApp, override: AppGroupOverride) {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                repository.setAppGroupOverride(app, override)
-            }
-            refreshApps()
-        }
+        saveAndRefresh { repository.setAppGroupOverride(app, override) }
     }
 
     /**
@@ -337,11 +333,18 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         Instant.now().atZone(ZoneOffset.UTC).toLocalDate().toEpochDay()
 
     fun setAppTags(app: LauncherApp, tags: List<String>) {
+        saveAndRefresh { repository.setAppTags(app, tags) }
+    }
+
+    private fun saveAndRefresh(save: suspend () -> Unit) {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                repository.setAppTags(app, tags)
+            try {
+                withContext(Dispatchers.IO) { save() }
+                refreshApps()
+            } catch (exception: IOException) {
+                Log.e(TAG, "Unable to save app settings", exception)
+                showError(R.string.settings_storage_error)
             }
-            refreshApps()
         }
     }
 
