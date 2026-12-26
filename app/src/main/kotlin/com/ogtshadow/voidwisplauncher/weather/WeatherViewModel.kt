@@ -8,9 +8,12 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -222,6 +225,46 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     private var widgetJob: Job? = null
     private var screenJob: Job? = null
     private var searchJob: Job? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    override fun onCleared() = stopNetworkUpdates()
+
+    /**
+     * Pilnuje sieci tylko wtedy, gdy launcher jest widoczny (wołane z `MainActivity.onStart`).
+     * Powrót internetu w tle obsłuży zwykłe odświeżenie przy wejściu na ekran główny.
+     */
+    fun startNetworkUpdates() {
+        if (networkCallback != null) return
+        val watch = ConnectionWatch(online = hasInternet())
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                if (watch.update(capabilities.hasWorkingInternet())) onInternetReturned()
+            }
+
+            override fun onLost(network: Network) {
+                watch.update(isOnline = false)
+            }
+        }
+        connectivityManager.registerDefaultNetworkCallback(callback, Handler(Looper.getMainLooper()))
+        networkCallback = callback
+    }
+
+    /** Wołane z `MainActivity.onStop`. */
+    fun stopNetworkUpdates() {
+        networkCallback?.let(connectivityManager::unregisterNetworkCallback)
+        networkCallback = null
+    }
+
+    /** Świeża prognoza zostaje; zaczęte bez internetu pobieranie zaczyna się od nowa. */
+    private fun onInternetReturned() {
+        val state = _state.value
+        val now = Instant.now()
+        if (needsWeatherRefresh(state.widget, hasLocationPermission(), now)) {
+            refreshCurrent(force = true)
+        }
+        val selected = state.favorites.firstOrNull { it.id == state.selectedLocationId } ?: return
+        if (needsWeatherRefresh(state.screen, hasLocationPermission(), now)) loadFavorite(selected)
+    }
 
     fun refreshCurrent(force: Boolean = false) {
         if (!force) {
@@ -346,10 +389,14 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun selectFavorite(location: WeatherLocation) {
-        screenJob?.cancel()
         _state.update {
             it.copy(selectedLocationId = location.id, screen = WeatherResult.Loading)
         }
+        loadFavorite(location)
+    }
+
+    private fun loadFavorite(location: WeatherLocation) {
+        screenJob?.cancel()
         screenJob = viewModelScope.launch {
             val stored = handleStorageErrors(
                 onError = {
@@ -460,11 +507,16 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun hasInternet(): Boolean {
-        val manager = getApplication<Application>().getSystemService(ConnectivityManager::class.java)
-        val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        val manager = connectivityManager
+        return manager.getNetworkCapabilities(manager.activeNetwork)?.hasWorkingInternet() == true
     }
+
+    private val connectivityManager: ConnectivityManager
+        get() = getApplication<Application>().getSystemService(ConnectivityManager::class.java)
+
+    private fun NetworkCapabilities.hasWorkingInternet(): Boolean =
+        hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
     private fun hasLocationPermission(): Boolean =
         getApplication<Application>().checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==

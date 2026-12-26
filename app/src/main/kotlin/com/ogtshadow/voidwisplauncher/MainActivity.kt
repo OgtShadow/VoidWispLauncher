@@ -215,6 +215,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         homeViewModel.startClockUpdates()
+        weatherViewModel.startNetworkUpdates()
         ContextCompat.registerReceiver(
             this,
             screenOnReceiver,
@@ -235,6 +236,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         unregisterReceiver(screenOnReceiver)
         homeViewModel.stopClockUpdates()
+        weatherViewModel.stopNetworkUpdates()
         super.onStop()
     }
 

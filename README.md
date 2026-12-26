@@ -177,6 +177,8 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    z napisem „Zapisana", a nie pierwszą ulubioną. Po 12 godzinach pokazuje zapisaną
    prognozę pierwszej ulubionej lokalizacji. Ekran pogody podaje czas zapisanej prognozy. Bez zapisanej
    prognozy pojawia się komunikat, a bez żadnych ulubionych — czerwone `404`.
+   Zostań na ekranie głównym i włącz internet z powrotem: pogoda odświeża się sama,
+   bez wychodzenia z launchera. Tak samo działa otwarty ekran pogody ulubionej miejscowości.
    Po teście przywróć ustawienia łączności.
 
 Ulubione, prognozy i ewentualna nazwa bieżącej miejscowości są przechowywane
