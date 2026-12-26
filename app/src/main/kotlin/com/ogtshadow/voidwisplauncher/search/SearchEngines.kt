@@ -38,6 +38,10 @@ fun SearchEngine.urlFor(text: String): String = template.replace(
     URLEncoder.encode(text.trim(), StandardCharsets.UTF_8.name()).replace("+", "%20")
 )
 
+/** Strona główna wyszukiwarki: sam serwer z szablonu, bez ścieżki wyszukiwania. */
+val SearchEngine.homeUrl: String
+    get() = "https://" + template.removePrefix("https://").substringBefore('?').substringBefore('/') + "/"
+
 /** Wszystkie dostępne wyszukiwarki i ta, której używa przycisk pod polem (`S4`). */
 data class SearchEngineSettings(
     val custom: List<SearchEngine> = emptyList(),

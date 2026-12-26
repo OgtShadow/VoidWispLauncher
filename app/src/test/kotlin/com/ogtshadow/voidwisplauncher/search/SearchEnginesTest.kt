@@ -23,6 +23,13 @@ class SearchEnginesTest {
     }
 
     @Test
+    fun homePageIsTheServerOfTheEngine() {
+        assertEquals("https://allegro.pl/", allegro.homeUrl)
+        assertEquals("https://duckduckgo.com/", builtInSearchEngines.first { it.key == "d" }.homeUrl)
+        assertEquals("https://a.pl/", allegro.copy(template = "https://a.pl?q=%s").homeUrl)
+    }
+
+    @Test
     fun invalidInputIsExplained() {
         assertEquals(SearchEngineError.NAME, errorFor(name = " "))
         assertEquals(SearchEngineError.KEY, errorFor(key = "a b"))

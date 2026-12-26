@@ -502,7 +502,8 @@ Pomiar wydajności: benchmark `searchTypingMatch` / `searchTypingTypo` (Etap 7) 
 - `? jak ugotować ryż` → **Zapytaj AI: …** wysyła tekst do wybranej aplikacji AI;
 - `@jan` pokazuje tylko kontakty; przy wyłączonych kontaktach jest zdanie „Wyszukiwanie kontaktów
   jest wyłączone."; `>` pokazuje wszystkie akcje launchera; `=600-100-200` tylko wynik działania;
-- klawisz wyszukiwania przy „Brak wyników." otwiera domyślną wyszukiwarkę;
+- klawisz wyszukiwania przy „Brak wyników." otwiera domyślną wyszukiwarkę z wpisanym tekstem,
+  a na pustym polu jej stronę główną;
 - Ustawienia → Wyszukiwanie → Wyszukiwarki: wybór domyślnej zmienia nazwę przycisku pod polem;
 - **Dodaj wyszukiwarkę**: nazwa `Allegro`, skrót `al`, adres
   `https://allegro.pl/listing?string=%s` → `!al klawiatura` działa; `http://`, brak `%s` albo

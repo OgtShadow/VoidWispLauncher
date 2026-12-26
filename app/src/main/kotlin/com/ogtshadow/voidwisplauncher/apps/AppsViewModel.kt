@@ -366,7 +366,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     /**
      * Zatwierdzenie zapytania z klawiatury: uruchamia pierwszy wynik, a bez wyników —
-     * domyślną wyszukiwarkę.
+     * domyślną wyszukiwarkę. Puste pole otwiera jej stronę główną.
      *
      * Wyniki są liczone od nowa zamiast czytane z [searchUiState], bo ten przepływ może jeszcze nie
      * nadążyć za ostatnim naciśniętym znakiem — uruchomienie aplikacji dopasowanej do krótszego
@@ -378,7 +378,12 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
     fun submitSearch(onLauncherAction: (LauncherActionId) -> Unit) {
         viewModelScope.launch {
             val query = _uiState.value.searchQuery
-            if (query.isBlank()) return@launch
+            if (query.isBlank()) {
+                performSearchAction(R.string.browser_unavailable) {
+                    searchActionsRepository.openSearchEngine(searchEngines.value.defaultEngine)
+                }
+                return@launch
+            }
             val state = buildSearchUiState(query)
             val payload = state.results.firstOrNull()?.payload
             when {

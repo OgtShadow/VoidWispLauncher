@@ -64,6 +64,10 @@ class SearchActionsRepository(context: Context) {
         launch(Intent(Intent.ACTION_VIEW, engine.urlFor(query).toUri()))
     }
 
+    fun openSearchEngine(engine: SearchEngine) {
+        launch(Intent(Intent.ACTION_VIEW, engine.homeUrl.toUri()))
+    }
+
     fun searchPlayStore(query: String) {
         val uri = Uri.Builder()
             .scheme("market")
