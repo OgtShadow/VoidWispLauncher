@@ -124,6 +124,15 @@ class WeatherTest {
     }
 
     @Test
+    fun unreadableStoredForecastIsSkipped() {
+        val stored = JSONObject().put("forecast", forecastForCache(response(3))).put("updatedAt", 123L)
+
+        assertEquals(parseWeatherForecast(response(3), 123L), parseStoredForecast(stored))
+        assertEquals(null, parseStoredForecast(JSONObject().put("updatedAt", 123L)))
+        assertEquals(null, parseStoredForecast(null))
+    }
+
+    @Test
     fun failedRefreshKeepsCachedDataAndReportsFailure() {
         val previous = WeatherResult.Available("Miejscowość", forecast, cached = false)
         assertEquals(

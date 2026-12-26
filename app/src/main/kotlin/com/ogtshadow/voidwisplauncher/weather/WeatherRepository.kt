@@ -165,8 +165,9 @@ internal class WeatherRepository(context: Context) {
             },
             cachedForecasts = buildMap {
                 forecasts.keys().forEach { id ->
-                    val entry = forecasts.getJSONObject(id)
-                    put(id, parseWeatherForecast(entry.getJSONObject("forecast"), entry.getLong("updatedAt")))
+                    // Jeden nieczytelny zapis nie może zabrać pogody wszystkim miejscom; pierwsze
+                    // udane pobranie i tak go zastąpi.
+                    parseStoredForecast(forecasts.optJSONObject(id))?.let { put(id, it) }
                 }
             },
             currentLocationName = forecasts.optJSONObject(CURRENT_LOCATION_ID)
@@ -316,6 +317,12 @@ internal class WeatherRepository(context: Context) {
         val FORECASTS = stringPreferencesKey("forecasts")
         val LOCATION_NAME_ENABLED = booleanPreferencesKey("location_name_enabled")
     }
+}
+
+internal fun parseStoredForecast(entry: JSONObject?): WeatherForecast? = try {
+    entry?.let { parseWeatherForecast(it.getJSONObject("forecast"), it.getLong("updatedAt")) }
+} catch (exception: JSONException) {
+    null
 }
 
 internal fun forecastForCache(response: JSONObject): JSONObject = JSONObject()
