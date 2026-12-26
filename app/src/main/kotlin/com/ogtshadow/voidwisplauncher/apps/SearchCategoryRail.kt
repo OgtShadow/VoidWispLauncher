@@ -43,7 +43,7 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import kotlinx.coroutines.launch
 
 /**
- * Pasek kategorii wyników w miejscu indeksu liter (docs/SEARCH_CATEGORY_RAIL.md).
+ * Pasek kategorii wyników w miejscu indeksu liter (docs/done/SEARCH_CATEGORY_RAIL.md).
  *
  * Lista wyników jest odwrócona, więc pierwsza sekcja to najniższa ikona — przy polu i kciuku.
  * Dotknięcie albo przeciągnięcie przewija listę do początku sekcji.

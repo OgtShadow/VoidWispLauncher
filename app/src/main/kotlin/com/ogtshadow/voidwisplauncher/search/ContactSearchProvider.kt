@@ -22,7 +22,7 @@ data class ContactSearchTexts(
 )
 
 /**
- * Dostawca sekcji Kontakty (docs/CONTACTS_PLAN.md). Czyta z pamięci, więc nie włącza wygaszania.
+ * Dostawca sekcji Kontakty (docs/done/CONTACTS_PLAN.md). Czyta z pamięci, więc nie włącza wygaszania.
  *
  * @param contactsSource kontakty w pamięci; pusta lista, gdy wyszukiwanie kontaktów jest wyłączone
  *   albo brak zgody — wtedy zostają tylko wiersze akcji.

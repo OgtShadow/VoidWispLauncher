@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
             val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
             val weatherUiState by weatherViewModel.state.collectAsStateWithLifecycle()
             val searchUiState by appsViewModel.searchUiState.collectAsStateWithLifecycle()
+            val calendarEvents by appsViewModel.calendarEvents.collectAsStateWithLifecycle()
             val searchMemory by appsViewModel.searchMemory.collectAsStateWithLifecycle()
             val aiAppPackage = if (settingsUiState.aiAppKey == null) {
                 appsUiState.apps.firstOrNull {
@@ -163,6 +164,7 @@ class MainActivity : ComponentActivity() {
                 settingsUiState = settingsUiState,
                 weatherUiState = weatherUiState,
                 searchUiState = searchUiState,
+                calendarEvents = calendarEvents,
                 onRequestHomeRole = ::requestHomeRole,
                 onLaunchApp = appsViewModel::launchApp,
                 onShowAppDetails = appsViewModel::showAppDetails,

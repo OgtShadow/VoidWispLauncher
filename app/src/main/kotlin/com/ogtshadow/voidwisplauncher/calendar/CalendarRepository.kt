@@ -31,6 +31,7 @@ class CalendarRepository(context: Context) {
         load = ::load
     )
     val events: StateFlow<List<CalendarEvent>> = source.items
+    val isLoaded: StateFlow<Boolean> = source.isLoaded
 
     private val dayReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = source.reload()

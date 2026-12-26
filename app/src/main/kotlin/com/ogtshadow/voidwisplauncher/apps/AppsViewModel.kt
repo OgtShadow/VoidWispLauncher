@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
+import com.ogtshadow.voidwisplauncher.calendar.CalendarEvent
 import com.ogtshadow.voidwisplauncher.calendar.CalendarRepository
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionsRepository
 import com.ogtshadow.voidwisplauncher.contacts.ContactActionId
@@ -250,6 +251,17 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(SEARCH_SUBSCRIPTION_TIMEOUT_MILLIS),
             initialValue = SearchUiState()
+        )
+
+    /** Wydarzenia dla panelu pod zegarem; `null`, dopóki kalendarz nie jest wczytany. */
+    val calendarEvents: StateFlow<List<CalendarEvent>?> = combine(
+        calendarRepository.events,
+        calendarRepository.isLoaded
+    ) { events, isLoaded -> events.takeIf { isLoaded } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(SEARCH_SUBSCRIPTION_TIMEOUT_MILLIS),
+            initialValue = null
         )
 
     private val callback = object : LauncherApps.Callback() {

@@ -106,8 +106,8 @@
     <string name="settings_off">Wyłączone</string>
     <string name="settings_no_permission">Brak zgody</string>
     <string name="settings_contacts_denied">Brak zgody na dostęp do kontaktów.</string>
-    <string name="settings_calendar_search">Kalendarz w wynikach</string>
-    <string name="settings_calendar_search_summary">Pokazuj wydarzenia po wpisaniu dnia, np. jutro. Dane nie opuszczają telefonu.</string>
+    <string name="settings_calendar_search">Kalendarz</string>
+    <string name="settings_calendar_search_summary">Wydarzenia po wpisaniu dnia, np. jutro, i po pociągnięciu zegara w dół. Dane nie opuszczają telefonu.</string>
     <string name="settings_calendar_denied">Brak zgody na dostęp do kalendarza.</string>
     <string name="settings_open_app_settings">Otwórz ustawienia aplikacji</string>
     <string name="settings_search_learning">Ucz się moich wyborów</string>
@@ -133,6 +133,10 @@
     <string name="day_today">dziś</string>
     <string name="day_after_tomorrow">pojutrze</string>
     <string name="calendar_open_day">Otwórz kalendarz: %1$s</string>
+    <string name="home_events_show">Pokaż wydarzenia</string>
+    <string name="home_events_hide">Ukryj wydarzenia</string>
+    <string name="home_events_empty">Brak wydarzeń w ciągu 30 dni</string>
+    <string name="home_events_enable">Włącz kalendarz w ustawieniach</string>
     <string name="calendar_untitled">Bez tytułu</string>
     <string name="calendar_all_day">Cały dzień</string>
     <string name="calendar_from">od %1$s</string>

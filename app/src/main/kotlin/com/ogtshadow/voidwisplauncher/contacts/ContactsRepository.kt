@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 /**
- * Kontakty dla paska wyszukiwania (docs/CONTACTS_PLAN.md, `D1`, `K8`): cała książka adresowa
+ * Kontakty dla paska wyszukiwania (docs/done/CONTACTS_PLAN.md, `D1`, `K8`): cała książka adresowa
  * w pamięci procesu — zasady w [ObservedSource].
  */
 class ContactsRepository(context: Context) {

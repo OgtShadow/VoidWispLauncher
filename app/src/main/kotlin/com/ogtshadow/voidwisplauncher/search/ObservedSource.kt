@@ -34,6 +34,10 @@ class ObservedSource<T>(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _items = MutableStateFlow<List<T>>(emptyList())
     val items: StateFlow<List<T>> = _items.asStateFlow()
+    private val _isLoaded = MutableStateFlow(false)
+
+    /** Czy pierwszy odczyt już się skończył; do tego czasu pusta lista nic nie znaczy. */
+    val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     @Volatile
     var isActive = false
@@ -90,6 +94,7 @@ class ObservedSource<T>(
     /** Wyłączone źródło zawsze zostaje puste, nawet gdy odczyt skończył się chwilę po wyłączeniu. */
     private fun publish(loaded: List<T>) = synchronized(this) {
         _items.value = if (isActive) loaded else emptyList()
+        _isLoaded.value = isActive
     }
 
     private companion object {

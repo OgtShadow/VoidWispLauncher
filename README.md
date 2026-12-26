@@ -196,7 +196,7 @@ GeoNames/Open-Meteo,
 Temperatury są zaokrąglane do pełnych stopni. Ikony pochodzą z
 [Feather](https://feathericons.com/) i zostały dostosowane do stylu launchera;
 ich licencja MIT znajduje się w `app/src/main/assets/feather-icons-license.txt`.
-Szczegóły integracji i wyniki testów opisuje [raport pogody](docs/WEATHER_REPORT.md).
+Szczegóły integracji i wyniki testów opisuje [raport pogody](docs/done/WEATHER_REPORT.md).
 
 ### Etap 5 — ręczny test strefy kciuka
 
@@ -395,7 +395,7 @@ się sekcja **Launcher** z funkcjami samego launchera (`LauncherActions.kt`).
 ### Etap 9c — pasek kategorii wyników
 
 Przy wpisanym tekście w miejscu indeksu liter pojawia się pionowy pasek małych ikon (12 dp) —
-po jednej na sekcję wyników. Plan i decyzje: `docs/SEARCH_CATEGORY_RAIL.md` (lokalnie).
+po jednej na sekcję wyników. Plan i decyzje: `docs/done/SEARCH_CATEGORY_RAIL.md` (lokalnie).
 
 - wpisz `ust` albo inne zapytanie pasujące i do aplikacji, i do akcji launchera: po lewej pojawiają
   się dwie ikony — siatka (Aplikacje) na dole i „V" (Launcher) nad nią; indeks liter znika płynnym,
@@ -413,7 +413,7 @@ po jednej na sekcję wyników. Plan i decyzje: `docs/SEARCH_CATEGORY_RAIL.md` (l
 
 Sekcja **Kontakty** (ikona sylwetki) między aplikacjami a akcjami launchera. Kontakty są
 domyślnie wyłączone i czytane wyłącznie w pamięci — nic nie trafia na dysk ani do kopii
-zapasowej. Plan i decyzje: `docs/CONTACTS_PLAN.md` (lokalnie).
+zapasowej. Plan i decyzje: `docs/done/CONTACTS_PLAN.md` (lokalnie).
 
 Bez zgody na kontakty (działa od razu po instalacji):
 
@@ -546,7 +546,7 @@ Pomiar wydajności: benchmark `searchTypingMatch` / `searchTypingTypo` (Etap 7) 
 
 - `dziś`, `jutro`, `pojutrze`, `piątek`, `w środę` (wystarczą trzy litery) → **Otwórz kalendarz:
   jutro** otwiera aplikację kalendarza na tym dniu; działa bez żadnej zgody;
-- Ustawienia → Wyszukiwanie → **Kalendarz w wynikach** (domyślnie wyłączone): włączenie pyta
+- Ustawienia → Wyszukiwanie → **Kalendarz** (domyślnie wyłączone): włączenie pyta
   o zgodę; odmowa, odmowa na stałe i odebranie zgody w systemie działają tak jak przy kontaktach;
 - po włączeniu `jutro` pokazuje do 15 wydarzeń z godziną i miejscem; całodniowe są po tych
   z godziną; `dziś` pomija zakończone;
@@ -558,6 +558,26 @@ Pomiar wydajności: benchmark `searchTypingMatch` / `searchTypingTypo` (Etap 7) 
 - dodanie albo usunięcie wydarzenia widać w wynikach bez restartu; po północy `dziś` to nowy dzień;
 - pasek kategorii przy sześciu sekcjach i otwartej klawiaturze mieści wszystkie ikony, a palec
   trafia w tę, którą wskazuje.
+
+## Etap 16 — wydarzenia pod zegarem
+
+Pociągnięcie widżetu z godziną w dół pokazuje najbliższe wydarzenia z kalendarza. Test ręczny:
+
+- pociągnięcie widżetu w dół: karta idzie za palcem i poszerza się do 90% ekranu, a godzina, data
+  i pogoda składają się w jeden rząd w tym samym stylu; bez gestu ekran wygląda jak dotąd;
+- wiersze mają postać `26/12 11:30 nazwa`, całodniowe `26/12 nazwa`; najwyżej 7 wydarzeń z 30 dni,
+  od najbliższego, w danym dniu całodniowe po tych z godziną; zakończone znikają;
+- dotknięcie wydarzenia otwiera je w wybranej aplikacji kalendarza;
+- godzina, data i pogoda w jednym rzędzie otwierają to samo co zwykle;
+- kartę zamyka: dotknięcie obok (aplikacja pod palcem się nie uruchamia), pociągnięcie w górę,
+  Wstecz, Home i wyjście z launchera;
+- pociągnięcie w dół nad listą aplikacji nadal otwiera wyszukiwanie;
+- Ustawienia → Wyszukiwanie → **Kalendarz** (dawniej „Kalendarz w wynikach”) włącza wydarzenia
+  tu i w wynikach; wyłączony albo bez zgody: **Włącz kalendarz w ustawieniach** otwiera tę stronę;
+- bez wydarzeń: „Brak wydarzeń w ciągu 30 dni”;
+- przy czcionce 200% wszystkie 7 wierszy jest czytelnych; na małym ekranie karta może zasłonić
+  górę listy aplikacji;
+- TalkBack: widżet ma czynności „Pokaż wydarzenia” i „Ukryj wydarzenia”.
 
 ## Podstawowe ustalenia
 

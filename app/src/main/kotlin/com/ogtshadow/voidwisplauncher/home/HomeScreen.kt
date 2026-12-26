@@ -6,7 +6,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,15 +14,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
@@ -73,11 +69,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.ogtshadow.voidwisplauncher.R
@@ -90,6 +86,7 @@ import com.ogtshadow.voidwisplauncher.apps.LauncherAppsList
 import com.ogtshadow.voidwisplauncher.apps.LauncherLetterIndex
 import com.ogtshadow.voidwisplauncher.apps.SearchCategoryRail
 import com.ogtshadow.voidwisplauncher.apps.SearchUiState
+import com.ogtshadow.voidwisplauncher.calendar.CalendarEvent
 import com.ogtshadow.voidwisplauncher.dock.DockPager
 import com.ogtshadow.voidwisplauncher.dock.DockUiState
 import com.ogtshadow.voidwisplauncher.search.LauncherActionId
@@ -121,16 +118,11 @@ import com.ogtshadow.voidwisplauncher.ui.theme.LauncherMotion
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherSpacing
 import com.ogtshadow.voidwisplauncher.ui.theme.LauncherTypography
 import com.ogtshadow.voidwisplauncher.ui.theme.VoidWispTheme
-import com.ogtshadow.voidwisplauncher.weather.WeatherError
-import com.ogtshadow.voidwisplauncher.weather.WeatherIcon
-import com.ogtshadow.voidwisplauncher.weather.widgetPrecipitation
 import com.ogtshadow.voidwisplauncher.weather.WeatherLocation
 import com.ogtshadow.voidwisplauncher.weather.WeatherResult
 import com.ogtshadow.voidwisplauncher.weather.WeatherScreen
 import com.ogtshadow.voidwisplauncher.weather.WeatherUiState
-import java.time.Instant
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 /** Co stoi w pasie po lewej stronie listy. */
 private enum class IndexRail { LETTERS, CATEGORIES, NONE }
@@ -156,6 +148,7 @@ fun HomeScreen(
     settingsUiState: LauncherSettingsUiState,
     weatherUiState: WeatherUiState,
     searchUiState: SearchUiState,
+    calendarEvents: List<CalendarEvent>?,
     onRequestHomeRole: () -> Unit,
     onLaunchApp: (LauncherApp) -> Unit,
     onShowAppDetails: (LauncherApp) -> Unit,
@@ -298,6 +291,8 @@ fun HomeScreen(
                     searchEngines = settingsUiState.searchEngines,
                     contactsSearchActive =
                         PermissionSource.CONTACTS in settingsUiState.activeSources,
+                    calendarActive = PermissionSource.CALENDAR in settingsUiState.activeSources,
+                    calendarEvents = calendarEvents,
                     weather = weatherUiState.widget,
                     backgroundPattern = settingsUiState.backgroundPattern,
                     onLaunchApp = onLaunchApp,
@@ -324,6 +319,7 @@ fun HomeScreen(
                         }
                     },
                     onOpenSettings = { openSettings(SettingsPage.MAIN) },
+                    onOpenCalendarSettings = { openSettings(SettingsPage.SEARCH) },
                     onDismissError = onDismissError,
                     onDismissHomeError = onDismissHomeError,
                     onDismissDockError = onDismissDockError,
@@ -344,6 +340,8 @@ private fun HomeContent(
     searchHistory: List<String>,
     searchEngines: SearchEngineSettings,
     contactsSearchActive: Boolean,
+    calendarActive: Boolean,
+    calendarEvents: List<CalendarEvent>?,
     weather: WeatherResult,
     backgroundPattern: LauncherBackgroundPattern,
     onLaunchApp: (LauncherApp) -> Unit,
@@ -364,6 +362,7 @@ private fun HomeContent(
     onOpenCalendar: () -> Unit,
     onOpenWeatherApp: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenCalendarSettings: () -> Unit,
     onDismissError: () -> Unit,
     onDismissHomeError: () -> Unit,
     onDismissDockError: () -> Unit,
@@ -432,6 +431,13 @@ private fun HomeContent(
 
     BackHandler(enabled = isWindowExpanded && !isKeyboardVisible) {
         collapseAppWindow()
+    }
+
+    val eventsPanel = rememberEventsPanelState()
+    BackHandler(enabled = eventsPanel.isVisible) { eventsPanel.close() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { eventsPanel.closeImmediately() }
+    LaunchedEffect(isWindowExpanded, isKeyboardVisible) {
+        if (isWindowExpanded || isKeyboardVisible) eventsPanel.closeImmediately()
     }
 
     LaunchedEffect(isKeyboardVisible) {
@@ -580,19 +586,42 @@ private fun HomeContent(
                 )
                 val windowHeight = initialHeight + expansion
                 val bottomGap = windowHeight * (1f - scale) / 2
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(headerCenterHeight * 2),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LauncherHeader(
-                        homeUiState = homeUiState,
-                        weather = weather,
-                        onShowAlarms = onShowAlarms,
-                        onOpenCalendar = onOpenCalendar,
-                        onOpenWeatherApp = onOpenWeatherApp
+                val collapsedWindowHeight = initialHeight * LauncherDimensions.appWindowCollapsedScale
+                LauncherHeader(
+                    homeUiState = homeUiState,
+                    weather = weather,
+                    calendarActive = calendarActive,
+                    events = calendarEvents,
+                    panel = eventsPanel,
+                    dragEnabled = !isWindowExpanded && !isKeyboardVisible,
+                    centerHeight = headerCenterHeight,
+                    windowTop = maxHeight - (initialHeight + collapsedWindowHeight) / 2,
+                    onShowAlarms = onShowAlarms,
+                    onOpenCalendar = onOpenCalendar,
+                    onOpenWeatherApp = onOpenWeatherApp,
+                    onOpenEvent = { event ->
+                        onRunSearchResult(
+                            SearchResultPayload.CalendarEvent(
+                                id = event.id,
+                                beginMillis = event.begin.toEpochMilli(),
+                                endMillis = event.end.toEpochMilli()
+                            )
+                        )
+                    },
+                    onOpenCalendarSettings = onOpenCalendarSettings,
+                    // Otwarty panel może zajść na okno aplikacji, więc stoi nad nim.
+                    modifier = Modifier.zIndex(if (eventsPanel.isVisible) 2f else 0f)
+                )
+                if (eventsPanel.isVisible) {
+                    // Dotknięcie obok zamyka panel, tak jak przy oknie aplikacji.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .zIndex(1f)
+                            .eventsPanelDrag(eventsPanel)
+                            .pointerInput(eventsPanel) {
+                                detectTapGestures { eventsPanel.close() }
+                            }
                     )
                 }
                 if (isWindowExpanded || isKeyboardVisible) {
@@ -839,168 +868,6 @@ private fun HomeContent(
                 .offset { oledPixelOffset }
                 .padding(bottom = LauncherDimensions.thumbZoneHeight)
         )
-    }
-}
-
-@Composable
-private fun LauncherHeader(
-    homeUiState: HomeUiState,
-    weather: WeatherResult,
-    onShowAlarms: () -> Unit,
-    onOpenCalendar: () -> Unit,
-    onOpenWeatherApp: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(LauncherDimensions.dialogCornerRadius)
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth(LauncherDimensions.headerWindowWidthFraction)
-            .clip(shape)
-            .background(LauncherColors.panelBackground)
-            .border(LauncherDimensions.dividerThickness, LauncherColors.divider, shape)
-            .padding(LauncherSpacing.s)
-    ) {
-        val textMeasurer = rememberTextMeasurer()
-        // Pomiar tylko przy zmianie godziny, nie przy każdej rekompozycji nagłówka.
-        val measuredWidth = remember(textMeasurer, homeUiState.timeText) {
-            textMeasurer.measure(
-                text = homeUiState.timeText,
-                style = LauncherTypography.clock,
-                maxLines = 1
-            ).size.width
-        }
-        val availableWidth = with(LocalDensity.current) { maxWidth.toPx() }
-        val clockScale = if (measuredWidth > 0) {
-            (availableWidth / measuredWidth).coerceAtMost(1f)
-        } else {
-            1f
-        }
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = LauncherDimensions.minimumTouchTarget)
-                    .clickable(onClick = onShowAlarms),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = homeUiState.timeText,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    style = LauncherTypography.clock.copy(
-                        fontSize = LauncherTypography.clock.fontSize * clockScale,
-                        lineHeight = LauncherTypography.clock.lineHeight * clockScale
-                    )
-                )
-            }
-            Spacer(modifier = Modifier.height(LauncherSpacing.xs))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(LauncherDimensions.headerDateZoneFraction)
-                        .fillMaxHeight()
-                        .heightIn(min = LauncherDimensions.minimumTouchTarget)
-                        .clickable(onClick = onOpenCalendar),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = homeUiState.dateText,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        style = LauncherTypography.label
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f - LauncherDimensions.headerDateZoneFraction)
-                        .fillMaxHeight()
-                        .heightIn(min = LauncherDimensions.minimumTouchTarget)
-                        .clickable(onClick = onOpenWeatherApp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    when (weather) {
-                        WeatherResult.Loading -> Text(
-                            stringResource(R.string.weather_loading),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            style = LauncherTypography.label
-                        )
-                        is WeatherResult.Error -> Text(
-                            stringResource(
-                                when (weather.reason) {
-                                    WeatherError.NO_FAVORITES -> R.string.weather_not_found
-                                    WeatherError.LOCATION_PERMISSION -> R.string.weather_missing_location_permission
-                                    WeatherError.LOCATION_UNAVAILABLE -> R.string.weather_missing_location
-                                    WeatherError.OFFLINE_NO_CACHE -> R.string.weather_missing_forecast
-                                    WeatherError.SERVICE_UNAVAILABLE,
-                                    WeatherError.STORAGE_ERROR -> R.string.weather_error_short
-                                }
-                            ),
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center,
-                            style = LauncherTypography.label
-                        )
-                        is WeatherResult.Available -> Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(LauncherSpacing.xs),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                WeatherIcon(
-                                    weather.forecast.weatherCode,
-                                    weather.forecast.isDay,
-                                    LauncherDimensions.weatherWidgetIconSize
-                                )
-                                // Bieżąca godzina prognozy zmienia się najwyżej co minutę — razem z
-                                // tekstem zegara — więc tylko wtedy liczymy ją od nowa.
-                                val precipitation = remember(weather.forecast, homeUiState.timeText) {
-                                    weather.forecast.widgetPrecipitation(Instant.now())
-                                }
-                                Text(
-                                    if (precipitation != null) {
-                                        stringResource(
-                                            R.string.weather_widget_temperature_and_precipitation,
-                                            weather.forecast.temperatureCelsius.roundToInt(),
-                                            precipitation
-                                        )
-                                    } else {
-                                        stringResource(
-                                            R.string.temperature_celsius,
-                                            weather.forecast.temperatureCelsius.roundToInt()
-                                        )
-                                    },
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = LauncherTypography.labelTabular
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(LauncherSpacing.xs))
-                            // Brak lokalizacji to nie błąd odświeżenia: widget pokazuje wtedy
-                            // zapisaną albo ulubioną, a powód jest na ekranie pogody.
-                            val refreshFailed = weather.refreshError != null &&
-                                weather.refreshError != WeatherError.LOCATION_PERMISSION &&
-                                weather.refreshError != WeatherError.LOCATION_UNAVAILABLE
-                            if (weather.cached) {
-                                Text(
-                                    stringResource(
-                                        if (refreshFailed) R.string.weather_refresh_failed_short
-                                        else R.string.weather_cached_short
-                                    ),
-                                    color = if (refreshFailed) {
-                                        MaterialTheme.colorScheme.error
-                                    } else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = LauncherTypography.label
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

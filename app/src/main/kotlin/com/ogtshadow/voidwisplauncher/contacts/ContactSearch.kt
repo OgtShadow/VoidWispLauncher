@@ -9,7 +9,7 @@ import java.text.Collator
 import java.util.Locale
 
 /**
- * Kontakt w pamięci podręcznej paska (docs/CONTACTS_PLAN.md, `D1`). Trzymany wyłącznie w pamięci
+ * Kontakt w pamięci podręcznej paska (docs/done/CONTACTS_PLAN.md, `D1`). Trzymany wyłącznie w pamięci
  * procesu — nigdy na dysku.
  *
  * @param normalizedName nazwa po [normalizeAppSearchText], liczona raz przy ładowaniu.
