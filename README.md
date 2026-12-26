@@ -302,6 +302,8 @@ debug, więc można go zainstalować do ręcznego testu bez konfiguracji klucza
 produkcyjnego. Po jego instalacji sprawdź też:
 
 - instalację i usunięcie aplikacji oraz odświeżenie listy/paska;
+- aktualizację aplikacji z paska: jej ikona wymienia się bez mrugnięcia, pozostałe się nie zmieniają
+  (sprawdź też aplikację z profilu służbowego, jeśli go używasz);
 - gesty systemowe Home i Wstecz; Home zamyka ekran pogody i ustawienia, także z podstrony
   ustawień i z otwartym oknem wyboru;
 - dużą czcionkę w ustawieniach Androida;

@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Handler
 import android.os.Process
+import android.os.UserHandle
 import android.os.UserManager
 import android.util.Log
 import android.util.LruCache
@@ -279,6 +280,14 @@ class LauncherAppsRepository private constructor(context: Context) {
     fun clearIconCache() {
         iconCache.evictAll()
     }
+
+    /** Usuwa tylko ikony zmienionych pakietów; pozostałe są nadal aktualne. */
+    fun evictIcons(packages: Set<ProfilePackage>) {
+        appKeysOf(iconCache.snapshot().keys, packages).forEach(iconCache::remove)
+    }
+
+    fun profilePackage(packageName: String, user: UserHandle) =
+        ProfilePackage(packageName, userManager.getSerialNumberForUser(user))
 
     private fun LauncherActivityInfo.toLauncherApp(profileSerial: Long) = LauncherApp(
         componentName = componentName,

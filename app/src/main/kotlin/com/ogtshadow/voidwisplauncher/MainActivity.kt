@@ -138,11 +138,11 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settingsUiState.sources) {
                 appsViewModel.setActiveSources(settingsUiState.activeSources)
             }
-            LaunchedEffect(appsUiState.apps, appsUiState.isLoading, appsUiState.packagesRevision) {
+            LaunchedEffect(appsUiState.apps, appsUiState.isLoading, appsUiState.packageRevisions) {
                 dockViewModel.updateApps(
                     apps = appsUiState.apps,
                     isLoading = appsUiState.isLoading,
-                    packagesRevision = appsUiState.packagesRevision
+                    packageRevisions = appsUiState.packageRevisions
                 )
             }
             BackHandler(onBack = {})

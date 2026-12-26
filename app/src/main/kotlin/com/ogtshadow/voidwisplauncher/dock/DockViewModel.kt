@@ -9,6 +9,9 @@ import androidx.lifecycle.viewModelScope
 import com.ogtshadow.voidwisplauncher.R
 import com.ogtshadow.voidwisplauncher.apps.LauncherApp
 import com.ogtshadow.voidwisplauncher.apps.LauncherAppsRepository
+import com.ogtshadow.voidwisplauncher.apps.ProfilePackage
+import com.ogtshadow.voidwisplauncher.apps.appKeysOf
+import com.ogtshadow.voidwisplauncher.apps.changedPackages
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,7 +43,7 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
     private var hasLoadedApps = false
     private var iconLoadJob: Job? = null
     private var loadedApps: List<LauncherApp>? = null
-    private var loadedPackagesRevision: Int? = null
+    private var loadedPackageRevisions: Map<ProfilePackage, Int>? = null
     private val staleIconKeys = mutableSetOf<String>()
 
     init {
@@ -59,22 +62,30 @@ class DockViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Synchronizuje dock z listą aplikacji. Ta sama lista i ta sama rewizja pakietów nie robią nic;
-     * nowa rewizja (instalacja/aktualizacja/zmiana pakietu) oznacza wczytane ikony jako nieaktualne,
+     * Synchronizuje dock z listą aplikacji. Ta sama lista bez zmian pakietów nie robi nic;
+     * instalacja/aktualizacja/zmiana pakietu oznacza tylko jego ikony jako nieaktualne,
      * ale zostawia je na ekranie, dopóki nowe się nie wczytają — bez mignięcia placeholderem.
      */
-    fun updateApps(apps: List<LauncherApp>, isLoading: Boolean, packagesRevision: Int) {
+    fun updateApps(
+        apps: List<LauncherApp>,
+        isLoading: Boolean,
+        packageRevisions: Map<ProfilePackage, Int>
+    ) {
         if (isLoading) return
-        val packagesChanged = packagesRevision != loadedPackagesRevision
-        if (!packagesChanged && apps == loadedApps) return
+        val previousRevisions = loadedPackageRevisions
+        val changed = changedPackages(previousRevisions.orEmpty(), packageRevisions)
+        if (previousRevisions != null && changed.isEmpty() && apps == loadedApps) return
 
         loadedApps = apps
-        loadedPackagesRevision = packagesRevision
+        loadedPackageRevisions = packageRevisions
         availableApps = apps.associateBy(LauncherApp::stableKey)
         hasLoadedApps = true
-        if (packagesChanged) {
+        if (previousRevisions == null) {
+            // Pamięć ikon żyje dłużej niż ekran, a zmian sprzed jego utworzenia nikt nie zgłosił.
             appsRepository.clearIconCache()
-            staleIconKeys += _uiState.value.icons.keys
+        } else {
+            appsRepository.evictIcons(changed)
+            staleIconKeys += appKeysOf(_uiState.value.icons.keys, changed)
         }
         reconcileSlots()
     }

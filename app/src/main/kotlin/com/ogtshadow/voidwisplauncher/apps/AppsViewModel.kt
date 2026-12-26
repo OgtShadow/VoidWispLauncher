@@ -74,8 +74,8 @@ data class AppsUiState(
     /** Nazwy i tagi przygotowane do wyszukiwania; wymieniany w całości przy każdym ładowaniu. */
     val searchIndex: AppSearchIndex<LauncherApp> = AppSearchIndex(),
     val usageAccessGranted: Boolean = false,
-    /** Rośnie przy każdej zmianie pakietu zgłoszonej przez system — sygnał, że ikony mogły się zmienić. */
-    val packagesRevision: Int = 0,
+    /** Liczniki zmian pakietów zgłoszonych przez system — sygnał, czyje ikony mogły się zmienić. */
+    val packageRevisions: Map<ProfilePackage, Int> = emptyMap(),
     val isLoading: Boolean = true,
     val searchQuery: String = "",
     val errorMessage: String? = null
@@ -214,25 +214,25 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val callback = object : LauncherApps.Callback() {
         override fun onPackageAdded(packageName: String, user: android.os.UserHandle) =
-            onPackagesChanged()
+            onPackagesChanged(user, packageName)
 
         override fun onPackageChanged(packageName: String, user: android.os.UserHandle) =
-            onPackagesChanged()
+            onPackagesChanged(user, packageName)
 
         override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) =
-            onPackagesChanged()
+            onPackagesChanged(user, packageName)
 
         override fun onPackagesAvailable(
             packageNames: Array<out String>,
             user: android.os.UserHandle,
             replacing: Boolean
-        ) = onPackagesChanged()
+        ) = onPackagesChanged(user, *packageNames)
 
         override fun onPackagesUnavailable(
             packageNames: Array<out String>,
             user: android.os.UserHandle,
             replacing: Boolean
-        ) = onPackagesChanged()
+        ) = onPackagesChanged(user, *packageNames)
     }
 
     init {
@@ -326,8 +326,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         if (shouldRefresh) refreshApps()
     }
 
-    private fun onPackagesChanged() {
-        _uiState.update { it.copy(packagesRevision = it.packagesRevision + 1) }
+    private fun onPackagesChanged(user: android.os.UserHandle, vararg packageNames: String) {
+        val packages = packageNames.map { repository.profilePackage(it, user) }
+        _uiState.update { it.copy(packageRevisions = it.packageRevisions.withChanged(packages)) }
         // Sklep aktualizuje aplikacje seriami i każda zgłasza się osobno — wczytujemy raz, po ciszy.
         refreshApps(PACKAGE_EVENTS_DEBOUNCE_MILLIS)
     }
