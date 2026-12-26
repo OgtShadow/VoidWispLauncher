@@ -104,6 +104,31 @@ class CalendarEventsTest {
     }
 
     @Test
+    fun titleSearchTakesTheNearestOccurrenceOfASeries() {
+        val events = listOf(
+            timed(7, today.plusDays(9).atTime(9, 0), today.plusDays(9).atTime(10, 0)),
+            timed(7, today.atTime(9, 0), today.atTime(10, 0)),
+            timed(7, today.plusDays(2).atTime(9, 0), today.plusDays(2).atTime(10, 0)),
+            timed(8, today.plusDays(1).atTime(9, 0), today.plusDays(1).atTime(10, 0)),
+            allDay(9, today.plusDays(1))
+        )
+
+        val found = filterCalendarEvents(events, "wydarzenie", noon, warsaw)
+
+        assertEquals(listOf(8L, 7L), found.map(CalendarEvent::id))
+        assertEquals(today.plusDays(2), found.last().firstDay(warsaw))
+        assertEquals(listOf(9L), filterCalendarEvents(events, "swi", noon, warsaw).map(CalendarEvent::id))
+    }
+
+    @Test
+    fun titleSearchNeedsThreeLettersFromTheStartOfAWord() {
+        val events = listOf(allDay(1, today))
+
+        assertEquals(emptyList<CalendarEvent>(), filterCalendarEvents(events, "sw", noon, warsaw))
+        assertEquals(emptyList<CalendarEvent>(), filterCalendarEvents(events, "eto", noon, warsaw))
+    }
+
+    @Test
     fun blankTitleAndLocationAreMissing() {
         val event = CalendarEvent.of(1, " ", "", 0, 0, allDay = false)
 

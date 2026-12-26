@@ -2,6 +2,7 @@ package com.ogtshadow.voidwisplauncher.search
 
 import com.ogtshadow.voidwisplauncher.calendar.CalendarEvent
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -27,7 +28,7 @@ class CalendarSearchProviderTest {
             until = { "do $it" }
         ),
         eventsSource = { events },
-        clock = { Clock.fixed(millis(today, LocalTime.NOON).let(java.time.Instant::ofEpochMilli), warsaw) }
+        clock = { Clock.fixed(Instant.ofEpochMilli(millis(today, LocalTime.NOON)), warsaw) }
     )
 
     private fun millis(day: LocalDate, time: LocalTime) =
@@ -74,6 +75,16 @@ class CalendarSearchProviderTest {
             ),
             results.first().payload
         )
+    }
+
+    @Test
+    fun titleSearchShowsTheDate() {
+        events = listOf(event(1, LocalDate.of(2027, 1, 6), "Dentysta", "Sala 2"))
+
+        val result = search("dent").single()
+
+        assertEquals("Dentysta", result.title)
+        assertEquals("śr. 6 sty, 10:30–11:00", result.subtitle)
     }
 
     @Test

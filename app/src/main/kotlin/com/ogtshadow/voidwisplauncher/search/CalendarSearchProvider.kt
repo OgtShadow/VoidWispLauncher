@@ -5,6 +5,7 @@ import com.ogtshadow.voidwisplauncher.calendar.EventTime
 import com.ogtshadow.voidwisplauncher.calendar.calendarDayOf
 import com.ogtshadow.voidwisplauncher.calendar.calendarEventsOn
 import com.ogtshadow.voidwisplauncher.calendar.eventTimeOn
+import com.ogtshadow.voidwisplauncher.calendar.filterCalendarEvents
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
@@ -14,6 +15,7 @@ import java.util.Locale
 
 private val polish = Locale.forLanguageTag("pl-PL")
 private val dayFormatter = DateTimeFormatter.ofPattern("EEEE, d MMM", polish)
+private val shortDayFormatter = DateTimeFormatter.ofPattern("EEE d MMM", polish)
 
 /** Teksty wierszy sekcji Kalendarz; z zewnątrz, żeby dostawca dał się testować na JVM. */
 data class CalendarSearchTexts(
@@ -44,21 +46,30 @@ class CalendarSearchProvider(
     override suspend fun search(query: SearchQuery): List<SearchResult> {
         val clock = clock()
         val today = LocalDate.now(clock)
-        val day = calendarDayOf(query.normalized, today) ?: return emptyList()
-        val events = calendarEventsOn(eventsSource(), day, clock.instant(), clock.zone)
-        return events.map { eventResult(it, dayEventSubtitle(it, day, clock.zone)) } +
-            openDayResult(day, today)
+        val now = clock.instant()
+        val day = calendarDayOf(query.normalized, today)
+            ?: return filterCalendarEvents(eventsSource(), query.normalized, now, clock.zone)
+                .map { eventResult(it, datedEventSubtitle(it, today, clock.zone)) }
+        return calendarEventsOn(eventsSource(), day, now, clock.zone)
+            .map { eventResult(it, dayEventSubtitle(it, day, clock.zone)) } + openDayResult(day, today)
     }
 
-    private fun dayEventSubtitle(event: CalendarEvent, day: LocalDate, zone: ZoneId): String {
-        val time = when (val time = eventTimeOn(event, day, zone)) {
+    private fun dayEventSubtitle(event: CalendarEvent, day: LocalDate, zone: ZoneId): String =
+        listOfNotNull(timeText(event, day, zone), event.location).joinToString(", ")
+
+    /** „śr. 7 sty, 10:30–11:00"; trwające od kilku dni pokazuje dzisiaj, nie dawny początek. */
+    private fun datedEventSubtitle(event: CalendarEvent, today: LocalDate, zone: ZoneId): String {
+        val day = maxOf(event.firstDay(zone), today)
+        return "${shortDayFormatter.format(day)}, ${timeText(event, day, zone)}"
+    }
+
+    private fun timeText(event: CalendarEvent, day: LocalDate, zone: ZoneId): String =
+        when (val time = eventTimeOn(event, day, zone)) {
             EventTime.AllDay -> texts.allDay
             is EventTime.Hours -> time.text
             is EventTime.From -> texts.from(time.time)
             is EventTime.Until -> texts.until(time.time)
         }
-        return listOfNotNull(time, event.location).joinToString(", ")
-    }
 
     // Powtarzalne wydarzenie ma jeden identyfikator, więc klucz wiersza zawiera też początek.
     private fun eventResult(event: CalendarEvent, subtitle: String) = SearchResult(

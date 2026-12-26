@@ -480,6 +480,23 @@ Pomiar wydajności: benchmark `searchTypingMatch` / `searchTypingTypo` (Etap 7) 
   wraca Google;
 - formularz mieści się nad klawiaturą, także przy czcionce 200%.
 
+## Etap 15 — kalendarz (`E2`)
+
+- `dziś`, `jutro`, `pojutrze`, `piątek`, `w środę` (wystarczą trzy litery) → **Otwórz kalendarz:
+  jutro** otwiera aplikację kalendarza na tym dniu; działa bez żadnej zgody;
+- Ustawienia → Wyszukiwanie → **Kalendarz w wynikach** (domyślnie wyłączone): włączenie pyta
+  o zgodę; odmowa, odmowa na stałe i odebranie zgody w systemie działają tak jak przy kontaktach;
+- po włączeniu `jutro` pokazuje do trzech wydarzeń z godziną i miejscem; całodniowe są po tych
+  z godziną; `dziś` pomija zakończone;
+- wydarzenie całodniowe (np. urodziny) jest tylko w swoim dniu, także po zmianie strefy telefonu;
+- odrzucone zaproszenia i kalendarze ukryte w systemie się nie pokazują;
+- `dentysta` (od 3 liter, 30 dni naprzód) → wydarzenie z datą; z serii powtarzalnej tylko
+  najbliższe wystąpienie;
+- dotknięcie otwiera wydarzenie na właściwym dniu, także powtarzalne;
+- dodanie albo usunięcie wydarzenia widać w wynikach bez restartu; po północy `dziś` to nowy dzień;
+- pasek kategorii przy sześciu sekcjach i otwartej klawiaturze mieści wszystkie ikony, a palec
+  trafia w tę, którą wskazuje.
+
 ## Podstawowe ustalenia
 
 Tło bedzie optymalizowane pod kilka nowoczesnych wzrów które bedą w wikszości czarne aby umożliwić systemowi wyłączenie nie uzywanych pixeli.

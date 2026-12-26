@@ -1,5 +1,7 @@
 package com.ogtshadow.voidwisplauncher.calendar
 
+import com.ogtshadow.voidwisplauncher.apps.AppSearchMatch
+import com.ogtshadow.voidwisplauncher.apps.appSearchMatch
 import com.ogtshadow.voidwisplauncher.apps.normalizeAppSearchText
 import java.time.Instant
 import java.time.LocalDate
@@ -9,6 +11,11 @@ import java.time.format.DateTimeFormatter
 
 /** Ile wydarzeń najwyżej trafia do wyników jednego zapytania. */
 const val CALENDAR_EVENT_LIMIT = 3
+
+private const val MIN_TITLE_QUERY_LENGTH = 3
+
+/** Początek tytułu albo słowa; trafienia w środku słowa zasłaniałyby aplikacje przypadkami. */
+private val acceptedTitleMatches = setOf(AppSearchMatch.PREFIX, AppSearchMatch.WORD_PREFIX)
 
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -79,6 +86,28 @@ fun calendarEventsOn(
     .filter { event -> day in event.firstDay(zone)..event.lastDay(zone) && !event.hasEnded(now, zone) }
     .sortedWith(compareBy(CalendarEvent::allDay, CalendarEvent::begin, CalendarEvent::id))
     .take(limit)
+
+/**
+ * Wydarzenia pasujące tytułem (`T4`), od najbliższego. Z serii powtarzalnej tylko najbliższe
+ * wystąpienie — inaczej cotygodniowe spotkanie zajęłoby wszystkie miejsca.
+ */
+fun filterCalendarEvents(
+    events: List<CalendarEvent>,
+    normalizedQuery: String,
+    now: Instant,
+    zone: ZoneId,
+    limit: Int = CALENDAR_EVENT_LIMIT
+): List<CalendarEvent> {
+    if (normalizedQuery.length < MIN_TITLE_QUERY_LENGTH) return emptyList()
+    return events
+        .filter { event ->
+            appSearchMatch(event.normalizedTitle, normalizedQuery) in acceptedTitleMatches &&
+                !event.hasEnded(now, zone)
+        }
+        .sortedWith(compareBy(CalendarEvent::begin, CalendarEvent::id))
+        .distinctBy(CalendarEvent::id)
+        .take(limit)
+}
 
 /** Godziny widziane z perspektywy jednego dnia (`T2`). */
 sealed interface EventTime {
