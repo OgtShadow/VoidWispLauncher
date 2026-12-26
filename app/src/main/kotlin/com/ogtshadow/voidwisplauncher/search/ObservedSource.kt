@@ -56,7 +56,7 @@ class ObservedSource<T>(
         } else {
             contentResolver.unregisterContentObserver(observer)
             reloadJob?.cancel()
-            _items.value = emptyList()
+            publish(emptyList())
         }
     }
 
@@ -82,9 +82,14 @@ class ObservedSource<T>(
                 emptyList()
             }
             ensureActive()
-            if (isActive) _items.value = loaded
+            publish(loaded)
             Log.d(tag, "Loaded ${loaded.size} items")
         }
+    }
+
+    /** Wyłączone źródło zawsze zostaje puste, nawet gdy odczyt skończył się chwilę po wyłączeniu. */
+    private fun publish(loaded: List<T>) = synchronized(this) {
+        _items.value = if (isActive) loaded else emptyList()
     }
 
     private companion object {
