@@ -213,13 +213,10 @@ fun HomeScreen(
         }
     }
     val oledPixelOffset = oledPixelOffsets[oledPixelShiftIndex]
-    var settingsOpen by remember { mutableStateOf(false) }
+    // Home zawsze wraca na ekran główny: nowy identyfikator zeruje otwarte ekrany w tej samej klatce.
+    var settingsOpen by remember(uiState.homeIntentId) { mutableStateOf(false) }
     var settingsInitialPage by remember { mutableStateOf(SettingsPage.MAIN) }
-    var weatherOpen by remember { mutableStateOf(false) }
-
-    LaunchedEffect(uiState.homeIntentId) {
-        weatherOpen = false
-    }
+    var weatherOpen by remember(uiState.homeIntentId) { mutableStateOf(false) }
 
     fun openSettings(page: SettingsPage) {
         settingsInitialPage = page

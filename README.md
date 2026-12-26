@@ -300,7 +300,8 @@ debug, więc można go zainstalować do ręcznego testu bez konfiguracji klucza
 produkcyjnego. Po jego instalacji sprawdź też:
 
 - instalację i usunięcie aplikacji oraz odświeżenie listy/paska;
-- gesty systemowe Home i Wstecz;
+- gesty systemowe Home i Wstecz; Home zamyka ekran pogody i ustawienia, także z podstrony
+  ustawień i z otwartym oknem wyboru;
 - dużą czcionkę w ustawieniach Androida;
 - działanie podstawowego launchera bez połączenia z siecią.
 
