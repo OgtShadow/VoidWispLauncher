@@ -327,10 +327,18 @@ private fun ForecastHeading(@StringRes text: Int) {
     )
 }
 
-/** Szansa opadów bez słowa „Opady" — pełny opis zostaje dla czytnika ekranu. */
+/**
+ * Szansa opadów bez słowa „Opady" — pełny opis zostaje dla czytnika ekranu.
+ *
+ * @param showLow czy pokazywać także małą szansę: przy godzinach tak, w wierszach dni nie.
+ */
 @Composable
-private fun PrecipitationText(probability: Int?, modifier: Modifier = Modifier) {
-    val shown = probability?.takeIf { it > MIN_SHOWN_PRECIPITATION }
+private fun PrecipitationText(
+    probability: Int?,
+    modifier: Modifier = Modifier,
+    showLow: Boolean = false
+) {
+    val shown = probability?.takeIf { showLow || it > MIN_SHOWN_PRECIPITATION }
     val description = shown?.let { stringResource(R.string.weather_precipitation, it) }
     Text(
         text = shown?.let { stringResource(R.string.weather_percent, it) }.orEmpty(),
@@ -382,7 +390,7 @@ private fun HourlyForecast(forecast: WeatherForecast, now: Instant, locale: Loca
                         color = MaterialTheme.colorScheme.onBackground,
                         style = LauncherTypography.body
                     )
-                    PrecipitationText(interval.precipitationProbability)
+                    PrecipitationText(interval.precipitationProbability, showLow = true)
                 }
             }
         }

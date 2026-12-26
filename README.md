@@ -145,8 +145,9 @@ oparta na modelach pogodowych, a niekoniecznie na pomiarze stacji w danej chwili
    Przy dodawaniu wyszukaj miejscowość i dotknij wyniku; wpisana nazwa jest
    wysyłana do wyszukiwarki Open-Meteo.
 4. Sprawdź bieżącą pogodę, przewijaną poziomo prognozę na najbliższe 24 godziny
-   oraz prognozę na maksymalnie siedem następnych dni, po jednym w wierszu. Szansa
-   opadów pojawia się dopiero powyżej 10%, a słowo „Opady" czyta czytnik ekranu. Przedziały dwugodzinne
+   oraz prognozę na maksymalnie siedem następnych dni, po jednym w wierszu. Przy
+   godzinach szansa opadów jest zawsze, także 0%; w wierszach dni dopiero powyżej 10%.
+   Słowo „Opady" czyta czytnik ekranu. Przedziały dwugodzinne
    pokazują średnią temperaturę i średnie prawdopodobieństwo opadów z dwóch
    godzin; zaczynają się od godziny obejmującej bieżący czas. Ikona przedstawia
    pierwszą godzinę przedziału. Prognoza dzienna podaje większą z dwóch
