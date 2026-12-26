@@ -36,6 +36,7 @@ import com.ogtshadow.voidwisplauncher.search.LauncherActionId
 import com.ogtshadow.voidwisplauncher.search.LauncherActionSearchProvider
 import com.ogtshadow.voidwisplauncher.search.SearchResult
 import com.ogtshadow.voidwisplauncher.search.SearchResultPayload
+import com.ogtshadow.voidwisplauncher.search.WebAddressSearchProvider
 import com.ogtshadow.voidwisplauncher.search.WebSearchProvider
 import com.ogtshadow.voidwisplauncher.search.WebSearchTexts
 import com.ogtshadow.voidwisplauncher.search.ZoneCityRepository
@@ -175,6 +176,9 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                     askAi = { text -> application.getString(R.string.search_ask_ai, text) }
                 ),
                 engines = { searchEngines.value.engines }
+            ),
+            WebAddressSearchProvider(
+                titleOf = { address -> application.getString(R.string.search_open_address, address) }
             )
         )
     )
@@ -409,6 +413,10 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
             is SearchResultPayload.App -> launchApp(payload.app)
             is SearchResultPayload.Answer -> copyAnswer(payload.copyText)
             is SearchResultPayload.WebSearch -> searchWeb(payload.engineKey, payload.text)
+            is SearchResultPayload.OpenUrl -> performSearchAction(R.string.address_unavailable) {
+                searchActionsRepository.openUrl(payload.url)
+                searchMemoryRepository.recordSearch(payload.text)
+            }
             is SearchResultPayload.AskAi -> askAi(payload.text)
             is SearchResultPayload.FillQuery -> setSearchQuery(payload.text)
             is SearchResultPayload.LauncherAction -> onLauncherAction(payload.id)

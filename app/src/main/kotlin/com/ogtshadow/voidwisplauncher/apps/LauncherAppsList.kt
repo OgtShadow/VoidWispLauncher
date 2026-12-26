@@ -194,6 +194,7 @@ fun LauncherAppsList(
                                 is SearchResultPayload.LauncherAction,
                                 is SearchResultPayload.DialNumber,
                                 is SearchResultPayload.WebSearch,
+                                is SearchResultPayload.OpenUrl,
                                 is SearchResultPayload.AskAi,
                                 is SearchResultPayload.FillQuery,
                                 is SearchResultPayload.CalendarDay,

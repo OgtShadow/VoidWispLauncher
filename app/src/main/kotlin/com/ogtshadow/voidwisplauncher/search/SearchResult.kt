@@ -46,6 +46,9 @@ sealed interface SearchResultPayload {
     /** Szukanie [text] w wyszukiwarce o skrócie [engineKey] (`S1`). */
     data class WebSearch(val engineKey: String, val text: String) : SearchResultPayload
 
+    /** Strona [url] (`W1`); [text] to adres tak, jak go wpisano. */
+    data class OpenUrl(val url: String, val text: String) : SearchResultPayload
+
     /** Pytanie do wybranej aplikacji AI (`S5`). */
     data class AskAi(val text: String) : SearchResultPayload
 

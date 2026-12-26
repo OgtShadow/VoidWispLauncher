@@ -61,11 +61,16 @@ class SearchActionsRepository(context: Context) {
     }
 
     fun searchWeb(engine: SearchEngine, query: String) {
-        launch(Intent(Intent.ACTION_VIEW, engine.urlFor(query).toUri()))
+        openUrl(engine.urlFor(query))
     }
 
     fun openSearchEngine(engine: SearchEngine) {
-        launch(Intent(Intent.ACTION_VIEW, engine.homeUrl.toUri()))
+        openUrl(engine.homeUrl)
+    }
+
+    /** Przeglądarka albo aplikacja obsługująca ten adres — o tym decyduje system. */
+    fun openUrl(url: String) {
+        launch(Intent(Intent.ACTION_VIEW, url.toUri()))
     }
 
     fun searchPlayStore(query: String) {
