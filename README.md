@@ -228,7 +228,8 @@ Po wykonaniu `./gradlew installDebug` sprawdź na telefonie:
 - ustawienia pozwalają przywrócić domyślne AI i wbudowany ekran pogody;
 - Aplikacje → Domyślne → **Aplikacja kalendarza**: wybraną aplikację otwiera dotknięcie daty na
   ekranie głównym i wyniki paska (`jutro`, wydarzenia). Gdy nie umie otworzyć konkretnego dnia,
-  po prostu się uruchamia, a wydarzenie otwiera wtedy kalendarz systemu; **Domyślna w systemie**
+  po prostu się uruchamia (sprawdź `jutro` z Kalendarzem Google i z „Domyślną w systemie"),
+  a wydarzenie otwiera wtedy kalendarz systemu; **Domyślna w systemie**
   przywraca dotychczasowe działanie, tak samo jak odinstalowanie wybranej aplikacji;
 - przycisk domyślnego launchera pokazuje bieżący stan i otwiera systemowy wybór;
 - systemowa tapeta jest widoczna na ekranie głównym; trzy statyczne wzory

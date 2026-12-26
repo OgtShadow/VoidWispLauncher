@@ -42,6 +42,7 @@ import com.ogtshadow.voidwisplauncher.search.ZoneCityRepository
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
@@ -475,12 +476,15 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Dziś kalendarz otwiera się na bieżącej godzinie, inne dni na początku dnia. */
+    /**
+     * Dziś kalendarz otwiera się na bieżącej godzinie, inne dni w południe: północ czytana przez
+     * aplikację w UTC wypadałaby u nas jeszcze poprzedniego dnia.
+     */
     private fun calendarTimeMillis(day: LocalDate): Long =
         if (day == LocalDate.now()) {
             System.currentTimeMillis()
         } else {
-            day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            day.atTime(LocalTime.NOON).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         }
 
     /** Kopiuje odpowiedź; pole czyści się razem ze złożeniem paska. */
