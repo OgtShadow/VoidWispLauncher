@@ -295,6 +295,19 @@ Macrobenchmark mierzy zimny start, płynność przewijania oraz pisanie w pasku
 ./gradlew installBenchmark
 ```
 
+Baseline Profile obejmuje start, przewijanie listy, pisanie w pasku i ekran pogody.
+Najbezpieczniej wygenerować go na emulatorze z Androidem 13 lub nowszym albo na telefonie
+testowym: podłącz **tylko** to urządzenie (`adb devices` ma pokazać jedno), odblokuj ekran
+i uruchom:
+
+```sh
+./gradlew :app:generateBaselineProfile
+```
+
+Wynik trafia do `app/src/release/generated/baselineProfiles/` i trzeba go zacommitować.
+Profil nie zależy od modelu telefonu, natomiast pomiary Macrobenchmark mają sens tylko na
+prawdziwym urządzeniu.
+
 W Android Studio można otworzyć raport Macrobenchmark z wynikami i śladami
 Perfetto. Pomiar wykonuj na urządzeniu fizycznym, bez równoległego obciążania
 telefonu. Wariant `benchmark` jest minifikowany przez R8 i podpisany kluczem

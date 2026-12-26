@@ -20,6 +20,20 @@ private const val TARGET_PACKAGE = "com.ogtshadow.voidwisplauncher"
 /** Nazwa znacznika z `AppsViewModel.buildSearchUiState`. */
 private const val SEARCH_TRACE_SECTION = "voidwisp:search"
 
+/** `launcher_action_weather` w zasobach aplikacji. */
+private const val WEATHER_ROW = "Pogoda"
+
+/** Trafienie, literówka, działanie, jednostki, godzina w mieście, dzień i prefiks wyszukiwarki. */
+private val profiledQueries = listOf(
+    "ustawienia",
+    "ustawienai",
+    "12*3",
+    "20 km na mile",
+    "godzina w Tokio",
+    "jutro",
+    "!w kot"
+)
+
 @RunWith(AndroidJUnit4::class)
 class LauncherPerformanceTest {
     @get:Rule
@@ -125,6 +139,54 @@ class LauncherBaselineProfileTest {
                     waitForStableInActiveWindow()
                 }
             }
+        }
+    }
+
+    /** Każdy rodzaj odpowiedzi paska, który działa bez zgód i bez danych z telefonu. */
+    @Test
+    fun generateSearchProfile() {
+        baselineProfileRule.collect(
+            packageName = TARGET_PACKAGE,
+            includeInStartupProfile = false,
+            maxIterations = 5
+        ) {
+            pressHome()
+            startActivityAndWait()
+            uiAutomator {
+                val field = onElement { className == "android.widget.EditText" }
+                field.click()
+                profiledQueries.forEach { query ->
+                    // Znak po znaku, bo tak działa prawdziwe pisanie: każdy znak to nowe wyniki.
+                    for (length in 1..query.length) {
+                        field.text = query.take(length)
+                        waitForStableInActiveWindow()
+                    }
+                }
+                field.text = ""
+                waitForStableInActiveWindow()
+            }
+        }
+    }
+
+    /** Pogoda otwierana z paska: prefiks `>` daje pewny wiersz także obok aplikacji „Pogoda". */
+    @Test
+    fun generateWeatherProfile() {
+        baselineProfileRule.collect(
+            packageName = TARGET_PACKAGE,
+            includeInStartupProfile = false,
+            maxIterations = 5
+        ) {
+            pressHome()
+            startActivityAndWait()
+            uiAutomator {
+                val field = onElement { className == "android.widget.EditText" }
+                field.click()
+                field.text = ">pogoda"
+                onElement { text?.toString() == WEATHER_ROW }.click()
+                waitForStableInActiveWindow()
+            }
+            // Home zamyka ekran pogody, więc następny przebieg znów zaczyna się od paska.
+            pressHome()
         }
     }
 }
